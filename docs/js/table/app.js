@@ -1,5 +1,5 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=checkers-stable";
+import { games } from "../../games/index.js?v=checkers-jumps";
 import { tableChat } from "./chat.js";
 import { renderTable } from "./view.js?v=room-list";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
@@ -200,11 +200,13 @@ function updateState(next) {
   state = next;
   if (previous?.board === next.board && previous?.round === next.round) return;
   transition = undefined;
-  const duration = games[next.game].moveAnimationMs;
-  if (!duration || previous?.board == null || next.board == null
+  const timing = games[next.game].moveAnimationMs;
+  if (!timing || previous?.board == null || next.board == null
       || previous.game !== next.game || previous.rev + 1 !== next.rev
       || previous.round !== next.round || next.lastMove == null || typeof next.lastMove === "string"
       || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const duration = typeof timing === "function" ? timing(next.lastMove) : timing;
+  if (!duration) return;
   const current = { board: previous.board, started: performance.now() };
   transition = current;
   setTimeout(() => {

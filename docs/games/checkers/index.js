@@ -4,7 +4,7 @@ const start = "b".repeat(12) + ".".repeat(8) + "w".repeat(12);
 const pieceColors = ["w", "b"];
 const colorNames = ["White", "Black"];
 const diagonalColumns = [-1, 1];
-const moveAnimationMs = 1000;
+const hopAnimationMs = 1000;
 
 export function squareAt(row, column) {
   if (row < 0 || row > 7 || column < 0 || column > 7 || (row + column) % 2 !== 0) return 0;
@@ -158,10 +158,10 @@ function animateMove(board, buttons, lastMove, transition, flipped) {
   const move = checkersMoves(previous.squares, previous.color).find(({ path }) => samePath(path, lastMove));
   if (!move) return;
 
-  const elapsed = performance.now() - transition.started;
-  if (elapsed >= moveAnimationMs) return;
   const { path, taken } = move;
-  const duration = moveAnimationMs / (path.length - 1);
+  const duration = hopAnimationMs * (path.length - 1);
+  const elapsed = performance.now() - transition.started;
+  if (elapsed >= duration) return;
   const coordinates = square => {
     const [row, column] = position(square);
     return { top: `${(flipped ? 7 - row : row) * 12.5}%`, left: `${(flipped ? 7 - column : column) * 12.5}%` };
@@ -177,14 +177,14 @@ function animateMove(board, buttons, lastMove, transition, flipped) {
   };
   for (const [index, square] of taken.entries()) {
     const fade = overlay(square).animate([{ opacity: 1 }, { opacity: 0 }], {
-      delay: duration * (index + .5),
-      duration: duration / 2,
+      delay: hopAnimationMs * (index + .5),
+      duration: hopAnimationMs / 2,
       fill: "both",
     });
     fade.currentTime = elapsed;
   }
   buttons.get(path.at(-1)).classList.add("checkers-motion-destination");
-  const glide = overlay(path[0]).animate(path.map(coordinates), { duration: moveAnimationMs, fill: "both" });
+  const glide = overlay(path[0]).animate(path.map(coordinates), { duration, fill: "both" });
   glide.currentTime = elapsed;
 }
 
@@ -217,7 +217,7 @@ export const checkers = {
   category: "board",
   modes: { duel: { label: "1vs1", seats: 2 } },
   firstMark: "White",
-  moveAnimationMs,
+  moveAnimationMs: move => Array.isArray(move) ? hopAnimationMs * (move.length - 1) : 0,
   initial: () => ({ squares: start, color: 0 }),
   finished: state => result(state) !== null,
   turn: (state, starter) => seatForColor(state.color, starter),
