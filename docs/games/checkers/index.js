@@ -4,6 +4,7 @@ const start = "b".repeat(12) + ".".repeat(8) + "w".repeat(12);
 const pieceColors = ["w", "b"];
 const colorNames = ["White", "Black"];
 const diagonalColumns = [-1, 1];
+const moveAnimationMs = 1000;
 
 export function squareAt(row, column) {
   if (row < 0 || row > 7 || column < 0 || column > 7 || (row + column) % 2 !== 0) return 0;
@@ -151,6 +152,42 @@ function pieceNode(piece) {
   return element;
 }
 
+function animateMove(board, buttons, lastMove, transition, flipped) {
+  const previous = transition?.board;
+  if (!previous || !Array.isArray(lastMove)) return;
+  const move = checkersMoves(previous.squares, previous.color).find(({ path }) => samePath(path, lastMove));
+  if (!move) return;
+
+  const elapsed = performance.now() - transition.started;
+  if (elapsed >= moveAnimationMs) return;
+  const { path, taken } = move;
+  const duration = moveAnimationMs / (path.length - 1);
+  const coordinates = square => {
+    const [row, column] = position(square);
+    return { top: `${(flipped ? 7 - row : row) * 12.5}%`, left: `${(flipped ? 7 - column : column) * 12.5}%` };
+  };
+  const overlay = square => {
+    const layer = document.createElement("span");
+    layer.className = "checkers-motion";
+    layer.setAttribute("aria-hidden", "true");
+    Object.assign(layer.style, coordinates(square));
+    layer.append(pieceNode(previous.squares[square - 1]));
+    board.append(layer);
+    return layer;
+  };
+  for (const [index, square] of taken.entries()) {
+    const fade = overlay(square).animate([{ opacity: 1 }, { opacity: 0 }], {
+      delay: duration * (index + .5),
+      duration: duration / 2,
+      fill: "both",
+    });
+    fade.currentTime = elapsed;
+  }
+  buttons.get(path.at(-1)).classList.add("checkers-motion-destination");
+  const glide = overlay(path[0]).animate(path.map(coordinates), { duration: moveAnimationMs, fill: "both" });
+  glide.currentTime = elapsed;
+}
+
 function statusNode(state, seat, starter, players, element) {
   const winner = result(state);
   const active = seatForColor(state.color, starter);
@@ -180,6 +217,7 @@ export const checkers = {
   category: "board",
   modes: { duel: { label: "1vs1", seats: 2 } },
   firstMark: "White",
+  moveAnimationMs,
   initial: () => ({ squares: start, color: 0 }),
   finished: state => result(state) !== null,
   turn: (state, starter) => seatForColor(state.color, starter),
@@ -212,14 +250,15 @@ export const checkers = {
     if (action === "accept" && state.offer === 1 - state.color) return { ...state, result: "draw" };
     return Array.isArray(action) && action.length >= 2 && action.length <= 13 ? movePiece(state, action) : null;
   },
-  render(state, { seat, starter, canPlay, players, lastMove }, play, element) {
+  render(state, { seat, starter, canPlay, players, lastMove, transition }, play, element) {
     const status = statusNode(state, seat, starter, players, element);
     const captures = element("ul", "", "checkers-captures");
     captures.setAttribute("aria-label", "Captured pieces");
     colorNames.forEach((name, color) => {
       const opponent = pieceColors[1 - color];
       const initialCount = start.split(opponent).length - 1;
-      const remaining = state.squares.toLowerCase().split(opponent).length - 1;
+      const visibleBoard = transition?.board ?? state;
+      const remaining = visibleBoard.squares.toLowerCase().split(opponent).length - 1;
       const item = element("li");
       item.append(pieceNode(pieceColors[color]), element("span", `${name} captured`),
         element("strong", String(initialCount - remaining)));
@@ -305,6 +344,7 @@ export const checkers = {
       board.append(button);
     }
     refresh();
+    animateMove(board, buttons, lastMove, transition, blackAtBottom);
 
     const controls = element("div", "", "checkers-controls");
     if (state.counter !== undefined) controls.append(element("p", `Move count: ${state.quiet}/40`, "muted"));

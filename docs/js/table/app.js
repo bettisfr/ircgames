@@ -1,5 +1,5 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=captures";
+import { games } from "../../games/index.js?v=checkers-motion";
 import { tableChat } from "./chat.js";
 import { renderTable } from "./view.js?v=room-list";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
@@ -203,7 +203,7 @@ function updateState(next) {
   const duration = games[next.game].moveAnimationMs;
   if (!duration || previous?.board == null || next.board == null
       || previous.game !== next.game || previous.rev + 1 !== next.rev
-      || previous.round !== next.round || next.lastMove == null
+      || previous.round !== next.round || next.lastMove == null || typeof next.lastMove === "string"
       || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const current = { board: previous.board, started: performance.now() };
   transition = current;
