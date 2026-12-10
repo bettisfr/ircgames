@@ -1,8 +1,7 @@
-import { games } from "../games/index.js?v=promotion-motion";
+import { games } from "../games/index.js?v=connect-four-playable";
 import { chessPiece } from "../games/chess/piece.js";
 import { cardFace, suits } from "./cards/piacentine.js?v=preview-faces";
 import { element } from "./ui/controls.js";
-import { connectFourDisc, gamePreview } from "./game-art.js?v=connect-four-artwork";
 
 const deck = document.querySelector("#deck");
 for (const suit of suits) {
@@ -16,7 +15,7 @@ for (const suit of suits) {
 }
 
 const boards = document.querySelector("#boards");
-const samples = { tris: [0, 4, 8], othello: [26, 18], chess: ["e2e4"] };
+const samples = { tris: [0, 4, 8], othello: [26, 18], chess: ["e2e4"], "connect-four": [2, 1, 4, 2, 3, 3, 1, 5, 3] };
 
 for (const [id, game] of Object.entries(games)) {
   const article = element("article", "", "panel board-sample");
@@ -52,15 +51,3 @@ for (const [id, game] of Object.entries(games)) {
   }, () => {}, element));
   boards.append(article);
 }
-
-const connectFour = element("article", "", "panel board-sample");
-const tokens = element("div", "", "piece-samples");
-tokens.setAttribute("role", "img");
-tokens.setAttribute("aria-label", "Red and yellow Connect Four discs");
-tokens.append(connectFourDisc(false), connectFourDisc(true));
-const connectFourBoard = gamePreview("connect-four", {});
-connectFourBoard.removeAttribute("aria-hidden");
-connectFourBoard.setAttribute("role", "img");
-connectFourBoard.setAttribute("aria-label", "Connect Four board, seven columns by six rows");
-connectFour.append(element("h3", "Connect Four"), tokens, connectFourBoard);
-boards.append(connectFour);

@@ -1,4 +1,4 @@
-import { gamePreview } from "../game-art.js";
+import { gamePreview } from "../game-art.js?v=connect-four-playable";
 import { button, element } from "../ui/controls.js";
 
 function lobbyView(screen, actions, context) {

@@ -1,5 +1,5 @@
-import { games } from "../games/index.js?v=match-result";
-import { gamePreview } from "./game-art.js?v=connect-four-artwork";
+import { games } from "../games/index.js?v=connect-four-playable";
+import { gamePreview } from "./game-art.js?v=connect-four-playable";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
 
@@ -35,7 +35,6 @@ profile.onsubmit = event => {
 };
 
 const planned = [
-  { id: "connect-four", title: "Connect Four", category: "board", modes: { duel: { label: "1vs1" } } },
   { id: "briscola", title: "Briscola", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
   { id: "tressette", title: "Tressette", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
   { id: "scopa", title: "Scopa", category: "card", modes: { duel: { label: "1vs1" } } },

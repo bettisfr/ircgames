@@ -122,7 +122,30 @@ def go_moves(host, guest, frames):
         expect(page.get_by_text(re.compile("White wins"))).to_be_visible(timeout=20000)
 
 
-CASES = {"Chess": chess_moves, "Italian checkers": checkers_moves, "Othello": othello_moves, "Go": go_moves}
+def connect_four_moves(host, guest, _frames):
+    def column(page, index):
+        return page.get_by_role("button", name=f"Drop in column {index}", exact=True)
+
+    expect(column(host, 1)).to_be_enabled()
+    expect(column(guest, 1)).to_be_disabled()
+    for turn, index in enumerate((1, 2, 1, 2, 1, 2, 1)):
+        column([host, guest][turn % 2], index).click(timeout=20000)
+
+    for page, result in ((host, "game-won"), (guest, "game-lost")):
+        expect(page.locator(f".game-status.{result}")).to_be_visible(timeout=20000)
+        expect(page.locator(".connect-four-winning")).to_have_count(4)
+    host.get_by_role("button", name="Play again").click()
+    guest.get_by_role("button", name="Play again").click()
+    expect(guest.locator(".game-status")).to_contain_text("You start")
+    expect(column(guest, 4)).to_be_enabled()
+    expect(column(host, 4)).to_be_disabled()
+    column(guest, 4).click()
+    expect(host.locator(".connect-four-last-move")).to_have_count(1)
+    expect(column(host, 3)).to_be_enabled(timeout=20000)
+
+
+CASES = {"Chess": chess_moves, "Italian checkers": checkers_moves, "Othello": othello_moves,
+         "Go": go_moves, "Connect Four": connect_four_moves}
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("IRCGAMES_CHROMIUM"))

@@ -1,12 +1,12 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello and 19×19 Go. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
 ## Public test
 
 For a short end-to-end test, open the catalog in both browsers and select the game. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) automatically carries the game and chat traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
 
-The host starts the first game as X in tic-tac-toe, White in chess and Italian checkers, and Black in Othello and Go. The starting seat alternates in each rematch. Both browsers show the active player and highlight the latest move. The theme can be changed from the catalog or game page and is stored in the browser.
+The host starts the first game as X in tic-tac-toe, White in chess and Italian checkers, Black in Othello and Go, and Red in Connect Four. The starting seat alternates in each rematch. Both browsers show the active player and highlight the latest move. The theme can be changed from the catalog or game page and is stored in the browser.
 
 ## Board-game rules
 
@@ -14,6 +14,7 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 - **Italian checkers** uses [FID rules](https://www.fid.it/regolamenti/capo1.htm), including compulsory capture, capture priority and promotion. Tournament clocks are outside this prototype.
 - **Othello** follows the [World Othello Federation rules](https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english). The game passes automatically when a player has no legal placement.
 - **Go** uses a 19×19 board with positional superko, area scoring, 7.5 komi for White, and two consecutive passes to score the board as played. Suicide is forbidden in this variant of the [Tromp–Taylor rules](https://tromp.github.io/go.html).
+- **Connect Four** uses a seven-column, six-row board. Drop a disc into a column and connect four horizontally, vertically or diagonally to win.
 
 ## Repository layout
 
@@ -36,7 +37,7 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 
 The frontend is static. To test a different IRC network, open the catalog once with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin. The frontend stores that endpoint for the browser tab and removes the parameter from the address.
 
-Run `node --test tests/*.test.mjs` for the board-game and transport tests. Run `python tests/board_multiplayer.py` for two-browser checks of chess, Italian checkers, Othello and Go on the Ergo testnet. Set `IRCGAMES_TEST_CHECKOUT=1` to load the checkout in the test browser while keeping the real IRC connection.
+Run `node --test tests/*.test.mjs` for the board-game and transport tests. Run `python tests/board_multiplayer.py` for two-browser checks of chess, Italian checkers, Othello, Go and Connect Four on the Ergo testnet. Set `IRCGAMES_TEST_CHECKOUT=1` to load the checkout in the test browser while keeping the real IRC connection.
 
 ## Prototype design
 

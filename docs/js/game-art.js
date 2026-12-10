@@ -1,13 +1,8 @@
 import { chessPiece } from "../games/chess/piece.js";
 import { checkers, squareAt } from "../games/checkers/index.js";
+import { connectFourDisc } from "../games/connect-four/piece.js";
 
 import { createCardFace } from "./cards/piacentine.js?v=preview-faces";
-
-export function connectFourDisc(light) {
-  const disc = document.createElement("span");
-  disc.className = light ? "disc connect-four-disc light" : "disc connect-four-disc";
-  return disc;
-}
 
 export function gamePreview(id, game) {
   if (game.preview) return game.preview();
