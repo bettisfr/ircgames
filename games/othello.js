@@ -103,7 +103,13 @@ function mark(index) {
   return disc;
 }
 
-function render(state, { seat, starter, canPlay, players, lastMove }, play, element) {
+function moveNotice(previous, next, prior) {
+  if (next[0] === over) return undefined;
+  if (previous[0] === next[0]) return opponent(previous[0]);
+  return prior === previous[0] ? undefined : prior;
+}
+
+function render(state, { seat, starter, canPlay, players, lastMove, notice }, play, element) {
   const active = turn(state, starter);
   const finished = active === null;
   const [blackCount, whiteCount] = score(state);
@@ -139,11 +145,20 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
     side.append(mark(index), label, element("strong", String(count), "othello-score-count"));
     scorecard.append(side);
   });
-  const details = [scorecard];
-  if (!finished && lastMove != null && state[lastMove + 1] === state[0]) {
-    const skipped = colors[opponent(state[0])];
-    details.push(element("p", `${skipped} has no legal move and passes.`, "othello-passed muted"));
+  const details = [];
+  const skipped = notice === black || notice === white ? notice
+    : lastMove != null && state[lastMove + 1] === state[0] ? opponent(state[0]) : null;
+  if (!finished && skipped) {
+    const skippedSeat = skipped === black ? starter : 1 - starter;
+    const text = skippedSeat === seat ? "You had no legal moves. Your turn was skipped."
+      : `${players[skippedSeat]} (${colors[skipped]}) had no legal moves and had to pass.`;
+    const pass = element("p", text, "othello-passed");
+    pass.setAttribute("role", "status");
+    details.push(pass);
+  } else if (finished && blackCount + whiteCount < size * size) {
+    details.push(element("p", "Neither player has a legal move.", "othello-passed"));
   }
+  details.push(scorecard);
 
   const grid = element("div", "", "othello-board");
   grid.setAttribute("aria-label", "Othello board");
@@ -181,5 +196,6 @@ export const othello = {
     && cell >= 0 && cell < size * size && (state[cell + 1] === black || state[cell + 1] === white),
   view: state => state,
   action,
+  moveNotice,
   render,
 };

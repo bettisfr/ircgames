@@ -1,5 +1,5 @@
 import { Irc } from "./irc.js";
-import { games } from "./games/index.js?v=score";
+import { games } from "./games/index.js?v=othello-pass";
 import { gamePreview } from "./game-art.js";
 import { configuredEndpoint, nicknamePattern } from "./session.js?v=turns";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
@@ -193,7 +193,7 @@ function render() {
           players.append(item);
         });
         screen.append(players, ...game.render(view, {
-          seat, starter, canPlay, players: state.players, lastMove: state.lastMove,
+          seat, starter, canPlay, players: state.players, lastMove: state.lastMove, notice: state.gameNotice,
         },
           action => {
             if (hosting) applyMove(nick, action);
@@ -295,10 +295,19 @@ function publish(changes, step) {
   render();
 }
 
+function moveChanges(sender, action) {
+  const game = games[gameId];
+  const board = game.action(state.board, state.players.indexOf(sender), action, state.starter ?? 0);
+  if (board === null) return null;
+  const changes = { board, lastMove: action };
+  if (game.moveNotice) changes.gameNotice = game.moveNotice(state.board, board, state.gameNotice);
+  return changes;
+}
+
 function applyMove(sender, action) {
   if (state.board == null) return;
-  const board = games[gameId].action(state.board, state.players.indexOf(sender), action, state.starter ?? 0);
-  if (board !== null) publish({ board, lastMove: action }, { sender, action });
+  const changes = moveChanges(sender, action);
+  if (changes) publish(changes, { sender, action });
 }
 
 function acceptRematch(sender, round) {
@@ -308,7 +317,8 @@ function acceptRematch(sender, round) {
   const accepted = (state.rematch ?? 0) | (1 << seat);
   if (accepted === state.rematch) return;
   if (accepted === 3) publish({
-    board: game.initial(), round: round + 1, starter: 1 - (state.starter ?? 0), rematch: 0, lastMove: null,
+    board: game.initial(), round: round + 1, starter: 1 - (state.starter ?? 0), rematch: 0,
+    lastMove: null, gameNotice: undefined,
   });
   else publish({ rematch: accepted });
 }
@@ -385,9 +395,9 @@ function receiveStep(sender, text) {
       || Number(step[1]) !== state.rev + 1 || !state.players.includes(step[2])) return;
   const action = actionFrom(step[3]);
   if (action === undefined) return;
-  const board = games[gameId].action(state.board, state.players.indexOf(step[2]), action, state.starter ?? 0);
-  if (board === null) return;
-  state = { ...state, board, lastMove: action, rev: Number(step[1]) };
+  const changes = moveChanges(step[2], action);
+  if (!changes) return;
+  state = { ...state, ...changes, rev: Number(step[1]) };
   pending = false;
   render();
 }

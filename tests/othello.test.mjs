@@ -83,6 +83,19 @@ test("ends with empty squares when neither player can move", () => {
   assert.equal(othello.validState("-" + blackToMove.slice(1)), false);
 });
 
+test("keeps the forced-pass notice until the skipped side plays again", () => {
+  const before = "WBBBBBBBB.BBBBBBW..BBBBWWB.BBBWWWBBBBWWWWBBBBWWWW...BWWWW..WWWWWW";
+  const pass = othello.action(before, 1, 50, 0);
+  const notice = othello.moveNotice(before, pass);
+  assert.equal(notice, "B");
+  assert.equal(othello.turn(pass, 0), 1);
+  const resumed = othello.action(pass, 1, 8, 0);
+  assert.equal(othello.turn(resumed, 0), 0);
+  assert.equal(othello.moveNotice(pass, resumed, notice), "B");
+  const moved = othello.action(resumed, 0, 16, 0);
+  assert.equal(othello.moveNotice(resumed, moved, notice), undefined);
+});
+
 test("opening move tree matches standard Othello perft counts", () => {
   function count(state, depth) {
     if (depth === 0 || othello.finished(state)) return 1;
