@@ -4,4 +4,4 @@ import { checkers } from "./checkers.js?v=artwork";
 import { othello } from "./othello.js";
 import { go } from "./go.js";
 
-export const games = { tris, chess, checkers, othello, go };
+export const games = { tris, othello, checkers, chess, go };

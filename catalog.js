@@ -1,4 +1,4 @@
-import { games } from "./games/index.js?v=artwork";
+import { games } from "./games/index.js?v=catalog-order";
 import { chessPiece } from "./games/chess-piece.js";
 import { squareAt } from "./games/checkers.js?v=artwork";
 import { nicknamePattern } from "./session.js?v=turns";
