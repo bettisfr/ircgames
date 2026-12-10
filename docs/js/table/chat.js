@@ -15,11 +15,11 @@ export function tableChat(nick, peers, send) {
   function add(sender, text) {
     const now = new Date();
     const message = element("li");
-    const meta = element("div", "", "chat-meta");
+    const meta = element("span", "", "chat-meta");
     const time = element("time", chatClock.format(now));
     time.dateTime = now.toISOString();
-    meta.append(element("strong", sender === nick ? "You" : sender), time);
-    message.append(meta, element("span", text));
+    meta.append(element("strong", sender === nick ? "You" : sender), " ", time);
+    message.append(meta, " ", element("span", text));
     messages.append(message);
     if (messages.children.length > 50) messages.firstChild.remove();
     messages.scrollTop = messages.scrollHeight;

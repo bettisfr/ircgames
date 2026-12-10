@@ -95,3 +95,22 @@ test("Card snapshots expose one hand and channel topics expose none", () => {
     assert(!scopone.validState(view, 4));
   }
 });
+
+test("Only Briscola partners see each other's cards after the last draw", () => {
+  let board = briscola.initial(4, 0);
+  while (board.stock.length) {
+    for (let seat = 0; seat < 4; seat++) assert.deepEqual(briscola.privateView(board, seat)[10], []);
+    board = briscola.action(board, board.turn, board.hands[board.turn][0]);
+  }
+  assert.deepEqual(board.hands.map(hand => hand.length), [3, 3, 3, 3]);
+  for (let seat = 0; seat < 4; seat++) {
+    const view = briscola.privateView(board, seat);
+    const partner = (seat + 2) % 4;
+    assert(briscola.validView(view, seat, 4));
+    assert.deepEqual(view[10], board.hands[partner]);
+    assert(!view[10].some(card => board.hands[(seat + 1) % 4].includes(card)));
+    assert(!view[10].some(card => board.hands[(seat + 3) % 4].includes(card)));
+  }
+  assert.deepEqual(briscola.privateView({ ...briscola.initial(2, 0), stock: [] }, 0)[10], []);
+  assert.deepEqual(tressette.privateView(tressette.initial(4, 0), 0)[10], []);
+});

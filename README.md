@@ -20,11 +20,11 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 
 ## Card-game rules
 
-- **Briscola** uses three-card hands, a face-up trump card and a single 120-point deal. [Briscola rules](https://www.pagat.com/aceten/briscola.html)
+- **Briscola** uses three-card hands, a face-up trump card and a single 120-point deal. In 2vs2, partners can see one another's remaining cards once the stock runs out. [Briscola rules](https://www.briscola.it/giocatori-briscola.cfm)
 - **Tressette** plays to 21 points with follow-suit play, the last-trick point and no declarations. In 1vs1, players draw and show replacement cards after each trick until the stock is empty. [Partnership rules](https://www.pagat.com/tressette/tressette.html) and [two-player rules](https://www.pagat.com/tressette/spizzichino.html)
 - **Scopa** plays to 11 points with three-card hands and four cards on the table at the start. **Scopone scientifico** uses the same scoring with ten cards per player and an empty starting table. [Scopa rules](https://www.pagat.com/fishing/scopa.html) and [Scopone rules](https://www.pagat.com/fishing/scopone.html)
 
-The host's browser deals the deck and validates moves. The IRC channel topic carries table metadata, and the host sends each player a separate view by direct message. Other players' hands and the stock order stay out of that view. The host and IRC server can read the cards.
+The host's browser deals the deck and validates moves. The IRC channel topic carries table metadata, and the host sends each player a separate view by direct message. Opponents' hands and the stock order stay out of that view. The host and IRC server can read the cards.
 
 ## Repository layout
 

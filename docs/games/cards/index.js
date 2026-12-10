@@ -30,21 +30,30 @@ function validBoard(board, count) {
   return all.length === 40 && new Set(all).size === 40;
 }
 
-function privateView(board, seat) {
-  return [board.turn, board.scores, board.breakdown, board.hands.map(hand => hand.length),
-    board.hands[seat] ?? [], board.table, board.trump, board.stock.length,
-    board.last, board.number, board.shown];
+function canSeePartner(kind, seats, seat, stock) {
+  return kind === "briscola" && seats === 4 && seatIndex(seat, seats) && stock === 0;
 }
 
-function validView(view, seat, count) {
+function privateView(kind, board, seat) {
+  const revealed = canSeePartner(kind, board.hands.length, seat, board.stock.length)
+    ? board.hands[(seat + 2) % 4] : board.shown;
+  return [board.turn, board.scores, board.breakdown, board.hands.map(hand => hand.length),
+    board.hands[seat] ?? [], board.table, board.trump, board.stock.length,
+    board.last, board.number, revealed];
+}
+
+function validView(kind, view, seat, count) {
   if (!Array.isArray(view) || view.length !== 11) return false;
-  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, shown] = view;
+  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed] = view;
   return (turn === null ? breakdown !== null : seatIndex(turn, count)) && scores(totals)
     && scoreDetails(breakdown) && Array.isArray(sizes) && sizes.length === count
     && sizes.every(size => Number.isInteger(size) && size >= 0 && size <= 10)
     && cards(hand) && hand.length === sizes[seat] && new Set(hand).size === hand.length && cards(table)
     && (trump === null || isCard(trump)) && points(stock) && stock <= 40
-    && lastPlay(last, count) && points(number) && cards(shown);
+    && lastPlay(last, count) && points(number) && cards(revealed)
+    && (!revealed.length || kind === "tressette" || (canSeePartner(kind, count, seat, stock)
+      && revealed.length === sizes[(seat + 2) % 4] && new Set(revealed).size === revealed.length
+      && revealed.every(card => !hand.includes(card) && !table.includes(card))));
 }
 
 function cardLabel(card) {
@@ -111,7 +120,8 @@ function collectTrick(cards, target, started) {
 }
 
 function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transition }, play, element) {
-  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, shown] = view;
+  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed] = view;
+  const partner = canSeePartner(kind, players.length, seat, stock) ? revealed : [];
   const teamsMode = players.length === 4;
   const label = side => teamsMode ? `Team ${side ? "B" : "A"}` : players[side];
   const over = finished(kind, totals, breakdown);
@@ -273,9 +283,9 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     recent.append(...last.slice(1).map(cardFace));
     summary.append(element("summary", text), recent);
     body.append(summary);
-    if (shown.length) {
+    if (kind === "tressette" && revealed.length) {
       const reveals = element("div", "", "card-fan");
-      reveals.append(...shown.map(cardFace));
+      reveals.append(...revealed.map(cardFace));
       const draws = element("div", "", "card-draws");
       draws.append(element("p", "Revealed draws", "muted"), reveals);
       body.append(draws);
@@ -308,6 +318,13 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     own.append(element("h2", "Your hand"), handCards);
     body.append(own);
   }
+  if (partner?.length) {
+    const openHand = element("section", "", "card-hand card-partner-hand");
+    const partnerCards = element("div", "", "card-fan");
+    partnerCards.append(...orderedHand(kind, partner, trump).map(cardFace));
+    openHand.append(element("h2", `Partner’s hand · ${players[(seat + 2) % 4]}`), partnerCards);
+    body.append(openHand);
+  }
   if (breakdown && kind !== "briscola" && !taking) {
     const results = element("ul", "", "card-breakdown");
     breakdown.forEach((line, side) => results.append(element("li", isFishing
@@ -329,9 +346,11 @@ function cardGame(kind, title, modes) {
     moveAnimationMs: fishing(kind) ? capturePauseDuration : trickPauseDuration,
     initial: (count, starter) => startDeal(kind, count, starter),
     restart: (board, starter) => startDeal(kind, board.hands.length, starter),
-    validState: validBoard, validView, privateView,
+    validState: validBoard,
+    validView: (view, seat, count) => validView(kind, view, seat, count),
+    privateView: (board, seat) => privateView(kind, board, seat),
     finished: board => Array.isArray(board) ? finished(kind, board[1], board[2]) : finished(kind, board.scores, board.breakdown),
-    view: (board, seat) => Array.isArray(board) ? board : privateView(board, seat),
+    view: (board, seat) => Array.isArray(board) ? board : privateView(kind, board, seat),
     turn: board => Array.isArray(board) ? board[0] : board.turn,
     render: (view, options, play, element) => renderTable(kind, view, options, play, element),
     action: (board, seat, move, _starter, hostSeat) => applyCardMove(kind, board, seat, move, hostSeat),

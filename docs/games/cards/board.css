@@ -85,6 +85,7 @@
   border-radius: .7rem;
   background: var(--field);
 }
+.card-partner-hand { border-style: dashed; }
 #screen .card-table-content h2 { margin: 0; font-size: 1rem; }
 .card-surface-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; }
 .card-trick-lead { font-size: .86rem; }

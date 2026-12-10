@@ -452,8 +452,8 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   max-height: 15rem;
   overflow: auto;
 }
-.chat li { display: grid; gap: .04rem; overflow-wrap: anywhere; padding-block: .3rem; }
-.chat-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .55rem; }
+.chat li { overflow-wrap: anywhere; padding-block: .3rem; }
+.chat-meta { white-space: nowrap; margin-inline-end: .25rem; }
 .chat strong { font-size: .84rem; color: var(--o); }
 .chat time { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
