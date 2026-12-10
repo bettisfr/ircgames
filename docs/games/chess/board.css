@@ -23,8 +23,8 @@
 }
 .chess-square:disabled { opacity: 1; }
 .chess-square:focus-visible { z-index: 1; outline-offset: -3px; }
-.chess-light { color: #253448; background: #eadfcf; }
-.chess-dark { color: #fff3df; background: #5b748b; }
+.chess-light { color: #253448; background: #eadfcf; --chess-last-move: #a3430c; }
+.chess-dark { color: #fff3df; background: #5b748b; --chess-last-move: #ffd098; }
 .chess-square .chess-piece { width: 82%; filter: drop-shadow(0 1px 1px #16233440); }
 .chess-rank, .chess-file {
   position: absolute;
@@ -34,9 +34,16 @@
 }
 .chess-rank { top: 3px; left: 3px; }
 .chess-file { bottom: 3px; right: 3px; }
-.chess-last-from { box-shadow: inset 0 0 0 1px #e6bb5f; }
-.chess-last-to { box-shadow: inset 0 0 0 2px #ffd663; }
-.chess-last-to .chess-piece { filter: drop-shadow(0 0 2px #4c3314) drop-shadow(0 0 3px #ffd663); }
+.chess-last-from::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed var(--chess-last-move);
+  border-radius: .2rem;
+  pointer-events: none;
+}
+.chess-last-to { box-shadow: inset 0 0 0 3px var(--chess-last-move); }
+.chess-last-to .chess-piece { filter: drop-shadow(0 0 2px var(--chess-last-move)); }
 .chess-square.chess-in-check { outline: 3px solid #b9203a; outline-offset: -4px; }
 .chess-square.chess-selected { outline: 3px solid #3b2bb5; outline-offset: -4px; }
 .chess-target::after {
