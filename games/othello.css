@@ -51,5 +51,23 @@
 .othello-board .othello-last { box-shadow: inset 0 0 0 2px #202338; }
 .othello-board .othello-last:has(.othello-white) { box-shadow: inset 0 0 0 2px #fff3dc; }
 .othello-board .othello-cell:focus-visible { z-index: 1; outline-offset: -2px; }
-.othello-score { color: var(--muted); font-variant-numeric: tabular-nums; }
-.othello-passed { display: block; }
+.othello-score {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  width: min(100%, 28rem);
+  margin-top: .75rem;
+}
+.othello-score-side {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .45rem;
+  padding: .5rem .65rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  font-size: .88rem;
+}
+.othello-score-side .othello-disc { width: .9rem; }
+.othello-score-count { font-size: 1.2rem; line-height: 1; font-variant-numeric: tabular-nums; }

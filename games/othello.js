@@ -130,10 +130,19 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
     status.prepend(hourglass);
   }
 
-  const details = element("p", `Black ${blackCount} · White ${whiteCount}`, "othello-score");
+  const scorecard = element("div", "", "othello-score");
+  scorecard.setAttribute("role", "group");
+  scorecard.setAttribute("aria-label", "Current score");
+  [blackCount, whiteCount].forEach((count, index) => {
+    const side = element("div", "", "othello-score-side");
+    const label = element("span", index === 0 ? "Black" : "White");
+    side.append(mark(index), label, element("strong", String(count), "othello-score-count"));
+    scorecard.append(side);
+  });
+  const details = [scorecard];
   if (!finished && lastMove != null && state[lastMove + 1] === state[0]) {
     const skipped = colors[opponent(state[0])];
-    details.append(element("span", `${skipped} has no legal move and passes.`, "othello-passed"));
+    details.push(element("p", `${skipped} has no legal move and passes.`, "othello-passed muted"));
   }
 
   const grid = element("div", "", "othello-board");
@@ -154,7 +163,7 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
     button.onclick = () => play(cell);
     grid.append(button);
   });
-  return [status, details, grid];
+  return [status, ...details, grid];
 }
 
 export const othello = {

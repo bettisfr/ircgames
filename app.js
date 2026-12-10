@@ -1,5 +1,5 @@
 import { Irc } from "./irc.js";
-import { games } from "./games/index.js?v=artwork";
+import { games } from "./games/index.js?v=score";
 import { gamePreview } from "./game-art.js";
 import { configuredEndpoint, nicknamePattern } from "./session.js?v=turns";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
