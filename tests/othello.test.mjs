@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { legalMoves, othello } from "../games/othello.js";
+import { legalMoves, othello } from "../docs/games/othello/index.js";
 
 function position(turn, ...rows) {
   return turn + rows.join("");

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game artwork · IRC Games</title>
+  <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/showcase.css">
+  <link rel="stylesheet" href="./games/chess/piece.css">
+  <link rel="stylesheet" href="./games/chess/board.css">
+  <link rel="stylesheet" href="./games/checkers/board.css">
+  <link rel="stylesheet" href="./games/othello/board.css">
+  <link rel="stylesheet" href="./games/go/board.css">
+  <script type="module" src="./js/theme.js"></script>
+  <script type="module" src="./js/artwork.js"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
+      <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
+    </header>
+    <h1>Game artwork</h1>
+    <section class="showcase-section" aria-labelledby="deck-title">
+      <div class="deck-intro">
+        <div>
+          <h2 id="deck-title">Piacentine deck</h2>
+          <p class="muted">40 cards in four suits</p>
+        </div>
+        <figure class="deck-card back-sample">
+          <div class="card-back" aria-hidden="true"><div class="back-frame"><span></span></div></div>
+          <figcaption>Card back</figcaption>
+        </figure>
+      </div>
+      <div id="deck"></div>
+      <p class="artwork-credit"><a href="https://it.wikipedia.org/wiki/File:Carte_piacentine_al_completo.jpg">Traditional Piacentine deck reference</a></p>
+    </section>
+    <section class="showcase-section" aria-labelledby="boards-title">
+      <h2 id="boards-title">Boards and pieces</h2>
+      <div id="boards" class="board-showcase"></div>
+    </section>
+  </main>
+</body>
+</html>

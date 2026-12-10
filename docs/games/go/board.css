@@ -2,7 +2,7 @@
   width: min(100%, 29rem);
   margin-top: 1rem;
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--go-size), minmax(0, 1fr));
   padding: .5rem;
   border-radius: .65rem;
   border: 1px solid #783e29;

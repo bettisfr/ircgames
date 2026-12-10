@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / "docs"
 URL = os.getenv("IRCGAMES_TEST_URL", "https://bettisfr.github.io/ircgames/")
 ORIGIN = urlsplit(URL).netloc
 BASE = urlsplit(URL).path.rstrip("/") + "/"
@@ -98,6 +98,8 @@ def othello_moves(host, guest, _frames):
 
 
 def go_moves(host, guest, frames):
+    expect(host.locator(".go-point")).to_have_count(361, timeout=20000)
+    expect(host.locator(".go-star")).to_have_count(9)
     for index, (coordinate, color) in enumerate([("E5", "Black"), ("F5", "White"), ("E6", "Black"), ("F6", "White")]):
         current = [host, guest][index % 2]
         current.get_by_role("button", name=f"Point {coordinate}", exact=True).click(timeout=20000)

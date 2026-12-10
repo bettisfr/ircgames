@@ -1,6 +1,6 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello and 9×9 Go. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello and 19×19 Go. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
 ## Public test
 
@@ -13,7 +13,14 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 - **Chess** uses [chess.js](https://github.com/jhlywa/chess.js) for legal moves, castling, en passant and promotion, with checkmate and draw rules described by [FIDE](https://handbook.fide.com/chapter/E012023). It covers common insufficient-material draws. General dead-position detection, clocks, resignation and draws by agreement are outside this prototype.
 - **Italian checkers** uses [FID rules](https://www.fid.it/regolamenti/capo1.htm), including compulsory capture, capture priority and promotion. Tournament clocks are outside this prototype.
 - **Othello** follows the [World Othello Federation rules](https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english). The game passes automatically when a player has no legal placement.
-- **Go** uses a 9×9 board with positional superko, area scoring, 7.5 komi for White, and two consecutive passes to score the board as played. Suicide is forbidden in this variant of the [Tromp–Taylor rules](https://tromp.github.io/go.html).
+- **Go** uses a 19×19 board with positional superko, area scoring, 7.5 komi for White, and two consecutive passes to score the board as played. Suicide is forbidden in this variant of the [Tromp–Taylor rules](https://tromp.github.io/go.html).
+
+## Repository layout
+
+- `docs/` is the static GitHub Pages source. It contains the catalog, game page and [artwork preview](https://bettisfr.github.io/ircgames/artwork.html).
+- `docs/games/` holds the game rules and board styles.
+- `docs/js/table/`, `docs/js/transport/` and `docs/js/ui/` hold table workflow, IRC messaging and shared controls.
+- `tests/` holds rules, transport and browser tests.
 
 ## Local setup
 
@@ -24,7 +31,7 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
        websocket: true
    ```
 
-2. From the project root, run `python -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/?irc=ws://127.0.0.1:8765/` to use the local IRC listener.
+2. From the project root, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open `http://127.0.0.1:8000/?irc=ws://127.0.0.1:8765/` to use the local IRC listener.
 3. With Playwright and Chromium installed, run `python tests/tris_e2e.py`. Set `IRCGAMES_TEST_URL` to use a different URL or `IRCGAMES_CHROMIUM` to use a specific Chromium executable.
 
 The frontend is static. To test a different IRC network, open the catalog once with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin. The frontend stores that endpoint for the browser tab and removes the parameter from the address.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { actionFrom, decodeSnapshot, encodeSnapshot, SNAPSHOT_CHUNK_SIZE, topicFor } from "../wire.js";
+import { actionFrom, decodeSnapshot, encodeSnapshot, SNAPSHOT_CHUNK_SIZE, topicFor } from "../docs/js/transport/wire.js";
 
 test("small boards fit in an IRC topic, large boards keep bounded metadata", () => {
   const state = { v: 1, rev: 9, game: "tris", host: "player", players: ["player", "guest"], board: ".OX......", lastMove: 2 };

@@ -1,9 +1,10 @@
-import { Irc } from "./irc.js";
-import { games } from "./games/index.js?v=othello-pass";
-import { gamePreview } from "./game-art.js";
-import { configuredEndpoint, nicknamePattern } from "./session.js?v=turns";
+import { Irc } from "../transport/irc.js";
+import { games } from "../../games/index.js";
+import { tableChat } from "./chat.js";
+import { renderTable } from "./view.js";
+import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
-  SNAPSHOT_CHUNK_SIZE, topicFor } from "./wire.js";
+  SNAPSHOT_CHUNK_SIZE, topicFor } from "../transport/wire.js";
 
 const prefix = "#ircgames-";
 const lobby = "#ircgames-lobby";
@@ -12,13 +13,6 @@ const connection = document.querySelector("#connection");
 const connectionText = connection.querySelector(".connection-text");
 const notice = document.querySelector("#notice");
 const identity = document.querySelector("#identity");
-const chat = document.querySelector("#chat");
-const messages = document.querySelector("#messages");
-const chatForm = document.querySelector("#chat-form");
-const chatInput = document.querySelector("#chat-message");
-const chatClock = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-});
 const requestedGame = location.hash.slice(1);
 const endpoint = configuredEndpoint;
 const hex = () => [...crypto.getRandomValues(new Uint8Array(8))]
@@ -67,20 +61,6 @@ function readState(value) {
   return null;
 }
 
-function element(tag, label = "", style = "") {
-  const node = document.createElement(tag);
-  node.textContent = label;
-  node.className = style;
-  return node;
-}
-
-function button(label, click, disabled = false, style = "") {
-  const node = element("button", label, style);
-  node.disabled = disabled;
-  node.onclick = click;
-  return node;
-}
-
 function say(message) {
   notice.textContent = message;
   notice.hidden = !message;
@@ -97,141 +77,50 @@ function chatPeer() {
   return state.players.find(player => player && player !== nick);
 }
 
-function addMessage(sender, text) {
-  const now = new Date();
-  const message = element("li");
-  const meta = element("div", "", "chat-meta");
-  const time = element("time", chatClock.format(now));
-  time.dateTime = now.toISOString();
-  meta.append(element("strong", sender === nick ? "You" : sender), time);
-  message.append(meta, element("span", text));
-  messages.append(message);
-  if (messages.children.length > 50) messages.firstChild.remove();
-  messages.scrollTop = messages.scrollHeight;
-}
-
-chatInput.oninput = () => chatInput.setCustomValidity("");
-chatForm.onsubmit = event => {
-  event.preventDefault();
-  const peer = chatPeer();
-  const text = chatInput.value.replace(/[\x00-\x1f\x7f]/g, " ").trim();
-  if (!peer || !text) return;
-  if (new TextEncoder().encode(text).length > 240) {
-    chatInput.setCustomValidity("This message is too long. Try a shorter message.");
-    chatInput.reportValidity();
-    return;
-  }
+const chat = tableChat(nick, chatPeer, (peer, text) => {
   irc.send(`PRIVMSG ${peer} :ig1 chat ${room} ${text}`);
-  addMessage(nick, text);
-  chatInput.value = "";
-};
+});
 
 function render() {
-  const game = games[gameId];
-  const title = element("h1", game.title);
-  const actions = element("div", "", "actions");
-  screen.replaceChildren(title);
-  const peer = chatPeer();
-  chat.hidden = !state?.players.includes(nick);
-  chatInput.disabled = !peer;
-  chatForm.querySelector("button").disabled = !peer;
-  if (page === "home") {
-    const artwork = gamePreview(gameId, game);
-    artwork.classList.add("game-entry-art");
-    screen.append(artwork);
-    actions.append(button("Create", createRoom, !ready, "primary"),
-      button("Join", () => { page = "list"; refresh(); render(); }, !ready));
-    if (nicknameRejected) {
-      const change = element("a", "Choose another nickname", "text-link");
-      change.href = "./#nickname";
-      screen.append(change);
-    }
-  } else if (page === "list") {
-    const list = element("ul", "", "rooms");
-    for (const [channel, candidate] of rooms) {
-      if (candidate.game !== gameId || candidate.board !== null
-          || candidate.players.every(Boolean)) continue;
-      const seats = candidate.players.filter(Boolean).length;
-      const row = element("li");
-      row.append(element("span", `${game.modes[candidate.mode].label} · ${candidate.host} · ${seats}/${candidate.players.length}`),
-        button("Enter", () => openRoom(channel, null), !ready));
-      list.append(row);
-    }
-    screen.append(element("h2", "Open tables"));
-    if (!list.children.length) {
-      screen.append(element("p", listing ? "Finding tables…" : "No open tables.", "muted"));
-    }
-    screen.append(list);
-    actions.append(button("Refresh", refresh, !ready || listing),
-      button("Back", () => { page = "home"; render(); }));
-  } else {
-    const seat = state?.players.indexOf(nick) ?? -1;
-    const hosting = state?.host === nick;
-    if (!state) screen.append(element("p", "Joining table…"));
-    else {
-      const seats = state.players.filter(Boolean).length;
-      screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} players`, "muted"));
-      if (state.board === null) {
-        screen.append(element("h2", "Waiting room"));
-        state.players.forEach((player, index) => {
-          screen.append(element("p", `Seat ${index + 1} · ${player === nick ? "You" : player || "Open"}`));
-        });
-        const mark = game.firstMark ?? "X";
-        screen.append(element("p", hosting ? `You start as ${mark}.` : `${state.host} starts as ${mark}.`, "muted"));
-        if (hosting) actions.append(button("Start", () => publish({ board: game.initial() }),
-          !ready || !joined || !state.players.every(Boolean), "primary"));
-        else if (seat >= 0) screen.append(element("p", "Waiting for the host to start the game."));
-        else if (state.players.every(Boolean)) screen.append(element("p", "The table is full."));
-        else screen.append(element("p", "Claiming a seat…"));
-      } else if (state.remote) {
-        const syncing = element("p", "Recovering the game…", "game-status");
-        syncing.setAttribute("role", "status");
-        screen.append(syncing);
-      } else {
-        const view = game.view(state.board, seat);
-        const canPlay = ready && joined && hostOnline && !pending;
-        const starter = state.starter ?? 0;
-        const turn = game.turn(view, starter);
-        const players = element("ul", "", "players");
-        state.players.forEach((player, index) => {
-          const item = element("li", player === nick ? `${player} (you)` : player);
-          if (game.mark && game.markForSeat) item.prepend(game.mark(game.markForSeat(index, starter)));
-          if (!game.finished(view) && index === turn) item.classList.add("current-player");
-          players.append(item);
-        });
-        screen.append(players, ...game.render(view, {
-          seat, starter, canPlay, players: state.players, lastMove: state.lastMove, notice: state.gameNotice,
-        },
-          action => {
-            if (hosting) applyMove(nick, action);
-            else {
-              const encoded = JSON.stringify(action);
-              if (actionFrom(encoded) === undefined) return;
-              const request = Symbol();
-              pending = request;
-              irc.send(`PRIVMSG ${room} :ig1 move ${state.rev} ${encoded}`);
-              setTimeout(() => {
-                if (pending !== request) return;
-                pending = false;
-                if (page === "room") render();
-              }, 1500);
-              render();
-            }
-          }, element));
-        if (game.finished(state.board) && seat >= 0) {
-          const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
-          actions.append(button(accepted ? "Waiting for opponent" : "Play again", () => {
-            if (hosting) acceptRematch(nick, state.round ?? 0);
-            else irc.send(`PRIVMSG ${room} :ig1 again ${state.round ?? 0}`);
-          }, accepted || !canPlay, "primary"));
-          if (!accepted && state.rematch) screen.append(element("p", "Your opponent wants a rematch.", "muted"));
-        }
-      }
-    }
-    actions.append(button("Leave table", leaveRoom, false, "leave-table"));
-  }
-  screen.append(actions);
+  chat.update(Boolean(state?.players.includes(nick)));
+  renderTable(screen, {
+    game: games[gameId], gameId, page, ready, listing, rooms, state, nick, joined,
+    hostOnline, pending, nicknameRejected, commands,
+  });
 }
+
+function play(action) {
+  if (state.host === nick) {
+    applyMove(nick, action);
+    return;
+  }
+  const encoded = JSON.stringify(action);
+  if (actionFrom(encoded) === undefined) return;
+  const request = Symbol();
+  pending = request;
+  irc.send(`PRIVMSG ${room} :ig1 move ${state.rev} ${encoded}`);
+  setTimeout(() => {
+    if (pending !== request) return;
+    pending = false;
+    if (page === "room") render();
+  }, 1500);
+  render();
+}
+
+const commands = {
+  create: createRoom,
+  list() { page = "list"; refresh(); render(); },
+  enter(channel) { openRoom(channel, null); },
+  refresh,
+  back() { page = "home"; render(); },
+  start() { publish({ board: games[gameId].initial() }); },
+  play,
+  rematch() {
+    if (state.host === nick) acceptRematch(nick, state.round ?? 0);
+    else irc.send(`PRIVMSG ${room} :ig1 again ${state.round ?? 0}`);
+  },
+  leave: leaveRoom,
+};
 
 function remember() {
   if (room && state) sessionStorage.setItem("room", JSON.stringify({
@@ -255,8 +144,7 @@ function openRoom(channel, initial) {
   hostOnline = false;
   pending = false;
   snapshotRequest = snapshotReply = undefined;
-  messages.replaceChildren();
-  chatInput.value = "";
+  chat.clear();
   say("");
   remember();
   irc.send(`JOIN ${room}`);
@@ -270,7 +158,7 @@ function leaveRoom() {
   joined = false;
   snapshotRequest = snapshotReply = undefined;
   page = "home";
-  messages.replaceChildren();
+  chat.clear();
   say("");
   render();
 }
@@ -324,7 +212,8 @@ function acceptRematch(sender, round) {
   const accepted = (state.rematch ?? 0) | (1 << seat);
   if (accepted === state.rematch) return;
   if (accepted === 3) publish({
-    board: game.initial(), round: round + 1, starter: 1 - (state.starter ?? 0), rematch: 0,
+    board: game.restart ? game.restart(state.board) : game.initial(),
+    round: round + 1, starter: 1 - (state.starter ?? 0), rematch: 0,
     lastMove: null, gameNotice: undefined,
   });
   else publish({ rematch: accepted });
@@ -437,7 +326,7 @@ function receive(command, sender, params) {
     }
   } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 chat ")) {
     const message = /^ig1 chat (\S+) (.+)$/.exec(params[1]);
-    if (message && message[1] === room && sender === chatPeer()) addMessage(sender, message[2]);
+    if (message && message[1] === room && sender === chatPeer()) chat.add(sender, message[2]);
   } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 sync ")) {
     const request = /^ig1 sync (\S+) ([a-f0-9]{16})$/.exec(params[1]);
     if (request && request[1] === room && joined && state?.host === nick

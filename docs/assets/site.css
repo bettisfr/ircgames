@@ -235,14 +235,19 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .table-layout:has(.chat[hidden]) { max-width: 43rem; }
 #screen h2 { margin-top: 1rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.2rem; }
-.leave-table { display: inline-flex; align-items: center; gap: .45rem; }
-.leave-table::before {
-  content: "";
+.icon-control { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+.control-icon {
   width: 1.05rem;
   height: 1.05rem;
-  background: currentColor;
-  mask: url("./exit.svg") center / contain no-repeat;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+.game-play .control-icon { width: .9rem; height: .9rem; }
+
 .rooms li {
   border-top: 1px solid var(--border);
   display: flex;
@@ -363,3 +368,21 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.deck-card[data-suit="coins"], .mini-card[data-suit="coins"] { --card-ink: #af3629; --card-gold: #e7ae38; --card-accent: #d78a28; }
+.deck-card[data-suit="cups"], .mini-card[data-suit="cups"] { --card-ink: #294d3f; --card-gold: #e3b94a; --card-accent: #b73d2b; }
+.deck-card[data-suit="clubs"], .mini-card[data-suit="clubs"] { --card-ink: #435d35; --card-gold: #cc9743; --card-accent: #b34830; }
+.deck-card[data-suit="swords"], .mini-card[data-suit="swords"] { --card-ink: #315773; --card-gold: #d3a749; --card-accent: #a75440; }
+.card-suit .ink { fill: var(--card-ink); }
+.card-suit .disc { fill: var(--card-gold); }
+.card-suit .accent { fill: var(--card-accent); }
+.preview-go .mini-hoshi::before {
+  content: "";
+  grid-area: 1 / 1;
+  background: #57412f;
+  border-radius: 50%;
+  width: 35%;
+  aspect-ratio: 1;
+}
+.preview-go .mini-hoshi .disc { grid-area: 1 / 1; position: relative; }
+.category-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .55rem; }

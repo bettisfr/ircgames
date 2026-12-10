@@ -1,6 +1,7 @@
-import { games } from "./games/index.js?v=catalog-order";
+import { games } from "../games/index.js";
 import { gamePreview } from "./game-art.js";
-import { nicknamePattern } from "./session.js?v=turns";
+import { nicknamePattern } from "./session.js";
+import { labelWithIcon } from "./ui/controls.js";
 
 const lists = {
   board: document.querySelector("#board-games"),
@@ -10,6 +11,7 @@ const profile = document.querySelector("#profile");
 const input = document.querySelector("#nickname");
 const status = document.querySelector("#profile-status");
 input.value = sessionStorage.getItem("nick") || "";
+labelWithIcon(profile.querySelector("button"), "Save", "save");
 
 function saveNickname() {
   const name = input.value.trim().toLowerCase();
@@ -62,7 +64,8 @@ for (const [id, game] of [...Object.entries(games), ...upcoming.map(game => [gam
   modes.textContent = Object.values(game.modes).map(mode => mode.label).join(" · ");
   const action = document.createElement("span");
   action.className = playable ? "game-play" : "game-planned";
-  action.textContent = playable ? "Play" : "Planned";
+  if (playable) labelWithIcon(action, "Play", "play");
+  else action.textContent = "Planned";
   const meta = document.createElement("div");
   meta.className = "game-meta";
   meta.append(modes, action);

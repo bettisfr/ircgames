@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chess, initialChessState } from "../games/chess.js";
-import { Chess } from "../games/vendor/chess.js/engine.mjs";
+import { chess, initialChessState } from "../docs/games/chess/index.js";
+import { Chess } from "../docs/games/chess/vendor/chess.js/engine.mjs";
 
 function play(state, moves, starter = 0) {
   for (const move of moves) {

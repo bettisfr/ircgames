@@ -1,0 +1,70 @@
+.showcase-section { margin-top: clamp(1.5rem, 5vw, 3rem); }
+.showcase-section h2 { font-size: clamp(1.35rem, 3vw, 2rem); }
+.deck-intro { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.deck-card { margin: 0; min-width: 0; }
+.card-face, .card-back {
+  position: relative;
+  aspect-ratio: 76 / 126;
+  border-radius: .45rem;
+  background: #fff7e6;
+  box-shadow: 0 2px 6px #10132140;
+  overflow: hidden;
+}
+.card-face { border: 1px solid #d6ba92; }
+.card-face::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border: 1px solid var(--card-gold);
+  opacity: .8;
+  border-radius: .2rem;
+  pointer-events: none;
+}
+.card-face svg { display: block; position: relative; width: 100%; }
+.card-rank { fill: var(--card-ink); font: bold 10px Georgia, serif; }
+.card-face .ink { fill: var(--card-ink); }
+.card-face .disc { fill: var(--card-gold); }
+.card-face .accent { fill: var(--card-accent); }
+.deck-card figcaption { margin-top: .35rem; font-size: .79rem; line-height: 1.2; color: var(--muted); }
+.back-sample { width: clamp(4.5rem, 10vw, 6.5rem); flex: none; text-align: center; }
+.card-back {
+  border: .22rem solid #f4eddd;
+  background: repeating-linear-gradient(45deg, #343238 0 1px, #d6d2c9 1px 2px);
+  display: grid;
+  place-items: center;
+}
+.back-frame {
+  position: relative;
+  width: 84%;
+  height: 89%;
+  border: 2px solid #e6decb;
+  outline: 1px solid #292932;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(0deg, #24232b 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, #24232b 0 1px, #a4a19b 1px 4px);
+}
+.back-frame span {
+  width: 63%;
+  aspect-ratio: 5 / 7;
+  border-radius: 50%;
+  border: 2px solid #37343b;
+  outline: 2px double #f7eed7;
+  background: repeating-linear-gradient(42deg, #24232b 0 1px, #cfcbc3 1px 3px);
+  box-shadow: 0 0 0 4px #a4a19b;
+}
+.showcase-suit { margin-block: 1.15rem; }
+.showcase-suit h3, .board-sample h3 { margin: 0 0 .65rem; }
+.deck-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+  gap: .7rem;
+}
+.artwork-credit { font-size: .85rem; }
+.artwork-credit a { color: var(--o); }
+.board-showcase { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+.piece-samples { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .75rem; }
+.piece-samples > * { width: 1.6rem; }
+.piece-samples .checkers-piece { width: 1.65rem; }
+.board-sample button { cursor: default; }

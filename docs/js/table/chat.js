@@ -1,0 +1,55 @@
+import { element, labelWithIcon } from "../ui/controls.js";
+
+const chatClock = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+
+export function tableChat(nick, peer, send) {
+  const panel = document.querySelector("#chat");
+  const messages = document.querySelector("#messages");
+  const form = document.querySelector("#chat-form");
+  const input = document.querySelector("#chat-message");
+  const submit = form.querySelector("button");
+  labelWithIcon(submit, "Send", "send");
+
+  function add(sender, text) {
+    const now = new Date();
+    const message = element("li");
+    const meta = element("div", "", "chat-meta");
+    const time = element("time", chatClock.format(now));
+    time.dateTime = now.toISOString();
+    meta.append(element("strong", sender === nick ? "You" : sender), time);
+    message.append(meta, element("span", text));
+    messages.append(message);
+    if (messages.children.length > 50) messages.firstChild.remove();
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  input.oninput = () => input.setCustomValidity("");
+  form.onsubmit = event => {
+    event.preventDefault();
+    const recipient = peer();
+    const text = input.value.replace(/[\x00-\x1f\x7f]/g, " ").trim();
+    if (!recipient || !text) return;
+    if (new TextEncoder().encode(text).length > 240) {
+      input.setCustomValidity("This message is too long. Try a shorter message.");
+      input.reportValidity();
+      return;
+    }
+    send(recipient, text);
+    add(nick, text);
+    input.value = "";
+  };
+
+  return {
+    add,
+    clear() {
+      messages.replaceChildren();
+      input.value = "";
+    },
+    update(visible) {
+      panel.hidden = !visible;
+      input.disabled = submit.disabled = !peer();
+    },
+  };
+}

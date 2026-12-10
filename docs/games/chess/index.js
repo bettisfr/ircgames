@@ -1,5 +1,6 @@
 import { Chess, DEFAULT_POSITION } from "./vendor/chess.js/engine.mjs";
-import { chessPiece } from "./chess-piece.js";
+import { chessPiece } from "./piece.js";
+import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js";
 
 const movePattern = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
 const pieceNames = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
@@ -152,8 +153,7 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
   let choosing = false;
 
   if (legal.length && (immediateClaim || claims.length)) {
-    const claim = element("button", "Claim draw");
-    claim.onclick = () => {
+    const claim = controlButton(immediateClaim ? "Claim draw" : "Claim draw with a move", "draw", () => {
       if (choosing) return;
       if (immediateClaim) {
         play("claim");
@@ -161,12 +161,11 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
       }
       claiming = !claiming;
       selected = null;
-      claim.textContent = claiming ? "Cancel draw claim" : "Claim draw with a move";
+      labelWithIcon(claim, claiming ? "Cancel draw claim" : "Claim draw with a move", claiming ? "cancel" : "draw");
       notice.textContent = "Choose a highlighted move to claim the draw.";
       notice.hidden = !claiming;
       chooseMoves();
-    };
-    if (!immediateClaim) claim.textContent = "Claim draw with a move";
+    });
     controls.append(claim);
   }
 
@@ -201,13 +200,12 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
         button.onclick = () => submit(move);
         choice.append(button);
       }
-      const cancel = element("button", "Cancel");
-      cancel.onclick = () => {
+      const cancel = controlButton("Cancel", "cancel", () => {
         choosing = false;
         choice.hidden = true;
         chooseMoves();
         squares.get(selected)?.focus();
-      };
+      });
       choice.append(cancel);
       chooseMoves();
       choice.querySelector("button").focus();

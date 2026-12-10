@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { go, areaScore, positionKey } from "../games/go.js";
+import { go, areaScore, positionKey } from "../docs/games/go/index.js";
 
 function position(black, white, next = 0) {
   const cells = Array(81).fill(".");
@@ -13,12 +13,15 @@ function position(black, white, next = 0) {
 test("Black opens, with reversed seats on a rematch", () => {
   const start = go.initial();
   assert.ok(go.validState(start));
-  assert.equal(go.action(start, 0, 40, 1), null);
-  const moved = go.action(start, 1, 40, 1);
-  assert.equal(moved.grid[40], "B");
-  assert.equal(start.grid[40], ".");
+  assert.equal(start.grid.length, 361);
+  assert.equal(go.action(start, 0, 360, 1), null);
+  const moved = go.action(start, 1, 360, 1);
+  assert.equal(moved.grid[360], "B");
+  assert.equal(start.grid[360], ".");
   assert.equal(go.turn(moved, 1), 0);
-  assert.equal(go.action(moved, 0, 40, 1), null);
+  assert.equal(go.action(moved, 0, 360, 1), null);
+  assert.equal(go.action(moved, 0, 361, 1), null);
+  assert.equal(go.restart(go.initial(9)).grid.length, 81);
 });
 
 test("capture removes a group and creates liberties before the suicide check", () => {
@@ -74,7 +77,7 @@ test("area scoring counts stones, surrounding empty regions and White's komi", (
 });
 
 test("deterministic playouts only yield valid snapshots and unique positions", () => {
-  let board = go.initial();
+  let board = go.initial(9);
   for (let move = 0; move < 100; move++) {
     const next = Array.from({ length: 81 }, (_, index) => go.action(board, go.turn(board, 0), (index * 17 + move * 23) % 81, 0))
       .find(Boolean);

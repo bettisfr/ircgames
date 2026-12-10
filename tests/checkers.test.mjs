@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkers, checkersMoves } from "../games/checkers.js";
+import { checkers, checkersMoves } from "../docs/games/checkers/index.js";
 
 function position(pieces, color = 0) {
   const squares = Array(32).fill(".");

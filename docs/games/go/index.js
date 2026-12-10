@@ -1,9 +1,11 @@
-const size = 9;
-const points = size * size;
+import { button } from "../../js/ui/controls.js";
+
+const standardSize = 19;
+const coordinates = "ABCDEFGHJKLMNOPQRST";
 const komi = 7.5;
-const empty = ".".repeat(points);
 const colors = ["Black", "White"];
-const neighbors = Array.from({ length: points }, (_, point) => {
+const boardSizes = [9, standardSize];
+const adjacency = Object.fromEntries(boardSizes.map(size => [size, Array.from({ length: size * size }, (_, point) => {
   const x = point % size;
   const y = Math.floor(point / size);
   return [
@@ -12,9 +14,9 @@ const neighbors = Array.from({ length: points }, (_, point) => {
     y > 0 ? point - size : -1,
     y + 1 < size ? point + size : -1,
   ].filter(index => index >= 0);
-});
+})]));
 
-function region(grid, point) {
+function region(grid, point, neighbors) {
   const color = grid[point];
   const cells = new Set([point]);
   const border = new Set();
@@ -29,7 +31,7 @@ function region(grid, point) {
 
 export function positionKey(grid) {
   let key = "";
-  for (let i = 0; i < points; i += 5) {
+  for (let i = 0; i < grid.length; i += 5) {
     let value = 0;
     for (const cell of grid.slice(i, i + 5)) value = value * 3 + ".BW".indexOf(cell);
     key += value.toString(36).padStart(2, "0");
@@ -40,10 +42,11 @@ export function positionKey(grid) {
 export function areaScore(grid) {
   const score = { B: 0, W: komi };
   const counted = new Set();
-  for (let point = 0; point < points; point++) {
+  const neighbors = adjacency[Math.sqrt(grid.length)];
+  for (let point = 0; point < grid.length; point++) {
     if (grid[point] !== ".") score[grid[point]]++;
     else if (!counted.has(point)) {
-      const { cells, border } = region(grid, point);
+      const { cells, border } = region(grid, point, neighbors);
       for (const cell of cells) counted.add(cell);
       if (border.size === 1) score[[...border][0]] += cells.size;
     }
@@ -51,23 +54,24 @@ export function areaScore(grid) {
   return score;
 }
 
-function place(board, point, positions = new Set(board.history)) {
-  if (!Number.isInteger(point) || point < 0 || point >= points || board.grid[point] !== ".") return null;
+function placement(board, point, positions) {
+  if (!Number.isInteger(point) || point < 0 || point >= board.grid.length || board.grid[point] !== ".") return null;
   const grid = [...board.grid];
+  const neighbors = adjacency[Math.sqrt(grid.length)];
   const stone = "BW"[board.next];
   const opponent = "BW"[1 - board.next];
   grid[point] = stone;
   for (const neighbor of neighbors[point]) {
     if (grid[neighbor] !== opponent) continue;
-    const group = region(grid, neighbor);
+    const group = region(grid, neighbor, neighbors);
     if (!group.border.has(".")) {
       for (const captured of group.cells) grid[captured] = ".";
     }
   }
-  if (!region(grid, point).border.has(".")) return null;
+  if (!region(grid, point, neighbors).border.has(".")) return null;
   const key = positionKey(grid);
   if (positions.has(key)) return null;
-  return { grid: grid.join(""), next: 1 - board.next, passes: 0, history: [...board.history, key] };
+  return { grid: grid.join(""), key };
 }
 
 function mark(index) {
@@ -81,16 +85,22 @@ export const go = {
   title: "Go",
   category: "board",
   firstMark: "Black",
-  modes: { duel: { label: "1vs1 · 9×9", seats: 2 } },
-  initial: () => ({ grid: empty, next: 0, passes: 0, history: [positionKey(empty)] }),
+  modes: { duel: { label: "1vs1 · 19×19", seats: 2 } },
+  initial(size = standardSize) {
+    const grid = ".".repeat(size * size);
+    return { grid, next: 0, passes: 0, history: [positionKey(grid)] };
+  },
+  restart: board => go.initial(Math.sqrt(board.grid.length)),
   finished: board => board.passes >= 2,
   validState(board) {
-    return typeof board?.grid === "string" && /^[.BW]{81}$/.test(board.grid)
-      && (board.next === 0 || board.next === 1)
+    if (typeof board?.grid !== "string" || !boardSizes.includes(Math.sqrt(board.grid.length))
+        || !/^[.BW]+$/.test(board.grid)) return false;
+    const key = positionKey(board.grid);
+    return (board.next === 0 || board.next === 1)
       && Number.isInteger(board.passes) && board.passes >= 0 && board.passes <= 2
       && Array.isArray(board.history) && board.history.length > 0
-      && board.history.every(key => typeof key === "string" && /^[0-9a-z]{34}$/.test(key))
-      && board.history.at(-1) === positionKey(board.grid);
+      && board.history.every(entry => typeof entry === "string" && entry.length === key.length && /^[0-9a-z]+$/.test(entry))
+      && board.history.at(-1) === key;
   },
   validLastMove: (board, move) => move === "pass" || (Number.isInteger(move) && /^[BW]$/.test(board?.grid[move])),
   view: board => board,
@@ -100,7 +110,9 @@ export const go = {
   action(board, seat, move, starter) {
     if (board.passes >= 2 || seat !== go.turn(board, starter)) return null;
     if (move === "pass") return { ...board, next: 1 - board.next, passes: board.passes + 1 };
-    return place(board, move);
+    const result = placement(board, move, new Set(board.history));
+    if (!result) return null;
+    return { grid: result.grid, next: 1 - board.next, passes: 0, history: [...board.history, result.key] };
   },
   render(board, { seat, starter, canPlay, players, lastMove }, play, element) {
     const active = go.turn(board, starter);
@@ -125,10 +137,14 @@ export const go = {
     }
 
     const grid = element("div", "", "go-board");
-    grid.setAttribute("aria-label", "Go board");
+    const size = Math.sqrt(board.grid.length);
+    const stars = new Set(size === 9 ? [20, 24, 40, 56, 60]
+      : [3, 9, 15].flatMap(row => [3, 9, 15].map(column => row * size + column)));
+    grid.style.setProperty("--go-size", size);
+    grid.setAttribute("aria-label", `Go board, ${size} by ${size}`);
     const enabled = canPlay && active === seat;
     const priorPositions = new Set(board.history);
-    for (let index = 0; index < points; index++) {
+    for (let index = 0; index < board.grid.length; index++) {
       const cell = element("button", "", "go-point");
       const x = index % size;
       const y = Math.floor(index / size);
@@ -136,9 +152,9 @@ export const go = {
       if (x === size - 1) cell.classList.add("go-right");
       if (y === 0) cell.classList.add("go-top");
       if (y === size - 1) cell.classList.add("go-bottom");
-      if ([20, 24, 40, 56, 60].includes(index)) cell.classList.add("go-star");
+      if (stars.has(index)) cell.classList.add("go-star");
       const stone = board.grid[index];
-      const coordinate = `${"ABCDEFGHJ"[x]}${size - y}`;
+      const coordinate = `${coordinates[x]}${size - y}`;
       cell.setAttribute("aria-label", `Point ${coordinate}${stone === "." ? "" : `, ${stone === "B" ? "Black" : "White"}`}`);
       if (stone !== ".") cell.append(mark(stone === "B" ? 0 : 1));
       if (lastMove === index) {
@@ -146,15 +162,12 @@ export const go = {
         cell.setAttribute("aria-current", "true");
         cell.title = "Last move";
       }
-      cell.disabled = !enabled || !place(board, index, priorPositions);
+      cell.disabled = !enabled || !placement(board, index, priorPositions);
       cell.onclick = () => play(index);
       grid.append(cell);
     }
     const controls = element("div", "", "actions");
-    const pass = element("button", "Pass");
-    pass.disabled = !enabled;
-    pass.onclick = () => play("pass");
-    controls.append(pass);
+    controls.append(button("Pass", "pass", () => play("pass"), { disabled: !enabled }));
     if (lastMove === "pass" && active !== null) controls.append(element("p", "One pass. Another pass ends the game.", "muted"));
     return [status, grid, controls];
   },

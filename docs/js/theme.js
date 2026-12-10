@@ -1,8 +1,10 @@
+import { labelWithIcon } from "./ui/controls.js";
+
 {
   const toggle = document.querySelector("#theme-toggle");
   const apply = theme => {
     document.documentElement.dataset.theme = theme;
-    toggle.textContent = theme === "light" ? "Dark theme" : "Light theme";
+    labelWithIcon(toggle, theme === "light" ? "Dark theme" : "Light theme", theme === "light" ? "moon" : "sun");
   };
   apply(localStorage.getItem("ircgames-theme") === "light" ? "light" : "dark");
   toggle.onclick = () => {

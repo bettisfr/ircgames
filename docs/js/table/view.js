@@ -1,0 +1,101 @@
+import { gamePreview } from "../game-art.js";
+import { button, element } from "../ui/controls.js";
+
+function lobbyView(screen, actions, context) {
+  const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands } = context;
+  if (page === "home") {
+    const artwork = gamePreview(gameId, game);
+    artwork.classList.add("game-entry-art");
+    screen.append(artwork);
+    actions.append(button("Create", "create", commands.create, { disabled: !ready, primary: true }),
+      button("Join", "people", commands.list, { disabled: !ready }));
+    if (nicknameRejected) {
+      const change = element("a", "Choose another nickname", "text-link");
+      change.href = "./#nickname";
+      screen.append(change);
+    }
+    return;
+  }
+  const list = element("ul", "", "rooms");
+  for (const [channel, candidate] of rooms) {
+    if (candidate.game !== gameId || candidate.board !== null || candidate.players.every(Boolean)) continue;
+    const seats = candidate.players.filter(Boolean).length;
+    const row = element("li");
+    row.append(element("span", `${game.modes[candidate.mode].label} · ${candidate.host} · ${seats}/${candidate.players.length}`),
+      button("Enter", "enter", () => commands.enter(channel), { disabled: !ready }));
+    list.append(row);
+  }
+  screen.append(element("h2", "Open tables"));
+  if (!list.children.length) {
+    screen.append(element("p", listing ? "Finding tables…" : "No open tables.", "muted"));
+  }
+  screen.append(list);
+  actions.append(button("Refresh", "refresh", commands.refresh, { disabled: !ready || listing }),
+    button("Back", "back", commands.back));
+}
+
+function waitingRoom(screen, actions, context, seat, hosting) {
+  const { game, state, nick, ready, joined, commands } = context;
+  screen.append(element("h2", "Waiting room"));
+  state.players.forEach((player, index) => {
+    screen.append(element("p", `Seat ${index + 1} · ${player === nick ? "You" : player || "Open"}`));
+  });
+  const mark = game.firstMark ?? "X";
+  screen.append(element("p", hosting ? `You start as ${mark}.` : `${state.host} starts as ${mark}.`, "muted"));
+  if (hosting) {
+    actions.append(button("Start", "play", commands.start, {
+      disabled: !ready || !joined || !state.players.every(Boolean), primary: true,
+    }));
+  } else if (seat >= 0) screen.append(element("p", "Waiting for the host to start the game."));
+  else if (state.players.every(Boolean)) screen.append(element("p", "The table is full."));
+  else screen.append(element("p", "Claiming a seat…"));
+}
+
+function boardView(screen, actions, context, seat) {
+  const { game, state, nick, ready, joined, hostOnline, pending, commands } = context;
+  const view = game.view(state.board, seat);
+  const canPlay = ready && joined && hostOnline && !pending;
+  const starter = state.starter ?? 0;
+  const turn = game.turn(view, starter);
+  const finished = game.finished(view);
+  const players = element("ul", "", "players");
+  state.players.forEach((player, index) => {
+    const item = element("li", player === nick ? `${player} (you)` : player);
+    if (game.mark && game.markForSeat) item.prepend(game.mark(game.markForSeat(index, starter)));
+    if (!finished && index === turn) item.classList.add("current-player");
+    players.append(item);
+  });
+  screen.append(players, ...game.render(view, {
+    seat, starter, canPlay, players: state.players, lastMove: state.lastMove, notice: state.gameNotice,
+  }, commands.play, element));
+  if (game.finished(state.board) && seat >= 0) {
+    const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
+    actions.append(button(accepted ? "Waiting for opponent" : "Play again", accepted ? "wait" : "again",
+      commands.rematch, { disabled: accepted || !canPlay, primary: true }));
+    if (!accepted && state.rematch) screen.append(element("p", "Your opponent wants a rematch.", "muted"));
+  }
+}
+
+export function renderTable(screen, context) {
+  const { game, page, state, nick, commands } = context;
+  screen.replaceChildren(element("h1", game.title));
+  const actions = element("div", "", "actions");
+  if (page !== "room") {
+    lobbyView(screen, actions, context);
+  } else {
+    if (!state) screen.append(element("p", "Joining table…"));
+    else {
+      const seat = state.players.indexOf(nick);
+      const seats = state.players.filter(Boolean).length;
+      screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} players`, "muted"));
+      if (state.board === null) waitingRoom(screen, actions, context, seat, state.host === nick);
+      else if (state.remote) {
+        const syncing = element("p", "Recovering the game…", "game-status");
+        syncing.setAttribute("role", "status");
+        screen.append(syncing);
+      } else boardView(screen, actions, context, seat);
+    }
+    actions.append(button("Leave table", "exit", commands.leave));
+  }
+  screen.append(actions);
+}

@@ -1,3 +1,5 @@
+import { button as controlButton } from "../../js/ui/controls.js";
+
 const start = "b".repeat(12) + ".".repeat(8) + "w".repeat(12);
 const pieceColors = ["w", "b"];
 const colorNames = ["White", "Black"];
@@ -169,11 +171,8 @@ function statusNode(state, seat, starter, players, element) {
   return status;
 }
 
-function actionButton(element, title, action, play) {
-  const button = element("button", title);
-  button.type = "button";
-  button.onclick = () => play(action);
-  return button;
+function actionButton(title, icon, action, play) {
+  return controlButton(title, icon, () => play(action));
 }
 
 export const checkers = {
@@ -287,9 +286,9 @@ export const checkers = {
     const controls = element("div", "", "checkers-controls");
     if (state.counter !== undefined) controls.append(element("p", `Move count: ${state.quiet}/40`, "muted"));
     if (enabled) {
-      if (canRequestCount(state)) controls.append(actionButton(element, "Request move count", "count", play));
-      if (state.offer === undefined) controls.append(actionButton(element, "Offer draw", "offer", play));
-      else if (state.offer !== state.color) controls.append(actionButton(element, "Accept draw", "accept", play));
+      if (canRequestCount(state)) controls.append(actionButton("Request move count", "wait", "count", play));
+      if (state.offer === undefined) controls.append(actionButton("Offer draw", "draw", "offer", play));
+      else if (state.offer !== state.color) controls.append(actionButton("Accept draw", "save", "accept", play));
     }
     return [status, rules, board, controls];
   },
