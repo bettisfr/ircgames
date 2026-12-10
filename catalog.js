@@ -1,4 +1,4 @@
-import { games } from "./games/index.js";
+import { games } from "./games/index.js?v=library";
 import { nicknamePattern } from "./session.js";
 
 const list = document.querySelector("#games");

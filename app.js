@@ -1,5 +1,5 @@
 import { Irc } from "./irc.js";
-import { games } from "./games/index.js";
+import { games } from "./games/index.js?v=library";
 import { configuredEndpoint, nicknamePattern, publicTest } from "./session.js";
 
 const prefix = "#ircgames-";
