@@ -2,6 +2,10 @@
 
 A browser-based multiplayer game platform with IRC handling lobby and table messages. Open the [game catalog](https://bettisfr.github.io/ircgames/) and select **Tic-tac-toe**, the first 1v1 game. Choose **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**.
 
+## Public test
+
+For a short end-to-end test, open the [catalog with the Ergo testnet selected](https://bettisfr.github.io/ircgames/?irc=wss%3A%2F%2Ftestnet.ergo.chat%2Fwebirc) in both browsers. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) carries the game traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
+
 ## Local setup
 
 1. Start an IRC server with a WebSocket listener at `127.0.0.1:8765`. For Ergo, add this entry under `server.listeners` in the local configuration:
@@ -20,4 +24,4 @@ The frontend is static. For an HTTPS deployment, supply a secure IRC endpoint wi
 
 Browsers join the public IRC channel `#ircgames-lobby`. Selecting **Join** asks for open tables for the chosen game. Hosts reply directly with their table details. Each table uses a temporary channel, whose topic holds the public board, seats and revision. The host's browser validates moves. Guests recover the board from the topic when reconnecting.
 
-The test runs against a local IRC server. On a shared network, use the public lobby with the network operators' permission. The prototype uses session nicknames and allows table members to write the topic so the host can reconnect. The game waits for the host to return after a disconnect. Open use on a shared network requires stronger player identity and write permissions.
+The acceptance test supports both a local IRC server and the public test setup through `IRCGAMES_TEST_URL`. On a shared network, follow the network's policies for lobby and table traffic. The prototype uses session nicknames and allows table members to write the topic so the host can reconnect. The game waits for the host to return after a disconnect.
