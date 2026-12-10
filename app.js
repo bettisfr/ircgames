@@ -38,6 +38,7 @@ let listing = false, rooms = new Map(), pending = false;
 let query;
 let reconnect, listTimer;
 let nicknameRejected = false;
+let throttledUntil = 0;
 let snapshotRequest;
 let snapshotReply;
 
@@ -388,7 +389,10 @@ function receiveStep(sender, text) {
 }
 
 function receive(command, sender, params) {
-  if (command === "433" || command === "432" || command === "437") {
+  if (command === "ERROR" && /connect too many times/i.test(params[0] ?? "")) {
+    throttledUntil = Date.now() + 120_000;
+    say("The IRC server is limiting new connections. Retrying in two minutes.");
+  } else if (command === "433" || command === "432" || command === "437") {
     nicknameRejected = true;
     say(command === "433" ? "This nickname is already in use." : "This nickname is unavailable.");
     irc.socket.close();
@@ -397,6 +401,7 @@ function receive(command, sender, params) {
   } else if (command === "366" && params[1] === lobby) {
     ready = true;
     attempts = 0;
+    throttledUntil = 0;
     say("");
     connection.textContent = "Connected";
     if (room) irc.send(`JOIN ${room}`);
@@ -492,10 +497,12 @@ function connect() {
       query = null;
       snapshotRequest = snapshotReply = undefined;
       occupants = new Set();
-      connection.textContent = "Disconnected";
+      const delay = Math.max(0, throttledUntil - Date.now());
+      connection.textContent = delay ? "Waiting to reconnect" : "Disconnected";
       render();
       clearTimeout(reconnect);
-      if (!nicknameRejected) reconnect = setTimeout(connect, Math.min(8000, 1000 * (2 ** attempts++)));
+      if (!nicknameRejected) reconnect = setTimeout(connect,
+        Math.max(delay, Math.min(8000, 1000 * (2 ** attempts++))));
     });
   } catch {
     connection.textContent = "Invalid IRC address";
