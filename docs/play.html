@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRC Games</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./assets/site.css?v=board-tilt">
+  <link rel="stylesheet" href="./assets/site.css?v=leave-modal">
   <link rel="stylesheet" href="./games/chess/piece.css">
   <link rel="stylesheet" href="./games/chess/board.css?v=chess-promotion">
   <link rel="stylesheet" href="./games/checkers/board.css?v=checkers-stable">
@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./games/go/board.css?v=go-preview-stones">
   <link rel="stylesheet" href="./games/connect-four/board.css?v=landing">
   <script type="module" src="./js/theme.js"></script>
-  <script type="module" src="./js/table/app.js?v=go-preview-stones"></script>
+  <script type="module" src="./js/table/app.js?v=leave-modal"></script>
 </head>
 <body>
   <main>
@@ -41,5 +41,13 @@
       </aside>
     </div>
   </main>
+  <dialog id="leave-confirmation" class="leave-confirmation" aria-labelledby="leave-title" aria-describedby="leave-description">
+    <h2 id="leave-title">Leave this game?</h2>
+    <p id="leave-description">The match is still in progress.</p>
+    <form method="dialog" class="actions">
+      <button value="stay" autofocus>Stay</button>
+      <button value="leave" class="primary">Leave table</button>
+    </form>
+  </dialog>
 </body>
 </html>

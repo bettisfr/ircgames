@@ -238,6 +238,18 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .table-layout:has(.chat[hidden]) { max-width: 43rem; }
 #screen h2 { margin-top: 1rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.2rem; }
+.leave-confirmation {
+  width: min(25rem, calc(100% - 2rem));
+  padding: clamp(1rem, 4vw, 1.5rem);
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  box-shadow: 0 1rem 3rem #14112659;
+}
+.leave-confirmation::backdrop { background: #14112688; }
+.leave-confirmation p { color: var(--muted); }
+.leave-confirmation .actions { justify-content: flex-end; }
 .icon-control { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
 .control-icon {
   width: 1.05rem;

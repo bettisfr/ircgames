@@ -3,6 +3,7 @@ import { games } from "../../games/index.js?v=go-preview-stones";
 import { tableChat } from "./chat.js";
 import { renderTable, seatArrivalMs } from "./view.js?v=seat-arrival";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
+import { labelWithIcon } from "../ui/controls.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
   SNAPSHOT_CHUNK_SIZE, topicFor } from "../transport/wire.js";
 
@@ -13,6 +14,9 @@ const connection = document.querySelector("#connection");
 const connectionText = connection.querySelector(".connection-text");
 const notice = document.querySelector("#notice");
 const identity = document.querySelector("#identity");
+const leaveConfirmation = document.querySelector("#leave-confirmation");
+labelWithIcon(leaveConfirmation.querySelector('[value="stay"]'), "Stay", "back");
+labelWithIcon(leaveConfirmation.querySelector('[value="leave"]'), "Leave table", "exit");
 const requestedGame = location.hash.slice(1);
 const endpoint = configuredEndpoint;
 const hex = () => [...crypto.getRandomValues(new Uint8Array(8))]
@@ -94,6 +98,32 @@ function confirmPageExit(event) {
   event.returnValue = true;
 }
 
+function confirmLeave(onLeave) {
+  if (!matchInProgress()) {
+    onLeave();
+    return;
+  }
+  if (leaveConfirmation.open) return;
+  leaveConfirmation.querySelector("form").onsubmit = event => {
+    event.preventDefault();
+    leaveConfirmation.close();
+    if (event.submitter?.value === "leave") onLeave();
+  };
+  leaveConfirmation.showModal();
+}
+
+function confirmLinkExit(event) {
+  const link = event.target.closest("a[href]");
+  if (!link || link.origin !== location.origin || link.target || link.hasAttribute("download")
+      || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+      || event.shiftKey || event.altKey || !matchInProgress()) return;
+  event.preventDefault();
+  confirmLeave(() => {
+    removeEventListener("beforeunload", confirmPageExit);
+    location.assign(link.href);
+  });
+}
+
 function render() {
   if (matchInProgress()) addEventListener("beforeunload", confirmPageExit);
   else removeEventListener("beforeunload", confirmPageExit);
@@ -136,7 +166,7 @@ const commands = {
     if (state.host === nick) acceptRematch(nick, state.round ?? 0);
     else irc.send(`PRIVMSG ${room} :ig1 again ${state.round ?? 0}`);
   },
-  leave: leaveRoom,
+  leave() { confirmLeave(leaveRoom); },
 };
 
 function remember() {
@@ -172,7 +202,6 @@ function openRoom(channel, initial) {
 }
 
 function leaveRoom() {
-  if (matchInProgress() && !window.confirm("Leave this game? The match is still in progress.")) return false;
   if (ready) irc.send(`PART ${room}`);
   sessionStorage.removeItem("room");
   room = state = null;
@@ -185,23 +214,23 @@ function leaveRoom() {
   chat.clear();
   say("");
   render();
-  return true;
 }
 
 function changeGame(event) {
   const requested = location.hash.slice(1);
   const next = Object.hasOwn(games, requested) ? requested : "tris";
   if (next === gameId) return;
-  if (room && !leaveRoom()) {
-    history.replaceState(history.state, "", event.oldURL);
-    return;
-  }
-  gameId = next;
-  page = "home";
-  listing = false;
-  query = null;
-  rooms.clear();
-  render();
+  if (matchInProgress()) history.replaceState(history.state, "", event.oldURL);
+  confirmLeave(() => {
+    history.replaceState(history.state, "", event.newURL);
+    if (room) leaveRoom();
+    gameId = next;
+    page = "home";
+    listing = false;
+    query = null;
+    rooms.clear();
+    render();
+  });
 }
 
 function refresh() {
@@ -502,6 +531,7 @@ function connect() {
 
 render();
 addEventListener("hashchange", changeGame);
+document.addEventListener("click", confirmLinkExit);
 listTimer = setInterval(() => { if (page === "list") refresh(); }, 5000);
 addEventListener("pagehide", () => {
   clearInterval(listTimer);
