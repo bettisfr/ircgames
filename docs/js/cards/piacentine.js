@@ -88,7 +88,7 @@ export function cardFace(suit, rank) {
   const card = document.createElement("div");
   card.className = "card-face";
   const art = svgNode("svg", { viewBox: "0 0 76 126", "aria-hidden": "true" }, card);
-  for (const [x, y, rotate] of [[7, 16, ""], [69, 110, "rotate(180 69 110)"]]) {
+  for (const [x, y, rotate] of [[12, 19, ""], [64, 107, "rotate(180 64 107)"]]) {
     const corner = svgNode("text", { x, y, transform: rotate, class: "card-rank", "text-anchor": "middle" }, art);
     corner.textContent = short;
   }
