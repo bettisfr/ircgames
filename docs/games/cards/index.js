@@ -1,10 +1,12 @@
 import { createCardBack, createCardFace, suits } from "../../js/cards/piacentine.js?v=card-games";
 import { button } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
-import { applyCardMove, captureOptions, finished, fishing, playableCards, rank, startDeal, suit, targets } from "./rules.js";
+import { applyCardMove, captureOptions, finished, fishing, orderedHand, playableCards, rank, startDeal, suit, targets } from "./rules.js?v=trick-collection";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
+const trickPause = 1700;
+const trickHold = 1050 / trickPause;
 const names = ["Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Fante", "Cavallo", "Re"];
 const isCard = card => Number.isInteger(card) && card >= 0 && card < 40;
 const cards = value => Array.isArray(value) && value.length <= 40 && value.every(isCard);
@@ -65,20 +67,53 @@ function cardButton(card, onClick, element) {
   return control;
 }
 
-function renderTable(kind, view, { seat, canPlay, players }, play, element) {
+function trickLength(board) {
+  return Array.isArray(board) ? board[5].length : board.table.length;
+}
+
+function trickPauseDuration(_action, previous, next) {
+  const seats = Array.isArray(next) ? next[3].length : next.hands.length;
+  return trickLength(previous) === seats - 1 && trickLength(next) === 0 ? trickPause : 0;
+}
+
+function collectTrick(cards, target, started) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  requestAnimationFrame(() => {
+    if (!cards.isConnected) return;
+    const winner = target.getBoundingClientRect();
+    const elapsed = performance.now() - started;
+    for (const card of cards.children) {
+      const position = card.getBoundingClientRect();
+      const x = winner.x + (winner.width - position.width) / 2 - position.x;
+      const y = winner.y + (winner.height - position.height) / 2 - position.y;
+      const animation = card.animate([
+        { transform: "none", opacity: 1, offset: 0 },
+        { transform: "none", opacity: 1, offset: trickHold, easing: "ease-in-out" },
+        { transform: `translate(${x}px, ${y}px) scale(.25)`, opacity: 0, offset: 1 },
+      ], { duration: trickPause, fill: "both" });
+      animation.currentTime = elapsed;
+    }
+  });
+}
+
+function renderTable(kind, view, { seat, canPlay, players, transition }, play, element) {
   const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, shown] = view;
   const teamsMode = players.length === 4;
   const label = side => teamsMode ? `Team ${side ? "B" : "A"}` : players[side];
   const over = finished(kind, totals, breakdown);
   const winner = over && totals[0] !== totals[1] ? Number(totals[1] > totals[0]) : null;
-  const waiting = turn !== null && turn !== seat;
+  const taking = transition && last;
+  const taker = taking ? last[0] : null;
+  const waiting = !taking && turn !== null && turn !== seat;
   const active = canPlay && turn === seat;
   const isFishing = fishing(kind);
-  const statusText = over ? (winner === null ? "Draw" : `${label(winner)} wins`)
+  const statusText = taking ? (taker === seat ? "You take the trick" : `${players[taker]} takes the trick`)
+    : over ? (winner === null ? "Draw" : `${label(winner)} wins`)
     : turn === null ? "Deal complete" : waiting ? `${players[turn]}’s turn` : "Your turn";
-  const status = element("p", statusText, `game-status${waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
+  const status = element("p", statusText,
+    `game-status${taking ? " card-trick-result" : waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
   status.setAttribute("role", "status");
-  colorResult(status, seat < 0 ? seat : seat % 2, winner);
+  if (!taking) colorResult(status, seat < 0 ? seat : seat % 2, winner);
   if (waiting) {
     const hourglass = element("span", "", "hourglass");
     hourglass.setAttribute("aria-hidden", "true");
@@ -90,7 +125,8 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
   const seats = element("ul", "", "card-seats");
   sizes.forEach((size, index) => {
     const item = element("li");
-    if (index === turn) item.classList.add("card-seat-active");
+    if (index === taker) item.classList.add("card-seat-taker");
+    else if (!taking && index === turn) item.classList.add("card-seat-active");
     const player = players[index];
     const name = element("strong", index === seat ? `${player} (you)` : player);
     const detail = `${size} ${size === 1 ? "card" : "cards"}`;
@@ -99,7 +135,7 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
   });
   matchHeader.append(seats, status);
   body.append(matchHeader);
-  if (kind !== "briscola" || over) {
+  if (kind !== "briscola" || (over && !taking)) {
     const score = element("ul", "", "card-score");
     totals.forEach((value, side) => {
       const item = element("li");
@@ -157,11 +193,15 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
     for (const [card, control] of handControls) control.setAttribute("aria-pressed", String(card === selected));
   }
   surface.append(element("h2", isFishing ? "Table" : "Trick"), tableCards, note, capture);
-  if (!table.length) tableCards.append(element("span", "No cards on the table.", "muted"));
+  if (taking) {
+    tableCards.classList.add("card-trick-taking");
+    tableCards.append(...last.slice(1).map(cardFace));
+    collectTrick(tableCards, seats.children[taker], transition.started);
+  } else if (!table.length) tableCards.append(element("span", "No cards on the table.", "muted"));
   else showTable();
 
   body.append(surface);
-  if (last) {
+  if (last && !taking) {
     const summary = element("details", "", "card-last");
     const text = isFishing ? (last.length > 2 ? `${players[last[0]]} captured` : `${players[last[0]]} played`) : `${players[last[0]]} took the last trick`;
     const recent = element("div", "", "card-fan");
@@ -180,7 +220,7 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
     const own = element("section", "", "card-hand");
     const handCards = element("div", "", "card-fan");
     const legal = playableCards(kind, hand, table);
-    for (const card of [...hand].sort((a, b) => a - b)) {
+    for (const card of orderedHand(kind, hand, trump)) {
       const control = cardButton(card, () => {
         if (!isFishing) {
           play(card);
@@ -203,7 +243,7 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
     own.append(element("h2", "Your hand"), handCards);
     body.append(own);
   }
-  if (breakdown && kind !== "briscola") {
+  if (breakdown && kind !== "briscola" && !taking) {
     const results = element("ul", "", "card-breakdown");
     breakdown.forEach((line, side) => results.append(element("li", isFishing
       ? `${label(side)} · Cards ${line[0]} · Denari ${line[1]} · Settebello ${line[2]} · Primiera ${line[3]} · Scope ${line[4]}`
@@ -221,6 +261,7 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
 function cardGame(kind, title, modes) {
   return {
     title, category: "card", modes, privateHands: true,
+    moveAnimationMs: fishing(kind) ? undefined : trickPauseDuration,
     initial: (count, starter) => startDeal(kind, count, starter),
     restart: (board, starter) => startDeal(kind, board.hands.length, starter),
     validState: validBoard, validView, privateView,

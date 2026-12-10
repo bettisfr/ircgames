@@ -36,6 +36,7 @@
   overflow-wrap: anywhere;
 }
 .card-seats li.card-seat-active { border-color: var(--o); }
+.card-seats li.card-seat-taker, .card-trick-result { border-color: var(--x); background: var(--turn-bg); }
 .card-seats .muted { font-size: .79rem; }
 .card-score {
   display: grid;
@@ -71,6 +72,7 @@
 }
 #screen .card-table-content h2 { margin: 0; font-size: 1rem; }
 .card-fan { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .45rem; }
+.card-trick-taking .card-face { z-index: 2; }
 .card-fan > .card-face, .card-action { width: clamp(2.6rem, 9vw, 4rem); }
 .card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
 .card-action .card-face { pointer-events: none; }

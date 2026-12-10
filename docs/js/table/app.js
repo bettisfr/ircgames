@@ -1,5 +1,5 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=card-header";
+import { games } from "../../games/index.js?v=trick-collection";
 import { tableChat } from "./chat.js?v=card-games";
 import { renderTable, seatArrivalMs } from "./view.js?v=card-header";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
@@ -41,6 +41,7 @@ let nicknameRejected = false;
 let throttledUntil = 0;
 let snapshotRequest;
 let snapshotReply;
+let pendingPrivate;
 let transition;
 let previewedMove;
 const seatArrivals = new Map();
@@ -138,6 +139,7 @@ function render() {
 }
 
 function play(action, previewed = false) {
+  if (pendingPrivate) return;
   if (previewed) previewedMove = { room, rev: state.rev, action };
   if (state.host === nick) {
     applyMove(nick, action);
@@ -202,6 +204,7 @@ function openRoom(channel, initial) {
   hostOnline = false;
   pending = false;
   snapshotRequest = snapshotReply = undefined;
+  pendingPrivate = undefined;
   chat.clear();
   say("");
   remember();
@@ -218,6 +221,7 @@ function leaveRoom() {
   seatArrivals.clear();
   joined = false;
   snapshotRequest = snapshotReply = undefined;
+  pendingPrivate = undefined;
   page = "home";
   chat.clear();
   say("");
@@ -281,12 +285,13 @@ function updateState(next) {
     previewedMove = undefined;
     if (previewMatches) return;
   }
-  const timing = games[next.game].moveAnimationMs;
+  const game = games[next.game];
+  const timing = game.moveAnimationMs;
   if (!timing || previous?.board == null || next.board == null
       || previous.game !== next.game || previous.rev + 1 !== next.rev
-      || previous.round !== next.round || next.lastMove == null
-      || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const duration = typeof timing === "function" ? timing(next.lastMove) : timing;
+      || previous.round !== next.round
+      || (!game.privateHands && (next.lastMove == null || matchMedia("(prefers-reduced-motion: reduce)").matches))) return;
+  const duration = typeof timing === "function" ? timing(next.lastMove, previous.board, next.board) : timing;
   if (!duration) return;
   const current = { board: previous.board, started: performance.now() };
   transition = current;
@@ -348,7 +353,15 @@ function snapshot(value, sender) {
   const next = readState(value, nick);
   if (!next || (sender && next.host !== sender)
       || (state && (next.host !== state.host || next.rev < state.rev))) return;
-  if (games[next.game].privateHands && next.board != null) return;
+  if (games[next.game].privateHands) {
+    if (next.board != null) return;
+    if (next.remote && state?.board != null) {
+      if (next.rev <= state.rev || next.rev <= pendingPrivate?.rev) return;
+      pendingPrivate = next;
+      requestSnapshot();
+      return;
+    }
+  }
   if (state?.rev === next.rev && state.remote !== true) return;
   updateState(next);
   gameId = next.game;
@@ -360,12 +373,13 @@ function snapshot(value, sender) {
 }
 
 function requestSnapshot() {
-  if (!joined || !hostOnline || !state?.remote || !state.players.includes(nick)
-      || snapshotRequest?.rev === state.rev) return;
-  const request = { id: hex(), rev: state.rev, parts: new Map() };
+  const metadata = pendingPrivate ?? state;
+  if (!joined || !hostOnline || !metadata?.remote || !metadata.players.includes(nick)
+      || snapshotRequest?.rev === metadata.rev) return;
+  const request = { id: hex(), rev: metadata.rev, parts: new Map() };
   snapshotRequest = request;
   const ask = () => {
-    if (snapshotRequest === request) irc.send(`PRIVMSG ${state.host} :ig1 sync ${room} ${request.id}`);
+    if (snapshotRequest === request) irc.send(`PRIVMSG ${metadata.host} :ig1 sync ${room} ${request.id}`);
   };
   if (games[gameId].privateHands) setTimeout(ask, 800);
   else ask();
@@ -407,13 +421,15 @@ function sendPrivateView(peer, seat) {
 
 function receivePrivateView(sender, text) {
   const message = /^ig1 view (\S+) (\d+) (.+)$/.exec(text);
-  if (!message || !state?.remote || sender !== state.host || message[1] !== room || Number(message[2]) !== state.rev
-      || !games[gameId].privateHands || !state.players.includes(nick)) return;
-  const { remote, ...metadata } = state;
+  const incoming = pendingPrivate ?? state;
+  if (!message || !incoming?.remote || sender !== incoming.host || message[1] !== room || Number(message[2]) !== incoming.rev
+      || !games[gameId].privateHands || !incoming.players.includes(nick)) return;
+  const { remote, ...metadata } = incoming;
   let board;
   try { board = JSON.parse(message[3]); } catch { return; }
   const next = readState(JSON.stringify({ ...metadata, board }), nick);
   if (!next) return;
+  pendingPrivate = undefined;
   updateState(next);
   snapshotRequest = undefined;
   pending = false;
@@ -564,6 +580,7 @@ function connect() {
       ready = joined = hostOnline = listing = false;
       query = null;
       snapshotRequest = snapshotReply = undefined;
+      pendingPrivate = undefined;
       occupants = new Set();
       const delay = Math.max(0, throttledUntil - Date.now());
       showConnection(delay ? "Waiting to reconnect" : "Disconnected", delay ? "pending" : "offline");

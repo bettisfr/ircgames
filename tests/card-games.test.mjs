@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { briscola, scopa, scopone, tressette } from "../docs/games/cards/index.js";
-import { captureOptions, fishing, playableCards } from "../docs/games/cards/rules.js";
+import { captureOptions, fishing, orderedHand, playableCards } from "../docs/games/cards/rules.js";
 import { topicFor } from "../docs/js/transport/wire.js";
 
 const games = { briscola, scopa, scopone, tressette };
@@ -16,6 +16,12 @@ test("Tressette requires the led suit, while Briscola lets you play any card", (
   assert.deepEqual(playableCards("tressette", [1, 13, 24], [17]), [13]);
   assert.deepEqual(playableCards("tressette", [1, 13, 24], [37]), [1, 13, 24]);
   assert.deepEqual(playableCards("briscola", [1, 13, 24], [17]), [1, 13, 24]);
+});
+
+test("Briscola displays trump cards first and both groups from strongest to weakest", () => {
+  const hand = [1, 21, 12, 9, 20, 10, 22, 38];
+  assert.deepEqual(orderedHand("briscola", hand, 26), [20, 22, 21, 10, 12, 9, 38, 1]);
+  assert.deepEqual(hand, [1, 21, 12, 9, 20, 10, 22, 38]);
 });
 
 test("A trump wins at Briscola, while a three beats an ace of the led suit at Tressette", () => {

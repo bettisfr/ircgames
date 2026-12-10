@@ -67,6 +67,15 @@ export function playableCards(kind, hand, table) {
   return matching.length ? matching : hand;
 }
 
+export function orderedHand(kind, hand, trump) {
+  if (kind !== "briscola") return [...hand].sort((a, b) => a - b);
+  const trumpSuit = suit(trump);
+  return [...hand].sort((a, b) =>
+    Number(suit(b) === trumpSuit) - Number(suit(a) === trumpSuit)
+    || briscolaOrder.indexOf(rank(b)) - briscolaOrder.indexOf(rank(a))
+    || suit(a) - suit(b));
+}
+
 function trickWinner(kind, cards, trump) {
   const order = kind === "briscola" ? briscolaOrder : tressetteOrder;
   const lead = suit(cards[0]);
