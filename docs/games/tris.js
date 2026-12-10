@@ -1,3 +1,5 @@
+import { colorResult } from "../js/ui/result.js";
+
 const lines = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
   [0, 3, 6], [1, 4, 7], [2, 5, 8],
@@ -74,6 +76,7 @@ export const tris = {
     else if (active === seat) message = opening ? "You start (X)" : `Your turn (${symbol})`;
     else message = opening ? `${players[active]} starts (X)` : `${players[active]}’s turn (${symbol})`;
     const status = element("p", message, `game-status${waiting ? " waiting-turn" : outcome === null ? " your-turn" : ""}`);
+    colorResult(status, seat, typeof outcome === "number" ? (starter + outcome) % 2 : null);
     status.setAttribute("role", "status");
     if (waiting) {
       const hourglass = element("span", "", "hourglass");

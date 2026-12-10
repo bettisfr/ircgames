@@ -12,9 +12,10 @@ export function gamePreview(id, game) {
   if (positions) {
     const board = document.createElement("div");
     board.className = "mini-board";
-    const size = 8;
+    const size = id === "connect-four" ? 7 : 8;
+    const rows = id === "connect-four" ? 6 : size;
     board.style.setProperty("--size", size);
-    for (let i = 0; i < size * size; i++) {
+    for (let i = 0; i < size * rows; i++) {
       const cell = document.createElement("span");
       cell.className = "mini-square";
       if (id === "checkers" || id === "chess") {
@@ -48,6 +49,8 @@ const boardPreviews = {
   chess: { 0: "br", 4: "bk", 13: "bp", 14: "bp", 18: "bn", 28: "bp", 35: "wp", 37: "wb",
     45: "wn", 48: "wp", 54: "wp", 55: "wp", 58: "wq", 62: "wk", 63: "wr" },
   othello: { 27: "light", 28: "dark", 35: "dark", 36: "light" },
+  "connect-four": { 24: "light", 30: "light", 31: "dark", 32: "dark",
+    36: "light", 37: "dark", 38: "light", 39: "dark", 40: "light" },
 };
 const checkersPreview = {};
 const startingCheckers = checkers.initial().squares;

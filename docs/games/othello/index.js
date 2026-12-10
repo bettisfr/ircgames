@@ -1,3 +1,5 @@
+import { colorResult } from "../../js/ui/result.js";
+
 const size = 8;
 const flipDuration = 1000;
 const black = "B";
@@ -117,19 +119,18 @@ function render(state, { seat, starter, canPlay, players, lastMove, notice, tran
   const color = colors[state[0]];
   const opening = blackCount + whiteCount === 4;
   const waiting = !finished && active !== seat;
+  const winner = finished && blackCount !== whiteCount
+    ? (blackCount > whiteCount ? starter : 1 - starter) : null;
   let message;
   if (finished) {
-    if (blackCount === whiteCount) message = "Draw";
-    else {
-      const winner = blackCount > whiteCount ? starter : 1 - starter;
-      message = `${players[winner]} wins (${winner === starter ? "Black" : "White"})`;
-    }
+    message = winner === null ? "Draw" : `${players[winner]} wins (${winner === starter ? "Black" : "White"})`;
   } else if (active === seat) {
     message = opening ? "You start (Black)" : `Your turn (${color})`;
   } else {
     message = opening ? `${players[active]} starts (Black)` : `${players[active]}’s turn (${color})`;
   }
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : finished ? "" : " your-turn"}`);
+  colorResult(status, seat, winner);
   status.setAttribute("role", "status");
   if (waiting) {
     const hourglass = element("span", "", "hourglass");

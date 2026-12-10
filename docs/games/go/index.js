@@ -1,4 +1,5 @@
 import { button, element } from "../../js/ui/controls.js";
+import { colorResult } from "../../js/ui/result.js";
 
 const standardSize = 19;
 const coordinates = "ABCDEFGHJKLMNOPQRST";
@@ -150,10 +151,12 @@ export const go = {
     const active = go.turn(board, starter);
     const waiting = active !== null && active !== seat;
     const color = colors[board.next];
+    let winnerSeat = null;
     let message;
     if (active === null) {
       const score = areaScore(board.grid);
       const winner = score.B > score.W ? "Black" : "White";
+      winnerSeat = winner === "Black" ? starter : 1 - starter;
       message = `${winner} wins · Black ${score.B} – White ${score.W}`;
     } else if (board.history.length === 1 && board.passes === 0) {
       message = waiting ? `${players[active]} starts (Black)` : "You start (Black)";
@@ -161,6 +164,7 @@ export const go = {
       message = waiting ? `${players[active]}’s turn (${color})` : `Your turn (${color})`;
     }
     const status = element("p", message, `game-status${waiting ? " waiting-turn" : active !== null ? " your-turn" : ""}`);
+    colorResult(status, seat, winnerSeat);
     status.setAttribute("role", "status");
     if (waiting) {
       const hourglass = element("span", "", "hourglass");

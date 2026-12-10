@@ -1,6 +1,7 @@
 import { Chess, DEFAULT_POSITION } from "./vendor/chess.js/engine.mjs";
 import { chessPiece } from "./piece.js";
 import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js";
+import { colorResult } from "../../js/ui/result.js";
 
 const movePattern = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
 const pieceNames = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
@@ -123,6 +124,7 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
     ? (watching ? `${players[active]} starts as White` : "You start as White")
     : (watching ? `${players[active]}’s turn (${color})` : `Your turn (${color})`);
   const status = element("p", result || (turnText + check), "game-status");
+  colorResult(status, seat, result !== null && engine.isCheckmate() ? 1 - active : null);
   status.classList.toggle("waiting-turn", watching);
   status.classList.toggle("your-turn", !watching && result === null);
   status.setAttribute("role", "status");

@@ -1,4 +1,5 @@
 import { button as controlButton } from "../../js/ui/controls.js";
+import { colorResult } from "../../js/ui/result.js";
 
 const start = "b".repeat(12) + ".".repeat(8) + "w".repeat(12);
 const pieceColors = ["w", "b"];
@@ -199,6 +200,7 @@ function statusNode(state, seat, starter, players, element) {
   else if (active === seat) message = opening ? "You start (White)" : `Your turn (${colorNames[state.color]})`;
   else message = opening ? `${players[active]} starts (White)` : `${players[active]}’s turn (${colorNames[state.color]})`;
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : winner === null ? " your-turn" : ""}`);
+  colorResult(status, seat, typeof winner === "number" ? seatForColor(winner, starter) : null);
   status.setAttribute("role", "status");
   if (waiting) {
     const hourglass = element("span", "", "hourglass");
