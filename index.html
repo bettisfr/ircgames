@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRC Games</title>
   <meta name="description" content="Play turn-based multiplayer games in your browser.">
-  <link rel="stylesheet" href="./style.css?v=library">
-  <script type="module" src="./catalog.js?v=library"></script>
+  <link rel="stylesheet" href="./style.css?v=turns">
+  <script src="./theme.js" defer></script>
+  <script type="module" src="./catalog.js?v=turns"></script>
 </head>
 <body>
   <main class="catalog">
     <header class="masthead">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
+      <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
       <form class="profile" id="profile">
         <label for="nickname">Nickname</label>
         <input id="nickname" name="nickname" placeholder="Choose a name" maxlength="16"

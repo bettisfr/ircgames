@@ -1,5 +1,5 @@
-import { games } from "./games/index.js?v=library";
-import { nicknamePattern } from "./session.js";
+import { games } from "./games/index.js?v=turns";
+import { nicknamePattern } from "./session.js?v=turns";
 
 const list = document.querySelector("#games");
 const profile = document.querySelector("#profile");
@@ -32,22 +32,29 @@ function plannedPreview(id) {
   const preview = document.createElement("div");
   preview.className = `game-art preview-${id}`;
   preview.setAttribute("aria-hidden", "true");
-  if (id === "othello") {
+  const positions = boardPreviews[id];
+  if (positions) {
     const board = document.createElement("div");
     board.className = "mini-board";
-    for (let i = 0; i < 64; i++) {
+    const size = id === "go" ? 9 : 8;
+    board.style.setProperty("--size", size);
+    for (let i = 0; i < size * size; i++) {
       const cell = document.createElement("span");
       cell.className = "mini-square";
-      if ([27, 28, 35, 36].includes(i)) {
+      if (positions[i]) {
         const disc = document.createElement("span");
-        disc.className = [27, 36].includes(i) ? "disc light" : "disc";
+        disc.className = positions[i] === "light" ? "disc light" : "disc";
+        if (id === "chess") {
+          disc.className = "mini-piece";
+          disc.textContent = positions[i];
+        }
         cell.append(disc);
       }
       board.append(cell);
     }
     preview.append(board);
   } else {
-    for (const [rank, suit] of [["3", "◉"], ["A", "⚔︎"]]) {
+    for (const [rank, suit] of cardPreviews[id]) {
       const card = document.createElement("span");
       card.className = "mini-card";
       card.textContent = rank;
@@ -60,12 +67,34 @@ function plannedPreview(id) {
   return preview;
 }
 
+const boardPreviews = {
+  chess: { 3: "♛", 4: "♚", 11: "♟", 13: "♟", 27: "♞", 36: "♘", 50: "♙", 52: "♙", 59: "♕", 60: "♔" },
+  checkers: { 10: "dark", 12: "dark", 14: "dark", 17: "dark", 19: "dark", 21: "dark",
+    42: "light", 44: "light", 46: "light", 49: "light", 51: "light", 53: "light" },
+  othello: { 27: "light", 28: "dark", 35: "dark", 36: "light" },
+  go: { 20: "dark", 29: "light", 31: "dark", 39: "light", 41: "dark", 49: "light", 57: "dark" },
+};
+
+const cardPreviews = {
+  briscola: [["3", "◉"], ["A", "⚔︎"]],
+  tressette: [["2", "♣"], ["3", "◉"]],
+  scopa: [["7", "◉"], ["4", "♣"]],
+  scopone: [["A", "♣"], ["7", "◉"], ["5", "⚔︎"]],
+};
+
 const planned = [
+  { id: "briscola", title: "Briscola", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
+  { id: "tressette", title: "Tressette", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
+  { id: "scopa", title: "Scopa", modes: { duel: { label: "1vs1" } } },
+  { id: "scopone", title: "Scopone scientifico", modes: { teams: { label: "2vs2" } } },
+  { id: "chess", title: "Chess", modes: { duel: { label: "1vs1" } } },
+  { id: "checkers", title: "Italian checkers", modes: { duel: { label: "1vs1" } } },
   { id: "othello", title: "Othello", modes: { duel: { label: "1vs1" } } },
-  { id: "briscola", title: "Briscola", modes: { teams: { label: "2vs2" } } },
+  { id: "go", title: "Go", modes: { duel: { label: "1vs1" } } },
 ];
 
-for (const [id, game] of [...Object.entries(games), ...planned.map(game => [game.id, game])]) {
+const upcoming = planned.filter(game => !Object.hasOwn(games, game.id));
+for (const [id, game] of [...Object.entries(games), ...upcoming.map(game => [game.id, game])]) {
   const playable = Object.hasOwn(games, id);
   const item = document.createElement("li");
   const card = document.createElement(playable ? "a" : "article");

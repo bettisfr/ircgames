@@ -4,7 +4,9 @@ A browser-based multiplayer game platform with IRC handling lobby and table mess
 
 ## Public test
 
-For a short end-to-end test, open the catalog in both browsers, select the game and choose **Use public test server**. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) carries the game and chat traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
+For a short end-to-end test, open the catalog in both browsers and select the game. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) automatically carries the game and chat traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
+
+The host starts the first game as X. In each rematch the other player starts as X. Both browsers show the active player and highlight the latest move. The theme can be changed from the catalog or game page and is stored in the browser.
 
 ## Local setup
 
@@ -15,7 +17,7 @@ For a short end-to-end test, open the catalog in both browsers, select the game 
        websocket: true
    ```
 
-2. From the project root, run `python -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`.
+2. From the project root, run `python -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/?irc=ws://127.0.0.1:8765/` to use the local IRC listener.
 3. With Playwright and Chromium installed, run `python tests/tris_e2e.py`. Set `IRCGAMES_TEST_URL` to use a different URL or `IRCGAMES_CHROMIUM` to use a specific Chromium executable.
 
 The frontend is static. To test a different IRC network, open the catalog once with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin. The frontend stores that endpoint for the browser tab and removes the parameter from the address.

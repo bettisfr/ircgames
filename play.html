@@ -4,14 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRC Games</title>
-  <link rel="stylesheet" href="./style.css?v=library">
-  <script type="module" src="./app.js?v=library"></script>
+  <link rel="stylesheet" href="./style.css?v=turns">
+  <script src="./theme.js" defer></script>
+  <script type="module" src="./app.js?v=turns"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
-      <div class="identity"><a href="./#nickname" id="identity"></a><span id="connection" role="status"></span></div>
+      <div class="identity">
+        <a href="./#nickname" id="identity"></a><span id="connection" role="status"></span>
+        <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
+      </div>
     </header>
     <p id="notice" role="status" hidden></p>
     <div class="table-layout">

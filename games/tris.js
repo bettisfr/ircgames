@@ -22,10 +22,20 @@ function mark(seat) {
   return shape;
 }
 
+function markForSeat(seat, starter) {
+  return seat === starter ? 0 : 1;
+}
+
+function turn(board, starter) {
+  return (starter + board.replaceAll(".", "").length) % 2;
+}
+
 export const tris = {
   title: "Tic-tac-toe",
   modes: { duel: { label: "1vs1", seats: 2 } },
   mark,
+  markForSeat,
+  turn,
   preview() {
     const preview = document.createElement("div");
     preview.className = "game-art preview-tris";
@@ -44,28 +54,43 @@ export const tris = {
   initial: () => ".........",
   finished: board => result(board) !== null,
   validState: board => typeof board === "string" && /^[XO.]{9}$/.test(board),
+  validLastMove: (board, cell) => typeof board === "string" && Number.isInteger(cell)
+    && cell >= 0 && cell < board.length && board[cell] !== ".",
   view: board => board,
-  action(board, seat, cell) {
-    const turn = board.replaceAll(".", "").length % 2;
-    if (result(board) !== null || seat !== turn || !Number.isInteger(cell)
+  action(board, seat, cell, starter) {
+    if (result(board) !== null || seat !== turn(board, starter) || !Number.isInteger(cell)
         || board[cell] !== ".") return null;
-    return board.slice(0, cell) + "XO"[seat] + board.slice(cell + 1);
+    return board.slice(0, cell) + "XO"[markForSeat(seat, starter)] + board.slice(cell + 1);
   },
-  render(board, seat, canPlay, play, element) {
+  render(board, { seat, starter, canPlay, players, lastMove }, play, element) {
     const outcome = result(board);
-    const turn = board.replaceAll(".", "").length % 2;
-    const message = outcome === "draw" ? "Draw" : outcome !== null
-      ? `${"XO"[outcome]} wins`
-      : turn === seat ? `Your turn (${"XO"[seat]})` : `${"XO"[turn]} to play`;
-    const status = element("p", message, "game-status");
+    const active = turn(board, starter);
+    const symbol = "XO"[markForSeat(active, starter)];
+    const opening = !/[XO]/.test(board);
+    const waiting = outcome === null && active !== seat;
+    let message;
+    if (outcome !== null) message = outcome === "draw" ? "Draw" : `${"XO"[outcome]} wins`;
+    else if (active === seat) message = opening ? "You start (X)" : `Your turn (${symbol})`;
+    else message = opening ? `${players[active]} starts (X)` : `${players[active]}’s turn (${symbol})`;
+    const status = element("p", message, `game-status${waiting ? " waiting-turn" : outcome === null ? " your-turn" : ""}`);
     status.setAttribute("role", "status");
+    if (waiting) {
+      const hourglass = element("span", "", "hourglass");
+      hourglass.setAttribute("aria-hidden", "true");
+      status.prepend(hourglass);
+    }
     const grid = element("div", "", "board");
     grid.setAttribute("aria-label", "Tic-tac-toe board");
     [...board].forEach((value, index) => {
       const cell = element("button", "", "cell");
       if (value !== ".") cell.append(mark(value === "X" ? 0 : 1));
       cell.setAttribute("aria-label", `Square ${index + 1}${value === "." ? "" : `, ${value}`}`);
-      cell.disabled = !canPlay || outcome !== null || turn !== seat || value !== ".";
+      if (index === lastMove) {
+        cell.classList.add("last-move");
+        cell.setAttribute("aria-current", "true");
+        cell.title = "Last move";
+      }
+      cell.disabled = !canPlay || outcome !== null || active !== seat || value !== ".";
       cell.onclick = () => play(index);
       grid.append(cell);
     });

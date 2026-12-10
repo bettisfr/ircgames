@@ -2,6 +2,8 @@
 
 Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Briscola, Tressette and Scopa. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
 
+The catalog lists Briscola and Tressette in 1v1 and 2v2, Scopa in 1v1, Scopone scientifico in 2v2, and chess, Italian checkers, Othello and Go in 1v1.
+
 ## Player experience
 
 - Choose a game, then select **Create** or **Join**.

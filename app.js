@@ -1,6 +1,6 @@
 import { Irc } from "./irc.js";
-import { games } from "./games/index.js?v=library";
-import { configuredEndpoint, nicknamePattern, publicTest } from "./session.js";
+import { games } from "./games/index.js?v=turns";
+import { configuredEndpoint, nicknamePattern } from "./session.js?v=turns";
 
 const prefix = "#ircgames-";
 const lobby = "#ircgames-lobby";
@@ -13,7 +13,7 @@ const messages = document.querySelector("#messages");
 const chatForm = document.querySelector("#chat-form");
 const chatInput = document.querySelector("#chat-message");
 const requestedGame = location.hash.slice(1);
-let endpoint = configuredEndpoint;
+const endpoint = configuredEndpoint;
 const hex = () => [...crypto.getRandomValues(new Uint8Array(8))]
   .map(byte => byte.toString(16).padStart(2, "0")).join("");
 const nick = sessionStorage.nick ||= `ig${hex().slice(0, 7)}`;
@@ -43,8 +43,10 @@ function readState(value) {
         && item.players.every(player => player === null || validNick(player))
         && Number.isSafeInteger(item.rev) && item.rev >= 0
         && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
+        && (item.starter === undefined || item.starter === 0 || item.starter === 1)
         && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < 3))
-        && (item.board === null || (item.players.every(Boolean) && game.validState(item.board)))) {
+        && (item.board === null || (item.players.every(Boolean) && game.validState(item.board)))
+        && (item.lastMove == null || game.validLastMove(item.board, item.lastMove))) {
       return item;
     }
   } catch {
@@ -113,7 +115,6 @@ function render() {
   if (page === "home") {
     actions.append(button("Create", createRoom, !ready, "primary"),
       button("Join", () => { page = "list"; refresh(); render(); }, !ready));
-    if (!endpoint) actions.append(button("Use public test server", usePublicTest));
     if (nicknameRejected) {
       const change = element("a", "Choose another nickname", "text-link");
       change.href = "./#nickname";
@@ -149,6 +150,7 @@ function render() {
         state.players.forEach((player, index) => {
           screen.append(element("p", `Seat ${index + 1} · ${player === nick ? "You" : player || "Open"}`));
         });
+        screen.append(element("p", hosting ? "You start as X." : `${state.host} starts as X.`, "muted"));
         if (hosting) actions.append(button("Start", () => publish({ board: game.initial() }),
           !ready || !joined || !state.players.every(Boolean), "primary"));
         else if (seat >= 0) screen.append(element("p", "Waiting for the host to start the game."));
@@ -157,13 +159,18 @@ function render() {
       } else {
         const view = game.view(state.board, seat);
         const canPlay = ready && joined && hostOnline && !pending;
+        const starter = state.starter ?? 0;
+        const turn = game.turn(view, starter);
         const players = element("ul", "", "players");
         state.players.forEach((player, index) => {
           const item = element("li", player === nick ? `${player} (you)` : player);
-          item.prepend(game.mark(index));
+          item.prepend(game.mark(game.markForSeat(index, starter)));
+          if (!game.finished(view) && index === turn) item.classList.add("current-player");
           players.append(item);
         });
-        screen.append(players, ...game.render(view, seat, canPlay,
+        screen.append(players, ...game.render(view, {
+          seat, starter, canPlay, players: state.players, lastMove: state.lastMove,
+        },
           action => {
             if (hosting) applyMove(nick, action);
             else {
@@ -253,8 +260,8 @@ function publish(changes) {
 
 function applyMove(sender, action) {
   if (state.board === null) return;
-  const board = games[gameId].action(state.board, state.players.indexOf(sender), action);
-  if (board !== null) publish({ board });
+  const board = games[gameId].action(state.board, state.players.indexOf(sender), action, state.starter ?? 0);
+  if (board !== null) publish({ board, lastMove: action });
 }
 
 function acceptRematch(sender, round) {
@@ -263,7 +270,9 @@ function acceptRematch(sender, round) {
   if (seat < 0 || state.board === null || !game.finished(state.board) || round !== (state.round ?? 0)) return;
   const accepted = (state.rematch ?? 0) | (1 << seat);
   if (accepted === state.rematch) return;
-  if (accepted === 3) publish({ board: game.initial(), round: round + 1, rematch: 0 });
+  if (accepted === 3) publish({
+    board: game.initial(), round: round + 1, starter: 1 - (state.starter ?? 0), rematch: 0, lastMove: null,
+  });
   else publish({ rematch: accepted });
 }
 
@@ -380,14 +389,6 @@ function connect() {
   }
 }
 
-function usePublicTest() {
-  sessionStorage.setItem("ircEndpoint", publicTest);
-  endpoint = publicTest;
-  say("Public test server. IRC traffic is logged for debugging.");
-  connect();
-  render();
-}
-
 render();
 listTimer = setInterval(() => { if (page === "list") refresh(); }, 5000);
 addEventListener("pagehide", () => {
@@ -398,8 +399,4 @@ addEventListener("pagehide", () => {
     irc.socket.close();
   }
 });
-if (endpoint && /^wss?:\/\//.test(endpoint)) {
-  connect();
-} else {
-  connection.textContent = "Disconnected";
-}
+connect();

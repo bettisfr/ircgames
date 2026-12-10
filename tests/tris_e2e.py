@@ -23,16 +23,17 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
             page.get_by_role("button", name="Save").click()
         page.get_by_role("link", name="Tic-tac-toe").click()
         assert not page.evaluate("location.search")
-        public = page.get_by_role("button", name="Use public test server")
-        expect(public.or_(page.get_by_text("Connected", exact=True))).to_be_visible(timeout=15000)
-        if public.is_visible():
-            public.click()
+        expect(page.get_by_role("button", name="Create")).to_be_visible()
+        expect(page.get_by_role("button", name="Use public test server")).to_have_count(0)
 
     for page, name in zip((host, guest), names):
         open_game(page, name)
         expect(page.get_by_text("Connected", exact=True)).to_be_visible()
         expect(page.get_by_role("link", name=name)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    host.get_by_role("button", name="Light theme").click()
+    expect(host.locator("html")).to_have_attribute("data-theme", "light")
 
     if reload_and_leave:
         duplicate = browser.new_page()
@@ -61,6 +62,10 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
             author.get_by_role("button", name="Send").click()
             expect(reader.get_by_role("log").get_by_text(text)).to_be_visible()
     host.get_by_role("button", name="Start").click()
+    expect(host.get_by_text("You start (X)", exact=True)).to_be_visible()
+    expect(guest.get_by_text(f"{names[0]} starts (X)", exact=True)).to_be_visible()
+    expect(guest.locator(".hourglass")).to_be_visible()
+    expect(host.locator(".hourglass")).to_have_count(0)
 
     if reload_and_leave:
         spectator = browser.new_page()
@@ -75,14 +80,23 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         expect(other.get_by_role("button", name=f"Square {index}", exact=True)).to_be_disabled()
         current.get_by_role("button", name=f"Square {index}", exact=True).click()
         for page in (host, guest):
-            expect(page.get_by_role("button", name=f"Square {index}, {mark}")).to_be_disabled()
+            square = page.get_by_role("button", name=f"Square {index}, {mark}")
+            expect(square).to_be_disabled()
+            expect(square).to_have_attribute("aria-current", "true")
+            expect(page.locator(".last-move")).to_have_count(1)
+        if turn == 0:
+            expect(guest.get_by_text("Your turn (O)", exact=True)).to_be_visible()
+            expect(host.get_by_text(f"{names[1]}’s turn (O)", exact=True)).to_be_visible()
+            expect(host.locator(".hourglass")).to_be_visible()
         if reload_and_leave and turn in (0, 1):
             recovering = guest if turn == 0 else host
             if turn == 0:
                 saved = json.loads(guest.evaluate("sessionStorage.getItem('room')"))
                 assert saved["state"] is None
             recovering.reload()
-            expect(recovering.get_by_role("button", name=f"Square {index}, {mark}")).to_be_visible()
+            expect(recovering.get_by_role("button", name=f"Square {index}, {mark}")).to_have_attribute("aria-current", "true")
+            if recovering == host:
+                expect(host.locator("html")).to_have_attribute("data-theme", "light")
 
     for page in (host, guest):
         expect(page.get_by_text(result, exact=True)).to_be_visible()
@@ -96,7 +110,13 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     for page in (host, guest):
         expect(page.locator(".cell .mark")).to_have_count(0)
         expect(page.locator(".winning-line")).to_have_count(0)
-    expect(host.get_by_role("button", name="Square 1", exact=True)).to_be_enabled()
+        expect(page.locator(".last-move")).to_have_count(0)
+    expect(guest.get_by_text("You start (X)", exact=True)).to_be_visible()
+    expect(host.get_by_text(f"{names[1]} starts (X)", exact=True)).to_be_visible()
+    expect(host.get_by_role("button", name="Square 1", exact=True)).to_be_disabled()
+    guest.get_by_role("button", name="Square 1", exact=True).click()
+    expect(host.get_by_role("button", name="Square 1, X", exact=True)).to_be_disabled()
+    expect(host.get_by_text("Your turn (O)", exact=True)).to_be_visible()
     assert not errors, errors
     a.close()
     b.close()
@@ -104,8 +124,8 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("IRCGAMES_CHROMIUM"))
-    address = os.getenv("IRCGAMES_TEST_URL", "http://127.0.0.1:8000/")
+    address = os.getenv("IRCGAMES_TEST_URL", "http://127.0.0.1:8000/?irc=ws%3A%2F%2F127.0.0.1%3A8765%2F")
     exercise(browser, address, [1, 4, 2, 5, 3], "X wins", reload_and_leave=True)
     exercise(browser, address, [1, 2, 3, 5, 4, 6, 8, 7, 9], "Draw")
     browser.close()
-    print("OK: clean links, mobile layout, nickname collision, lobby, chat, reconnect, win, draw and rematch")
+    print("OK: clean links, mobile layout, nickname collision, lobby, chat, themes, turns, reconnect, win, draw and rematch")
