@@ -10,6 +10,7 @@ function openTeamSeats(players, team) {
 
 function teamButtons(players, choose, ready, host) {
   const controls = element("div", "", "room-team-actions");
+  if (host) controls.classList.add("room-teams-with-roster");
   teamNames.forEach((name, team) => {
     const vacancies = openTeamSeats(players, team);
     const label = `Join ${name}`;
@@ -17,7 +18,12 @@ function teamButtons(players, choose, ready, host) {
     const suffix = vacancies === 1 ? "seat open" : "seats open";
     join.setAttribute("aria-label", `${label}${host ? ` at ${host}’s table` : ""}, ${vacancies} ${suffix}`);
     const option = element("div", "", "room-team-option");
-    option.append(join, element("span", vacancies ? `${vacancies} ${suffix}` : "Full", "muted"));
+    option.append(join);
+    if (host) {
+      const roster = players.filter((player, seat) => player && seat % 2 === team);
+      option.append(element("p", roster.join(", ") || "No players yet", "room-team-roster"));
+    }
+    option.append(element("span", vacancies ? `${vacancies} ${suffix}` : "Full", "muted"));
     controls.append(option);
   });
   return controls;

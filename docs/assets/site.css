@@ -279,8 +279,16 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .rooms button { flex-shrink: 0; }
 .rooms li:has(.room-team-actions) { flex-wrap: wrap; }
 .room-team-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.room-teams-with-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
 .waiting-status + .room-team-actions { margin-top: .65rem; }
 .room-team-option { display: grid; justify-items: start; gap: .18rem; }
+.room-teams-with-roster .room-team-option { align-content: start; min-width: 0; }
+.room-teams-with-roster button { max-width: 100%; }
+.room-team-roster { margin: 0; overflow-wrap: anywhere; font-size: .88rem; font-weight: 650; }
 .room-team-option .muted { font-size: .79rem; }
 .waiting-summary {
   display: grid;
