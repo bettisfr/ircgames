@@ -207,7 +207,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   width: clamp(3rem, 8vw, 4.2rem);
   aspect-ratio: 2 / 3;
   padding: .3rem .45rem;
-  background: #fff0dc;
+  background: #fff;
   color: #952944;
   border-radius: .42rem;
   font: bold 1.05rem/1 Georgia, serif;

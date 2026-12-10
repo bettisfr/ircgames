@@ -10,7 +10,7 @@
   box-shadow: 0 2px 6px #10132140;
   overflow: hidden;
 }
-.card-face { border: 1px solid #d6ba92; }
+.card-face { background: #fff; border: 1px solid #d6ba92; }
 .card-face::before {
   content: "";
   position: absolute;
