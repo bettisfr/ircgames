@@ -1,4 +1,5 @@
 :root {
+  --checkers-dark-square: #78543e;
   color-scheme: dark;
   font: 1rem/1.5 "Segoe UI", system-ui, sans-serif;
   color: #f7f3e8;
@@ -191,7 +192,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .preview-chess .mini-light { background: #eadfcf; }
 .preview-chess .mini-dark { background: #5b748b; }
 .preview-checkers .mini-light { background: #eee3d2; }
-.preview-checkers .mini-dark { background: #33343e; }
+.preview-checkers .mini-dark { background: var(--checkers-dark-square); }
 .preview-chess .chess-piece { width: 90%; }
 .preview-checkers .disc { background: #10121a; border: 1px solid #a6acc0; }
 .preview-checkers .disc.light { background: #fff2dd; border-color: #967458; }
