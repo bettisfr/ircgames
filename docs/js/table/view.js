@@ -3,10 +3,10 @@ import { button, element } from "../ui/controls.js";
 
 function lobbyView(screen, actions, context) {
   const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands } = context;
+  const artwork = gamePreview(gameId, game);
+  artwork.classList.add("game-entry-art");
+  screen.append(artwork);
   if (page === "home") {
-    const artwork = gamePreview(gameId, game);
-    artwork.classList.add("game-entry-art");
-    screen.append(artwork);
     actions.append(button("Create", "create", commands.create, { disabled: !ready, primary: true }),
       button("Join", "people", commands.list, { disabled: !ready }));
     if (nicknameRejected) {
@@ -20,9 +20,14 @@ function lobbyView(screen, actions, context) {
   for (const [channel, candidate] of rooms) {
     if (candidate.game !== gameId || candidate.board !== null || candidate.players.every(Boolean)) continue;
     const seats = candidate.players.filter(Boolean).length;
+    const vacancies = candidate.players.length - seats;
     const row = element("li");
-    row.append(element("span", `${game.modes[candidate.mode].label} · ${candidate.host} · ${seats}/${candidate.players.length}`),
-      button("Enter", "enter", () => commands.enter(channel), { disabled: !ready }));
+    const details = element("div", "", "room-details");
+    details.append(element("strong", candidate.host),
+      element("span", `${game.modes[candidate.mode].label} · ${vacancies} ${vacancies === 1 ? "seat" : "seats"} open`, "muted"));
+    const enter = button("Enter", "enter", () => commands.enter(channel), { disabled: !ready, primary: true });
+    enter.setAttribute("aria-label", `Enter table hosted by ${candidate.host}`);
+    row.append(details, enter);
     list.append(row);
   }
   screen.append(element("h2", "Open tables"));

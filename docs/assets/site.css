@@ -231,14 +231,20 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 }
 .game-play .control-icon { width: .9rem; height: .9rem; }
 
+.rooms { display: grid; gap: .6rem; }
 .rooms li {
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--field);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
-  padding-block: .65rem;
+  gap: .75rem;
+  padding: .65rem .75rem;
 }
+.room-details { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.room-details .muted { font-size: .88rem; }
+.rooms button { flex-shrink: 0; }
 .players { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem .75rem; }
 .players li {
   display: flex;
