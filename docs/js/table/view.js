@@ -39,8 +39,17 @@ function lobbyView(screen, actions, context) {
     button("Back", "back", commands.back));
 }
 
-function waitingRoom(screen, actions, context, seat, hosting) {
-  const { game, state, nick, ready, joined, commands } = context;
+function waitingRoom(screen, title, actions, context, seat, hosting) {
+  const { game, gameId, state, nick, ready, joined, commands } = context;
+  const summary = element("div", "", "waiting-summary");
+  const heading = element("div", "", "waiting-summary-heading");
+  const playerCount = state.players.filter(Boolean).length;
+  heading.append(title, element("p",
+    `${game.modes[state.mode].label} · ${playerCount}/${state.players.length} players`, "waiting-count"));
+  const artwork = gamePreview(gameId, game);
+  artwork.classList.add("waiting-art");
+  summary.append(heading, artwork);
+  screen.append(summary);
   screen.append(element("h2", "Waiting room"));
   const seats = element("ul", "", "waiting-seats");
   const starter = state.starter ?? 0;
@@ -56,13 +65,18 @@ function waitingRoom(screen, actions, context, seat, hosting) {
     seats.append(item);
   });
   screen.append(seats);
+  const full = playerCount === state.players.length;
+  const message = hosting
+    ? (full ? "Ready to start." : "Waiting for players to join.")
+    : seat >= 0 ? "Waiting for the host to start the game." : full ? "The table is full." : "Claiming a seat…";
+  const status = element("p", message, "waiting-status muted");
+  status.setAttribute("role", "status");
+  screen.append(status);
   if (hosting) {
     actions.append(button("Start", "play", commands.start, {
-      disabled: !ready || !joined || !state.players.every(Boolean), primary: true,
+      disabled: !ready || !joined || !full, primary: true,
     }));
-  } else if (seat >= 0) screen.append(element("p", "Waiting for the host to start the game."));
-  else if (state.players.every(Boolean)) screen.append(element("p", "The table is full."));
-  else screen.append(element("p", "Claiming a seat…"));
+  }
 }
 
 function boardView(screen, actions, context, seat) {
@@ -92,7 +106,8 @@ function boardView(screen, actions, context, seat) {
 
 export function renderTable(screen, context) {
   const { game, page, state, nick, commands } = context;
-  screen.replaceChildren(element("h1", game.title));
+  const title = element("h1", game.title);
+  screen.replaceChildren(title);
   const actions = element("div", "", "actions");
   if (page !== "room") {
     lobbyView(screen, actions, context);
@@ -101,13 +116,16 @@ export function renderTable(screen, context) {
     else {
       const seat = state.players.indexOf(nick);
       const seats = state.players.filter(Boolean).length;
-      screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} players`, "muted"));
-      if (state.board === null) waitingRoom(screen, actions, context, seat, state.host === nick);
-      else if (state.remote) {
-        const syncing = element("p", "Recovering the game…", "game-status");
-        syncing.setAttribute("role", "status");
-        screen.append(syncing);
-      } else boardView(screen, actions, context, seat);
+      if (state.board === null) {
+        waitingRoom(screen, title, actions, context, seat, state.host === nick);
+      } else {
+        screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} players`, "muted"));
+        if (state.remote) {
+          const syncing = element("p", "Recovering the game…", "game-status");
+          syncing.setAttribute("role", "status");
+          screen.append(syncing);
+        } else boardView(screen, actions, context, seat);
+      }
     }
     actions.append(button("Leave table", "exit", commands.leave));
   }
