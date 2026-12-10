@@ -86,17 +86,20 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
   }
 
   const body = element("div", "", "card-table-content");
-  const score = element("ul", "", "card-score");
-  totals.forEach((value, side) => {
-    const item = element("li");
-    item.append(element("span", label(side)), element("strong", String(value)));
-    score.append(item);
-  });
+  if (kind !== "briscola" || over) {
+    const score = element("ul", "", "card-score");
+    totals.forEach((value, side) => {
+      const item = element("li");
+      item.append(element("span", label(side)), element("strong", String(value)));
+      score.append(item);
+    });
+    body.append(score);
+  }
   const counts = sizes.map((size, index) => `${players[index]}${teamsMode ? (index % 2 ? " (B)" : " (A)") : ""} ${size}`).join(" · ");
   const stockCount = element("div", "", "card-stock");
   if (stock) stockCount.append(createCardBack());
   stockCount.append(element("p", `Deal ${number} · ${stock} in stock`, "muted"));
-  body.append(score, stockCount, element("p", counts, "card-hand-counts muted"));
+  body.append(stockCount, element("p", counts, "card-hand-counts muted"));
 
   const surface = element("div", "", "card-surface");
   const tableCards = element("div", "", "card-fan");
@@ -184,7 +187,7 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
     own.append(element("h2", "Your hand"), handCards);
     body.append(own);
   }
-  if (breakdown) {
+  if (breakdown && kind !== "briscola") {
     const results = element("ul", "", "card-breakdown");
     breakdown.forEach((line, side) => results.append(element("li", isFishing
       ? `${label(side)} · Cards ${line[0]} · Denari ${line[1]} · Settebello ${line[2]} · Primiera ${line[3]} · Scope ${line[4]}`

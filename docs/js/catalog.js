@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=card-games";
+import { games } from "../games/index.js?v=briscola-score";
 import { gamePreview } from "./game-art.js?v=connect-four-playable";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
