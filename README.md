@@ -1,10 +1,10 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. Open the [game catalog](https://bettisfr.github.io/ircgames/) and select **Tic-tac-toe**, the first 1v1 game. Choose **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. Open the [game catalog](https://bettisfr.github.io/ircgames/), choose a nickname and select **Tic-tac-toe**, the first 1v1 game. Choose **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
 ## Public test
 
-For a short end-to-end test, open the [catalog with the Ergo testnet selected](https://bettisfr.github.io/ircgames/?irc=wss%3A%2F%2Ftestnet.ergo.chat%2Fwebirc) in both browsers. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) carries the game traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
+For a short end-to-end test, open the catalog in both browsers, select the game and choose **Use public test server**. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) carries the game and chat traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
 
 ## Local setup
 
@@ -18,7 +18,7 @@ For a short end-to-end test, open the [catalog with the Ergo testnet selected](h
 2. From the project root, run `python -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`.
 3. With Playwright and Chromium installed, run `python tests/tris_e2e.py`. Set `IRCGAMES_TEST_URL` to use a different URL or `IRCGAMES_CHROMIUM` to use a specific Chromium executable.
 
-The frontend is static. For an HTTPS deployment, supply a secure IRC endpoint with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin.
+The frontend is static. To test a different IRC network, open the catalog once with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin. The frontend stores that endpoint for the browser tab and removes the parameter from the address.
 
 ## Prototype design
 

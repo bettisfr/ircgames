@@ -10,8 +10,21 @@
 </head>
 <body>
   <main class="catalog">
-    <h1>IRC Games</h1>
-    <p class="muted">Turn-based multiplayer games</p>
+    <header class="masthead">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
+      <form class="profile" id="profile">
+        <label for="nickname">Nickname</label>
+        <input id="nickname" name="nickname" placeholder="Choose a name" maxlength="16"
+               autocomplete="off" autocapitalize="off" spellcheck="false"
+               aria-describedby="profile-status">
+        <button type="submit">Save</button>
+        <span class="profile-status" id="profile-status" role="status"></span>
+      </form>
+    </header>
+    <div class="catalog-intro">
+      <h1>Game library</h1>
+      <p class="muted">Pick a game and invite a friend to the table.</p>
+    </div>
     <ul class="game-list" aria-label="Games" id="games"></ul>
   </main>
 </body>

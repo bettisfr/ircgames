@@ -9,9 +9,23 @@
 </head>
 <body>
   <main>
-    <header><a href="./" id="catalog-link">IRC Games</a><span id="connection" role="status"></span></header>
-    <section id="screen" aria-label="Game area"></section>
-    <p id="notice" role="status"></p>
+    <header class="masthead">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
+      <div class="identity"><a href="./#nickname" id="identity"></a><span id="connection" role="status"></span></div>
+    </header>
+    <p id="notice" role="status" hidden></p>
+    <div class="table-layout">
+      <section id="screen" class="panel" aria-label="Game area"></section>
+      <aside class="panel chat" id="chat" aria-labelledby="chat-title" hidden>
+        <h2 id="chat-title">Table chat</h2>
+        <ol id="messages" role="log" aria-label="Messages"></ol>
+        <form id="chat-form">
+          <label class="sr-only" for="chat-message">Message</label>
+          <input id="chat-message" placeholder="Write a message" maxlength="180" required autocomplete="off">
+          <button type="submit">Send</button>
+        </form>
+      </aside>
+    </div>
   </main>
 </body>
 </html>

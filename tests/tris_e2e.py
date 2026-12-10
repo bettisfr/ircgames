@@ -2,21 +2,43 @@
 
 import json
 import os
+from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
 
 def exercise(browser, url, moves, result, reload_and_leave=False):
     a = browser.new_context()
-    b = browser.new_context()
+    b = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     host = a.new_page()
     guest = b.new_page()
     errors = []
-    for page in (host, guest):
+    names = [f"host-{uuid4().hex[:6]}", f"guest-{uuid4().hex[:6]}"]
+
+    def open_game(page, name=None):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
+        if name:
+            page.get_by_label("Nickname").fill(name)
+            page.get_by_role("button", name="Save").click()
         page.get_by_role("link", name="Tic-tac-toe").click()
+        assert not page.evaluate("location.search")
+        public = page.get_by_role("button", name="Use public test server")
+        if public.is_visible():
+            public.click()
+
+    for page, name in zip((host, guest), names):
+        open_game(page, name)
         expect(page.get_by_text("Connected", exact=True)).to_be_visible()
+        expect(page.get_by_role("link", name=name)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    if reload_and_leave:
+        duplicate = browser.new_page()
+        open_game(duplicate, names[0])
+        expect(duplicate.get_by_text("This nickname is already in use.")).to_be_visible()
+        expect(duplicate.get_by_role("button", name="Create")).to_be_disabled()
+        duplicate.close()
 
     host.get_by_role("button", name="Create", exact=True).click()
     expect(host.get_by_text("1vs1 · 1/2 players")).to_be_visible()
@@ -33,12 +55,15 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         guest.get_by_role("button", name="Leave table").click()
         expect(host.get_by_role("button", name="Start")).to_be_disabled()
         join()
+        for author, reader, text in [(host, guest, "Good luck!"), (guest, host, "You too!")]:
+            author.get_by_role("textbox", name="Message").fill(text)
+            author.get_by_role("button", name="Send").click()
+            expect(reader.get_by_role("log").get_by_text(text)).to_be_visible()
     host.get_by_role("button", name="Start").click()
 
     if reload_and_leave:
         spectator = browser.new_page()
-        spectator.goto(url)
-        spectator.get_by_role("link", name="Tic-tac-toe").click()
+        open_game(spectator)
         spectator.get_by_role("button", name="Join").click()
         expect(spectator.get_by_text("No open tables.")).to_be_visible()
         spectator.close()
@@ -61,6 +86,16 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     for page in (host, guest):
         expect(page.get_by_text(result, exact=True)).to_be_visible()
         assert page.locator(".cell:disabled").count() == 9
+        assert page.locator(".winning-line").count() == (0 if result == "Draw" else 1)
+
+    host.get_by_role("button", name="Play again").click()
+    expect(guest.get_by_text("Your opponent wants a rematch.")).to_be_visible()
+    expect(host.get_by_text(result, exact=True)).to_be_visible()
+    guest.get_by_role("button", name="Play again").click()
+    for page in (host, guest):
+        expect(page.locator(".cell .mark")).to_have_count(0)
+        expect(page.locator(".winning-line")).to_have_count(0)
+    expect(host.get_by_role("button", name="Square 1", exact=True)).to_be_enabled()
     assert not errors, errors
     a.close()
     b.close()
@@ -72,4 +107,4 @@ with sync_playwright() as playwright:
     exercise(browser, address, [1, 4, 2, 5, 3], "X wins", reload_and_leave=True)
     exercise(browser, address, [1, 2, 3, 5, 4, 6, 8, 7, 9], "Draw")
     browser.close()
-    print("OK: lobby, leaving and rejoining, start, discovery, turns, reconnect, win and draw")
+    print("OK: clean links, mobile layout, nickname collision, lobby, chat, reconnect, win, draw and rematch")

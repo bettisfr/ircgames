@@ -1,23 +1,25 @@
 import { Irc } from "./irc.js";
 import { games } from "./games/index.js";
+import { configuredEndpoint, nicknamePattern, publicTest } from "./session.js";
 
 const prefix = "#ircgames-";
 const lobby = "#ircgames-lobby";
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");
 const notice = document.querySelector("#notice");
-const params = new URLSearchParams(location.search);
-const catalog = new URL("./", location.href);
-if (params.has("irc")) catalog.searchParams.set("irc", params.get("irc"));
-document.querySelector("#catalog-link").href = catalog.href;
-const requestedGame = params.get("game");
-const endpoint = params.get("irc")
-  || (["localhost", "127.0.0.1"].includes(location.hostname)
-    ? "ws://127.0.0.1:8765/" : "");
+const identity = document.querySelector("#identity");
+const chat = document.querySelector("#chat");
+const messages = document.querySelector("#messages");
+const chatForm = document.querySelector("#chat-form");
+const chatInput = document.querySelector("#chat-message");
+const requestedGame = location.hash.slice(1);
+let endpoint = configuredEndpoint;
 const hex = () => [...crypto.getRandomValues(new Uint8Array(8))]
   .map(byte => byte.toString(16).padStart(2, "0")).join("");
 const nick = sessionStorage.nick ||= `ig${hex().slice(0, 7)}`;
-const validNick = value => typeof value === "string" && /^ig[a-f0-9]{7}$/.test(value);
+const nickFormat = new RegExp(`^${nicknamePattern}$`);
+const validNick = value => typeof value === "string" && nickFormat.test(value);
+identity.textContent = nick;
 const validRoom = channel => /^#ircgames-[a-f0-9]{16}$/.test(channel);
 const saved = JSON.parse(sessionStorage.getItem("room") || "null");
 let room = saved && validRoom(saved.channel) ? saved.channel : null;
@@ -29,6 +31,7 @@ let occupants = new Set();
 let listing = false, rooms = new Map(), pending = false;
 let query;
 let reconnect, listTimer;
+let nicknameRejected = false;
 
 function readState(value) {
   try {
@@ -39,6 +42,8 @@ function readState(value) {
         && item.players.length === mode.seats && item.players[0] === item.host
         && item.players.every(player => player === null || validNick(player))
         && Number.isSafeInteger(item.rev) && item.rev >= 0
+        && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
+        && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < 3))
         && (item.board === null || (item.players.every(Boolean) && game.validState(item.board)))) {
       return item;
     }
@@ -64,16 +69,56 @@ function button(label, click, disabled = false, style = "") {
 
 function say(message) {
   notice.textContent = message;
+  notice.hidden = !message;
 }
+
+function chatPeer() {
+  if (!ready || !joined || !state?.players.includes(nick)) return null;
+  return state.players.find(player => player && player !== nick);
+}
+
+function addMessage(sender, text) {
+  const message = element("li");
+  message.append(element("strong", sender === nick ? "You" : sender), element("span", text));
+  messages.append(message);
+  if (messages.children.length > 50) messages.firstChild.remove();
+  messages.scrollTop = messages.scrollHeight;
+}
+
+chatInput.oninput = () => chatInput.setCustomValidity("");
+chatForm.onsubmit = event => {
+  event.preventDefault();
+  const peer = chatPeer();
+  const text = chatInput.value.replace(/[\x00-\x1f\x7f]/g, " ").trim();
+  if (!peer || !text) return;
+  if (new TextEncoder().encode(text).length > 240) {
+    chatInput.setCustomValidity("This message is too long. Try a shorter message.");
+    chatInput.reportValidity();
+    return;
+  }
+  irc.send(`PRIVMSG ${peer} :ig1 chat ${room} ${text}`);
+  addMessage(nick, text);
+  chatInput.value = "";
+};
 
 function render() {
   const game = games[gameId];
   const title = element("h1", game.title);
   const actions = element("div", "", "actions");
   screen.replaceChildren(title);
+  const peer = chatPeer();
+  chat.hidden = !state?.players.includes(nick);
+  chatInput.disabled = !peer;
+  chatForm.querySelector("button").disabled = !peer;
   if (page === "home") {
     actions.append(button("Create", createRoom, !ready, "primary"),
       button("Join", () => { page = "list"; refresh(); render(); }, !ready));
+    if (!endpoint) actions.append(button("Use public test server", usePublicTest));
+    if (nicknameRejected) {
+      const change = element("a", "Choose another nickname", "text-link");
+      change.href = "./#nickname";
+      screen.append(change);
+    }
   } else if (page === "list") {
     const list = element("ul", "", "rooms");
     for (const [channel, candidate] of rooms) {
@@ -110,7 +155,15 @@ function render() {
         else if (state.players.every(Boolean)) screen.append(element("p", "The table is full."));
         else screen.append(element("p", "Claiming a seat…"));
       } else {
-        screen.append(...game.render(game.view(state.board, seat), ready && joined && hostOnline && !pending ? seat : -1,
+        const view = game.view(state.board, seat);
+        const canPlay = ready && joined && hostOnline && !pending;
+        const players = element("ul", "", "players");
+        state.players.forEach((player, index) => {
+          const item = element("li", player === nick ? `${player} (you)` : player);
+          item.prepend(game.mark(index));
+          players.append(item);
+        });
+        screen.append(players, ...game.render(view, seat, canPlay,
           action => {
             if (hosting) applyMove(nick, action);
             else {
@@ -120,6 +173,14 @@ function render() {
               render();
             }
           }, element));
+        if (game.finished(state.board) && seat >= 0) {
+          const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
+          actions.append(button(accepted ? "Waiting for opponent" : "Play again", () => {
+            if (hosting) acceptRematch(nick, state.round ?? 0);
+            else irc.send(`PRIVMSG ${room} :ig1 again ${state.round ?? 0}`);
+          }, accepted || !canPlay, "primary"));
+          if (!accepted && state.rematch) screen.append(element("p", "Your opponent wants a rematch.", "muted"));
+        }
       }
     }
     actions.append(button("Leave table", leaveRoom));
@@ -148,6 +209,8 @@ function openRoom(channel, initial) {
   occupants = new Set();
   hostOnline = false;
   pending = false;
+  messages.replaceChildren();
+  chatInput.value = "";
   say("");
   remember();
   irc.send(`JOIN ${room}`);
@@ -160,6 +223,7 @@ function leaveRoom() {
   room = state = null;
   joined = false;
   page = "home";
+  messages.replaceChildren();
   say("");
   render();
 }
@@ -193,6 +257,16 @@ function applyMove(sender, action) {
   if (board !== null) publish({ board });
 }
 
+function acceptRematch(sender, round) {
+  const game = games[gameId];
+  const seat = state.players.indexOf(sender);
+  if (seat < 0 || state.board === null || !game.finished(state.board) || round !== (state.round ?? 0)) return;
+  const accepted = (state.rematch ?? 0) | (1 << seat);
+  if (accepted === state.rematch) return;
+  if (accepted === 3) publish({ board: game.initial(), round: round + 1, rematch: 0 });
+  else publish({ rematch: accepted });
+}
+
 function snapshot(value, sender) {
   const next = readState(value);
   if (!next || (sender && next.host !== sender)
@@ -205,7 +279,11 @@ function snapshot(value, sender) {
 }
 
 function receive(command, sender, params) {
-  if (command === "001") {
+  if (command === "433" || command === "432" || command === "437") {
+    nicknameRejected = true;
+    say(command === "433" ? "This nickname is already in use." : "This nickname is unavailable.");
+    irc.socket.close();
+  } else if (command === "001") {
     irc.send(`JOIN ${lobby}`);
   } else if (command === "366" && params[1] === lobby) {
     ready = true;
@@ -222,6 +300,9 @@ function receive(command, sender, params) {
         && state.game === requestedGame && state.board === null && state.players.includes(null)) {
       irc.send(`PRIVMSG ${sender} :ig1 table ${request} ${room} ${JSON.stringify(state)}`);
     }
+  } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 chat ")) {
+    const message = /^ig1 chat (\S+) (.+)$/.exec(params[1]);
+    if (message && message[1] === room && sender === chatPeer()) addMessage(sender, message[2]);
   } else if (command === "PRIVMSG" && params[0] === nick && listing) {
     const reply = /^ig1 table ([a-f0-9]{16}) (\S+) (.+)$/.exec(params[1]);
     if (!reply || reply[1] !== query || !validRoom(reply[2])) return;
@@ -276,6 +357,8 @@ function receive(command, sender, params) {
       publish({ players });
     } else if (type === "move" && rev === String(state.rev) && /^\d+$/.test(cell)) {
       applyMove(sender, Number(cell));
+    } else if (type === "again" && /^\d+$/.test(rev)) {
+      acceptRematch(sender, Number(rev));
     }
   }
 }
@@ -290,23 +373,33 @@ function connect() {
       connection.textContent = "Disconnected";
       render();
       clearTimeout(reconnect);
-      reconnect = setTimeout(connect, Math.min(8000, 1000 * (2 ** attempts++)));
+      if (!nicknameRejected) reconnect = setTimeout(connect, Math.min(8000, 1000 * (2 ** attempts++)));
     });
   } catch {
     connection.textContent = "Invalid IRC address";
   }
 }
 
+function usePublicTest() {
+  sessionStorage.setItem("ircEndpoint", publicTest);
+  endpoint = publicTest;
+  say("Public test server. IRC traffic is logged for debugging.");
+  connect();
+  render();
+}
+
 render();
+listTimer = setInterval(() => { if (page === "list") refresh(); }, 5000);
+addEventListener("pagehide", () => {
+  clearInterval(listTimer);
+  clearTimeout(reconnect);
+  if (irc) {
+    irc.socket.onclose = null;
+    irc.socket.close();
+  }
+});
 if (endpoint && /^wss?:\/\//.test(endpoint)) {
   connect();
-  listTimer = setInterval(() => { if (page === "list") refresh(); }, 5000);
-  addEventListener("pagehide", () => {
-    clearInterval(listTimer);
-    clearTimeout(reconnect);
-    irc?.socket.close();
-  });
 } else {
   connection.textContent = "Disconnected";
-  say("An IRC WebSocket endpoint is required. Add ?irc=wss://… to the URL.");
 }
