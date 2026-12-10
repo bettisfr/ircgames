@@ -1,33 +1,30 @@
 # IRC Games
 
-Piattaforma web per giochi multiplayer a turni. Il catalogo può includere scacchi, dama, Otello, Briscola, Tressette e Scopa, con modalità 1vs1 e 2vs2 secondo il gioco. Il frontend è pensato per GitHub Pages, all'indirizzo `https://<utente>.github.io/ircgames/`. La connessione IRC è gestita dall'app.
+Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Briscola, Tressette and Scopa. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
 
-## Esperienza di gioco
+## Player experience
 
-- Si sceglie un gioco e poi **Crea** o **Partecipa**.
-- **Crea** apre un tavolo con il primo posto già occupato. Se il gioco offre più modalità, chi crea sceglie quale usare.
-- **Partecipa** elenca i tavoli aperti compatibili con il gioco scelto, con modalità, nome di chi ospita e posti occupati.
-- La stanza d'attesa mostra posti, squadre e stato. Chi ospita può premere **Avvia** quando tutti i posti sono occupati. Se un posto si libera prima dell'avvio, il pulsante si disabilita.
-- Chi coordina il tavolo conferma l'assegnazione dei posti. Se due persone chiedono l'ultimo posto, una sola riceve la conferma.
+- Choose a game, then select **Create** or **Join**.
+- **Create** opens a table and assigns the host the first seat. If the game offers multiple modes, the host chooses a mode.
+- **Join** lists open tables that match the selected game, with the mode, host and occupied seats.
+- The waiting room shows seats, teams and status. **Start** becomes available to the host when every seat is filled. It is disabled if a player leaves before the game starts.
+- The table coordinator confirms seat assignments. If two players request the last seat, only one receives confirmation.
 
-## Architettura da provare
+## Architecture
 
-- La piattaforma condivide catalogo, lobby, tavoli, posti, squadre, avvio e riconnessione fra tutti i giochi.
-- Ogni gioco dichiara modalità e disposizione dei posti, valida e applica le azioni, produce la vista di ciascun giocatore e determina la fine della partita. L'interfaccia di gioco è specifica del titolo.
-- Un canale IRC condiviso serve a trovare i tavoli. Ogni tavolo usa un canale IRC temporaneo. Il protocollo della piattaforma identifica il tavolo e numera gli aggiornamenti per riconoscere duplicati e disallineamenti.
-- Il topic IRC può conservare un riepilogo pubblico del tavolo e, se rientra nei limiti del server, una fotografia di uno stato compatto come quello di Otello. La disponibilità dopo l'uscita di tutti dipende dalla rete. L'eventuale cronologia IRC è un'opzione da verificare.
-- Per il prototipo il browser di chi ospita coordina il tavolo. La ripresa dopo una ricarica deve distinguere identità del giocatore e presenza IRC. Il subentro quando chi ospita abbandona è da progettare.
-- Per giochi con informazioni nascoste, un bot mazziere è il candidato a custodire mazzo e mani, inviare a ciascuno la propria vista e pubblicare gli eventi visibili a tutti.
+- The platform shares its catalog, lobby, tables, seats, teams, start flow and reconnection behavior across games.
+- Each game declares its modes and seat layouts, validates and applies actions, provides a view for each player, and determines when play ends. Each title supplies its own game interface.
+- A public IRC lobby is used for discovery. A browser asks about open tables for a selected game, and hosts reply directly. Each table uses a temporary IRC channel. Updates carry a revision so clients can recognize stale actions.
+- The IRC topic can hold a public table summary and a compact snapshot such as the tic-tac-toe board, subject to server limits. Availability after everyone leaves depends on the network. IRC history is another option to evaluate.
+- The host's browser coordinates the prototype. Reconnection distinguishes a player's seat from their IRC presence. Host transfer remains an open design question.
+- For hidden-information games, a dealer bot could hold the deck and hands, send each player their own view, and publish public actions.
 
-## Piano operativo
+## Implementation plan
 
-1. Verificare che una rete IRC consenta l'uso previsto, la creazione dei canali temporanei e l'accesso via `wss://` da GitHub Pages. Se serve un ponte WebSocket, ospitarlo a parte.
-2. Provare la lobby con due browser e un tavolo di Tris (Tic-Tac-Toe) 1vs1, prima di implementare la griglia.
-3. Verificare che il secondo browser trovi il tavolo, occupi il posto e che entrambi vedano `2/2`. Provare anche un'uscita prima dell'avvio, la ricarica con recupero del posto e la scomparsa del tavolo dalla lista dopo **Avvia**.
-4. Completare il Tris e verificare mosse, turni, vittoria, pareggio e recupero della partita dopo una ricarica.
-5. Aggiungere Otello per verificare che un secondo gioco riusi lobby e tavolo con le proprie regole e interfaccia.
-6. Aggiungere Briscola 2vs2 per verificare quattro posti, squadre e mani private.
+1. Test direct WebSocket connections and temporary IRC channels locally. Before deployment, verify that the chosen public IRC network permits the lobby and table traffic and offers an approved `wss://` endpoint. If needed, host a WebSocket gateway separately.
+2. Test the public lobby and a 1v1 tic-tac-toe table in two browsers. Verify discovery, seating, leaving, rejoining and starting.
+3. Complete tic-tac-toe and verify valid turns, wins, draws and recovery after a reload.
+4. Add Othello to verify that a second game can reuse the lobby and table with its own rules and interface.
+5. Add 2v2 Briscola to verify four seats, teams and private hands.
 
-## Prototipo del Tris
-
-La prova locale usa Ergo via WebSocket diretto. Per trovare i tavoli su questa rete dedicata, il frontend filtra i risultati di `LIST` e legge i topic, così la prima prova può usare un solo canale per tavolo. La lobby condivisa resta un'opzione per una rete con altri canali. Il topic conserva la griglia e chi partecipa la recupera da IRC dopo una ricarica. Configurazione e test sono nel [README](README.md).
+See the [README](README.md) for the local setup and acceptance test.

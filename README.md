@@ -1,23 +1,23 @@
 # IRC Games
 
-Prototipo web del Tris 1vs1. Apri **Crea** in un browser e **Partecipa** in un secondo browser o in una finestra privata. Quando entrambi i posti sono occupati, chi ha creato il tavolo può premere **Avvia**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. The first game is 1v1 tic-tac-toe. Choose **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**.
 
-## Prova locale
+## Local setup
 
-1. Avvia un server IRC con un listener WebSocket su `127.0.0.1:8765`. Per Ergo, imposta questa voce sotto `server.listeners` nella configurazione locale:
+1. Start an IRC server with a WebSocket listener at `127.0.0.1:8765`. For Ergo, add this entry under `server.listeners` in the local configuration:
 
    ```yaml
    "127.0.0.1:8765":
        websocket: true
    ```
 
-2. Dalla radice del progetto, esegui `python -m http.server 8000 --bind 127.0.0.1` e apri `http://127.0.0.1:8000/`.
-3. Con Playwright e Chromium installati, esegui `python tests/tris_e2e.py`. Usa `IRCGAMES_TEST_URL` per un altro indirizzo e `IRCGAMES_CHROMIUM` per specificare il browser.
+2. From the project root, run `python -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`.
+3. With Playwright and Chromium installed, run `python tests/tris_e2e.py`. Set `IRCGAMES_TEST_URL` to use a different URL or `IRCGAMES_CHROMIUM` to use a specific Chromium executable.
 
-Il frontend è statico. Per un ambiente HTTPS, passa un endpoint IRC sicuro tramite `?irc=wss://…` e configura il server IRC perché accetti l'origine del sito.
+The frontend is static. For an HTTPS deployment, supply a secure IRC endpoint with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin.
 
-## Come funziona il prototipo
+## Prototype design
 
-**Partecipa** usa il comando IRC `LIST` e filtra i canali dei tavoli. Ogni canale conserva la griglia, i posti e la revisione nel topic. Il browser di chi ospita valida le mosse. Chi entra o si riconnette rilegge il topic.
+Browsers join the public IRC channel `#ircgames-lobby`. Selecting **Join** asks for open tables for the chosen game. Hosts reply directly with their table details. Each table uses a temporary channel, whose topic holds the public board, seats and revision. The host's browser validates moves. Guests recover the board from the topic when reconnecting.
 
-Il test usa una rete IRC dedicata. L'identità dei giocatori usa nickname di sessione e il topic è scrivibile dai membri del tavolo per permettere all'organizzatore di riconnettersi. Per una rete condivisa occorre proteggere identità e scrittura del topic. La partita attende il ritorno di chi ospita se questo si scollega.
+The test runs against a local IRC server. On a shared network, use the public lobby with the network operators' permission. The prototype uses session nicknames and allows table members to write the topic so the host can reconnect. The game waits for the host to return after a disconnect. Open use on a shared network requires stronger player identity and write permissions.

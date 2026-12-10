@@ -12,7 +12,7 @@ function result(board) {
 }
 
 export const tris = {
-  title: "Tris",
+  title: "Tic-tac-toe",
   modes: { duel: { label: "1vs1", seats: 2 } },
   initial: () => ".........",
   validState: board => typeof board === "string" && /^[XO.]{9}$/.test(board),
@@ -26,17 +26,17 @@ export const tris = {
   render(board, seat, play, element) {
     const outcome = result(board);
     const turn = board.replaceAll(".", "").length % 2;
-    const message = outcome === "draw" ? "Pareggio" : outcome !== null
-      ? `Ha vinto ${"XO"[outcome]}`
-      : turn === seat ? `Tocca a te (${"XO"[seat]})` : `Tocca a ${"XO"[turn]}`;
+    const message = outcome === "draw" ? "Draw" : outcome !== null
+      ? `${"XO"[outcome]} wins`
+      : turn === seat ? `Your turn (${"XO"[seat]})` : `${"XO"[turn]} to play`;
     const status = element("p", message);
     status.setAttribute("role", "status");
     const grid = element("div", "", "board");
-    grid.setAttribute("aria-label", "Griglia del Tris");
+    grid.setAttribute("aria-label", "Tic-tac-toe board");
     [...board].forEach((mark, index) => {
       const cell = element("button", mark === "." ? "" : mark, "cell");
       cell.dataset.mark = mark;
-      cell.setAttribute("aria-label", `Casella ${index + 1}${mark === "." ? "" : `, ${mark}`}`);
+      cell.setAttribute("aria-label", `Square ${index + 1}${mark === "." ? "" : `, ${mark}`}`);
       cell.disabled = outcome !== null || turn !== seat || mark !== ".";
       cell.onclick = () => play(index);
       grid.append(cell);

@@ -3,6 +3,7 @@ import { tris } from "./games/tris.js";
 
 const games = { tris };
 const prefix = "#ircgames-";
+const lobby = "#ircgames-lobby";
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");
 const notice = document.querySelector("#notice");
@@ -22,6 +23,7 @@ let page = room ? "room" : "home";
 let irc, ready = false, joined = false, hostOnline = false, attempts = 0;
 let occupants = new Set();
 let listing = false, rooms = new Map(), pending = false;
+let query;
 let reconnect, listTimer;
 
 function readState(value) {
@@ -66,7 +68,7 @@ function render() {
   const actions = element("div", "", "actions");
   screen.replaceChildren(title);
   if (page === "home") {
-    const label = element("label", "Gioco");
+    const label = element("label", "Game");
     const select = element("select");
     for (const [id, entry] of Object.entries(games)) {
       const option = element("option", entry.title);
@@ -77,8 +79,8 @@ function render() {
     select.onchange = () => { gameId = select.value; };
     label.append(select);
     screen.append(label);
-    actions.append(button("Crea", createRoom, !ready, "primary"),
-      button("Partecipa", () => { page = "list"; refresh(); render(); }, !ready));
+    actions.append(button("Create", createRoom, !ready, "primary"),
+      button("Join", () => { page = "list"; refresh(); render(); }, !ready));
   } else if (page === "list") {
     const list = element("ul", "", "rooms");
     for (const [channel, candidate] of rooms) {
@@ -87,33 +89,33 @@ function render() {
       const seats = candidate.players.filter(Boolean).length;
       const row = element("li");
       row.append(element("span", `${game.modes[candidate.mode].label} · ${candidate.host} · ${seats}/${candidate.players.length}`),
-        button("Entra", () => openRoom(channel, null), !ready));
+        button("Enter", () => openRoom(channel, null), !ready));
       list.append(row);
     }
-    screen.append(element("h2", "Tavoli aperti"));
+    screen.append(element("h2", "Open tables"));
     if (!list.children.length) {
-      screen.append(element("p", listing ? "Ricerca dei tavoli…" : "Nessun tavolo disponibile.", "muted"));
+      screen.append(element("p", listing ? "Finding tables…" : "No open tables.", "muted"));
     }
     screen.append(list);
-    actions.append(button("Aggiorna", refresh, !ready || listing),
-      button("Indietro", () => { page = "home"; render(); }));
+    actions.append(button("Refresh", refresh, !ready || listing),
+      button("Back", () => { page = "home"; render(); }));
   } else {
     const seat = state?.players.indexOf(nick) ?? -1;
     const hosting = state?.host === nick;
-    if (!state) screen.append(element("p", "Ingresso nel tavolo…"));
+    if (!state) screen.append(element("p", "Joining table…"));
     else {
       const seats = state.players.filter(Boolean).length;
-      screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} giocatori`, "muted"));
+      screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} players`, "muted"));
       if (state.board === null) {
-        screen.append(element("h2", "Stanza d’attesa"));
+        screen.append(element("h2", "Waiting room"));
         state.players.forEach((player, index) => {
-          screen.append(element("p", `Posto ${index + 1} · ${player === nick ? "Tu" : player || "Libero"}`));
+          screen.append(element("p", `Seat ${index + 1} · ${player === nick ? "You" : player || "Open"}`));
         });
-        if (hosting) actions.append(button("Avvia", () => publish({ board: game.initial() }),
+        if (hosting) actions.append(button("Start", () => publish({ board: game.initial() }),
           !ready || !joined || !state.players.every(Boolean), "primary"));
-        else if (seat >= 0) screen.append(element("p", "In attesa che chi ospita avvii la partita."));
-        else if (state.players.every(Boolean)) screen.append(element("p", "Il tavolo è al completo."));
-        else screen.append(element("p", "Assegnazione del posto…"));
+        else if (seat >= 0) screen.append(element("p", "Waiting for the host to start the game."));
+        else if (state.players.every(Boolean)) screen.append(element("p", "The table is full."));
+        else screen.append(element("p", "Claiming a seat…"));
       } else {
         screen.append(...game.render(game.view(state.board, seat), ready && joined && hostOnline && !pending ? seat : -1,
           action => {
@@ -127,7 +129,7 @@ function render() {
           }, element));
       }
     }
-    actions.append(button("Esci dal tavolo", leaveRoom));
+    actions.append(button("Leave table", leaveRoom));
   }
   screen.append(actions);
 }
@@ -173,7 +175,15 @@ function refresh() {
   if (!ready || listing) return;
   listing = true;
   rooms = new Map();
-  irc.send("LIST");
+  const request = hex();
+  query = request;
+  irc.send(`PRIVMSG ${lobby} :ig1 find ${request} ${gameId}`);
+  setTimeout(() => {
+    if (query !== request) return;
+    listing = false;
+    query = null;
+    if (page === "list") render();
+  }, 2000);
   render();
 }
 
@@ -203,18 +213,28 @@ function snapshot(value, sender) {
 
 function receive(command, sender, params) {
   if (command === "001") {
+    irc.send(`JOIN ${lobby}`);
+  } else if (command === "366" && params[1] === lobby) {
     ready = true;
     attempts = 0;
     say("");
-    connection.textContent = "Connesso";
+    connection.textContent = "Connected";
     if (room) irc.send(`JOIN ${room}`);
     if (page === "list") refresh();
     render();
-  } else if (command === "322" && listing && validRoom(params[1])) {
-    const candidate = readState(params[3]);
-    if (candidate) rooms.set(params[1], candidate);
-  } else if (command === "323" && listing) {
-    listing = false;
+  } else if (command === "PRIVMSG" && params[0] === lobby) {
+    const [protocol, type, request, requestedGame] = params[1].split(" ");
+    if (protocol === "ig1" && type === "find" && /^[a-f0-9]{16}$/.test(request)
+        && validNick(sender) && joined && state?.host === nick
+        && state.game === requestedGame && state.board === null && state.players.includes(null)) {
+      irc.send(`PRIVMSG ${sender} :ig1 table ${request} ${room} ${JSON.stringify(state)}`);
+    }
+  } else if (command === "PRIVMSG" && params[0] === nick && listing) {
+    const reply = /^ig1 table ([a-f0-9]{16}) (\S+) (.+)$/.exec(params[1]);
+    if (!reply || reply[1] !== query || !validRoom(reply[2])) return;
+    const candidate = readState(reply[3]);
+    if (candidate?.host !== sender || candidate.game !== gameId) return;
+    rooms.set(reply[2], candidate);
     if (page === "list") render();
   } else if (!room) {
     return;
@@ -232,10 +252,10 @@ function receive(command, sender, params) {
       publish({});
     } else if (state) {
       hostOnline = occupants.has(state.host);
-      if (!hostOnline) say("Chi ospita si è scollegato.");
+      if (!hostOnline) say("The host has disconnected.");
       irc.send(`PRIVMSG ${room} :ig1 seat`);
     } else {
-      say("Il tavolo è scaduto.");
+      say("The table has expired.");
     }
     render();
   } else if (command === "TOPIC" && params[0] === room) {
@@ -247,7 +267,7 @@ function receive(command, sender, params) {
   } else if ((command === "QUIT" || (command === "PART" && params[0] === room)) && state) {
     if (sender === state.host) {
       hostOnline = false;
-      say("Chi ospita si è scollegato.");
+      say("The host has disconnected.");
       render();
     } else if (state.host === nick && state.board === null && state.players.includes(sender)) {
       publish({ players: state.players.map(player => player === sender ? null : player) });
@@ -268,18 +288,19 @@ function receive(command, sender, params) {
 }
 
 function connect() {
-  connection.textContent = "Connessione…";
+  connection.textContent = "Connecting…";
   try {
     irc = new Irc(endpoint, nick, receive, () => {
       ready = joined = hostOnline = listing = false;
+      query = null;
       occupants = new Set();
-      connection.textContent = "Disconnesso";
+      connection.textContent = "Disconnected";
       render();
       clearTimeout(reconnect);
       reconnect = setTimeout(connect, Math.min(8000, 1000 * (2 ** attempts++)));
     });
   } catch {
-    connection.textContent = "Indirizzo IRC non valido";
+    connection.textContent = "Invalid IRC address";
   }
 }
 
@@ -293,6 +314,6 @@ if (endpoint && /^wss?:\/\//.test(endpoint)) {
     irc?.socket.close();
   });
 } else {
-  connection.textContent = "Disconnesso";
-  say("Serve un endpoint IRC WebSocket. Aggiungi ?irc=wss://… all’indirizzo.");
+  connection.textContent = "Disconnected";
+  say("An IRC WebSocket endpoint is required. Add ?irc=wss://… to the URL.");
 }
