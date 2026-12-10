@@ -181,8 +181,8 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .preview-connect-four { background: radial-gradient(circle at 48% 28%, #69749d, #3e4268); }
 .preview-connect-four .mini-board { aspect-ratio: 7 / 6; background: #283f81; border-color: #283f81; }
 .preview-connect-four .mini-square { background: #19264e; border-radius: 50%; }
-.connect-four-disc { background: #e97168; box-shadow: none; }
-.connect-four-disc.light { background: #f9d477; }
+.disc.connect-four-disc { background: #e97168; box-shadow: none; }
+.disc.connect-four-disc.light { background: #f9d477; }
 .preview-connect-four .connect-four-disc { width: 83%; }
 .mini-board {
   width: clamp(7rem, 16vw, 9.5rem);
