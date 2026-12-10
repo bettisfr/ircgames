@@ -176,7 +176,7 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
   });
   matchHeader.append(seats, status);
   body.append(matchHeader);
-  if (kind !== "briscola" || (over && !taking)) {
+  if (over && !taking) {
     const score = element("ul", "", "card-score");
     totals.forEach((value, side) => {
       const item = element("li");
@@ -326,12 +326,14 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     body.append(openHand);
   }
   if (breakdown && kind !== "briscola" && !taking) {
-    const results = element("ul", "", "card-breakdown");
-    breakdown.forEach((line, side) => results.append(element("li", isFishing
-      ? `${label(side)} · Cards ${line[0]} · Denari ${line[1]} · Settebello ${line[2]} · Primiera ${line[3]} · Scope ${line[4]}`
-      : `${label(side)} · ${line[0]} points this deal`)));
-    body.append(results);
-    if (!over) {
+    if (over && isFishing) {
+      const results = element("ul", "", "card-breakdown");
+      breakdown.forEach((line, side) => results.append(element("li",
+        `${label(side)} · Cards ${line[0]} · Denari ${line[1]} · Settebello ${line[2]} · Primiera ${line[3]} · Scope ${line[4]}`)));
+      const detail = element("details", "", "card-last");
+      detail.append(element("summary", "Final deal breakdown"), results);
+      body.append(detail);
+    } else if (!over) {
       body.append(element("p", `Target: ${targets[kind]} points`, "muted"));
       if (seat === hostSeat) body.append(button("Next deal", "again", () => play("deal"), { disabled: !canPlay, primary: true }));
       else body.append(element("p", "Waiting for the host to deal.", "muted"));
