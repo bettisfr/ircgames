@@ -1,7 +1,7 @@
 import { Irc } from "../transport/irc.js";
 import { games } from "../../games/index.js?v=capture-colors";
 import { tableChat } from "./chat.js?v=card-games";
-import { renderTable, seatArrivalMs } from "./view.js?v=card-header";
+import { renderTable, seatArrivalMs } from "./view.js?v=team-choice";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
@@ -42,6 +42,7 @@ let throttledUntil = 0;
 let snapshotRequest;
 let snapshotReply;
 let pendingPrivate;
+let requestedTeam;
 let transition;
 let previewedMove;
 const seatArrivals = new Map();
@@ -52,6 +53,7 @@ function readState(value, audience = null) {
     const game = Object.hasOwn(games, item.game) && games[item.game];
     const mode = game && Object.hasOwn(game.modes, item.mode) && game.modes[item.mode];
     if (item.v === 1 && mode && validNick(item.host) && Array.isArray(item.players)
+        && (item.teamChoice === undefined || (item.teamChoice === true && mode.seats === 4))
         && item.players.length === mode.seats && item.players[0] === item.host
         && item.players.every(player => player === null || validNick(player))
         && Number.isSafeInteger(item.rev) && item.rev >= 0
@@ -134,7 +136,7 @@ function render() {
   chat.update(Boolean(state?.players.includes(nick)));
   renderTable(screen, {
     game: games[gameId], gameId, page, ready, listing, rooms, state, nick, joined,
-    hostOnline, pending, nicknameRejected, commands, transition, seatArrivals,
+    hostOnline, pending, nicknameRejected, commands, transition, seatArrivals, requestedTeam,
   });
 }
 
@@ -162,7 +164,13 @@ function play(action, previewed = false) {
 const commands = {
   create: createRoom,
   list() { page = "list"; refresh(); render(); },
-  enter(channel) { openRoom(channel, null); },
+  enter(channel, team) { openRoom(channel, null, team); },
+  joinTeam(team) {
+    if (!ready || !joined || !state?.teamChoice || state.board !== null || state.players.includes(nick)) return;
+    requestedTeam = team;
+    irc.send(`PRIVMSG ${room} :ig1 seat ${team}`);
+    render();
+  },
   refresh,
   back() { page = "home"; render(); },
   start() {
@@ -189,10 +197,11 @@ function createRoom(mode) {
   if (!config) return;
   const players = Array(config.seats).fill(null);
   players[0] = nick;
-  openRoom(prefix + hex(), { v: 1, game: gameId, mode, host: nick, players, rev: 0, board: null });
+  const teamChoice = config.seats === 4 ? true : undefined;
+  openRoom(prefix + hex(), { v: 1, game: gameId, mode, host: nick, players, rev: 0, board: null, teamChoice });
 }
 
-function openRoom(channel, initial) {
+function openRoom(channel, initial, team) {
   room = channel;
   state = initial;
   transition = undefined;
@@ -205,6 +214,7 @@ function openRoom(channel, initial) {
   pending = false;
   snapshotRequest = snapshotReply = undefined;
   pendingPrivate = undefined;
+  requestedTeam = team;
   chat.clear();
   say("");
   remember();
@@ -222,6 +232,7 @@ function leaveRoom() {
   joined = false;
   snapshotRequest = snapshotReply = undefined;
   pendingPrivate = undefined;
+  requestedTeam = undefined;
   page = "home";
   chat.clear();
   say("");
@@ -527,11 +538,14 @@ function receive(command, sender, params) {
     if (state?.host === nick) {
       hostOnline = true;
       irc.send(`MODE ${room} -t`);
-      publish({});
+      publish(state.players.length === 4 ? { teamChoice: true } : {});
     } else if (state) {
       hostOnline = occupants.has(state.host);
       if (!hostOnline) say("The host has disconnected.");
-      if (state.board === null) irc.send(`PRIVMSG ${room} :ig1 seat`);
+      if (state.board === null && !state.players.includes(nick)) {
+        if (state.teamChoice && requestedTeam !== undefined) commands.joinTeam(requestedTeam);
+        else if (!state.teamChoice) irc.send(`PRIVMSG ${room} :ig1 seat`);
+      }
       else requestSnapshot();
     } else {
       say("The table has expired.");
@@ -559,7 +573,9 @@ function receive(command, sender, params) {
     const [protocol, type, rev] = params[1].split(" ");
     if (protocol !== "ig1") return;
     if (type === "seat" && state.board === null && !state.players.includes(sender)) {
-      const free = state.players.indexOf(null);
+      if (rev !== undefined && (!state.teamChoice || !/^[01]$/.test(rev))) return;
+      const free = state.players.findIndex((player, index) => player === null
+        && (rev === undefined || index % 2 === Number(rev)));
       if (free < 0) return;
       const players = [...state.players];
       players[free] = sender;

@@ -277,6 +277,11 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .room-details { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .room-details .muted { font-size: .88rem; }
 .rooms button { flex-shrink: 0; }
+.rooms li:has(.room-team-actions) { flex-wrap: wrap; }
+.room-team-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.waiting-status + .room-team-actions { margin-top: .65rem; }
+.room-team-option { display: grid; justify-items: start; gap: .18rem; }
+.room-team-option .muted { font-size: .79rem; }
 .waiting-summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(6.5rem, 27%, 10rem);

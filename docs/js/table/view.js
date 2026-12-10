@@ -2,6 +2,26 @@ import { gamePreview } from "../game-art.js?v=connect-four-playable";
 import { button, element } from "../ui/controls.js";
 
 export const seatArrivalMs = 1800;
+const teamNames = ["Team A", "Team B"];
+
+function openTeamSeats(players, team) {
+  return players.filter((player, seat) => !player && seat % 2 === team).length;
+}
+
+function teamButtons(players, choose, ready, host) {
+  const controls = element("div", "", "room-team-actions");
+  teamNames.forEach((name, team) => {
+    const vacancies = openTeamSeats(players, team);
+    const label = `Join ${name}`;
+    const join = button(label, "enter", () => choose(team), { disabled: !ready || !vacancies });
+    const suffix = vacancies === 1 ? "seat open" : "seats open";
+    join.setAttribute("aria-label", `${label}${host ? ` at ${host}’s table` : ""}, ${vacancies} ${suffix}`);
+    const option = element("div", "", "room-team-option");
+    option.append(join, element("span", vacancies ? `${vacancies} ${suffix}` : "Full", "muted"));
+    controls.append(option);
+  });
+  return controls;
+}
 
 function lobbyView(screen, actions, context) {
   const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands } = context;
@@ -31,9 +51,14 @@ function lobbyView(screen, actions, context) {
     const details = element("div", "", "room-details");
     details.append(element("strong", candidate.host),
       element("span", `${game.modes[candidate.mode].label} · ${vacancies} ${vacancies === 1 ? "seat" : "seats"} open`, "muted"));
-    const enter = button("Enter", "enter", () => commands.enter(channel), { disabled: !ready, primary: true });
-    enter.setAttribute("aria-label", `Enter table hosted by ${candidate.host}`);
-    row.append(details, enter);
+    row.append(details);
+    if (candidate.teamChoice) {
+      row.append(teamButtons(candidate.players, team => commands.enter(channel, team), ready, candidate.host));
+    } else {
+      const enter = button("Enter", "enter", () => commands.enter(channel), { disabled: !ready, primary: true });
+      enter.setAttribute("aria-label", `Enter table hosted by ${candidate.host}`);
+      row.append(enter);
+    }
     list.append(row);
   }
   screen.append(element("h2", "Open tables"));
@@ -46,7 +71,7 @@ function lobbyView(screen, actions, context) {
 }
 
 function waitingRoom(screen, title, actions, context, seat, hosting) {
-  const { game, gameId, state, nick, ready, joined, commands, seatArrivals } = context;
+  const { game, gameId, state, nick, ready, joined, commands, seatArrivals, requestedTeam } = context;
   const summary = element("div", "", "waiting-summary");
   const heading = element("div", "", "waiting-summary-heading");
   const playerCount = state.players.filter(Boolean).length;
@@ -70,7 +95,7 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
     const token = element("span", "", "waiting-seat-token");
     if (game.mark && game.markForSeat) token.append(game.mark(game.markForSeat(index, starter)));
     const label = element("span", `Seat ${index + 1}`, "waiting-seat-label");
-    if (state.players.length === 4) label.textContent += index % 2 ? " · Team B" : " · Team A";
+    if (state.players.length === 4) label.textContent += ` · ${teamNames[index % 2]}`;
     if (index === starter && game.firstMark) label.textContent += ` · Starts as ${game.firstMark}`;
     else if (index === starter) label.textContent += " · Starts";
     const details = element("div", "", "waiting-seat-details");
@@ -80,9 +105,14 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   });
   screen.append(seats);
   const full = playerCount === state.players.length;
+  const teamFull = requestedTeam !== undefined && !openTeamSeats(state.players, requestedTeam);
   const message = hosting
     ? (full ? "Ready to start." : "Waiting for players to join.")
-    : seat >= 0 ? "Waiting for the host to start the game." : full ? "The table is full." : "Claiming a seat…";
+    : seat >= 0 ? "Waiting for the host to start the game."
+    : full ? "The table is full."
+    : state.teamChoice
+      ? (teamFull ? `${teamNames[requestedTeam]} is full. Choose another team.` : "Choose a team.")
+      : "Claiming a seat…";
   const status = element("p", message, "waiting-status muted");
   status.setAttribute("role", "status");
   screen.append(status);
@@ -90,6 +120,8 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
     actions.append(button("Start", "play", commands.start, {
       disabled: !ready || !joined || !full, primary: true,
     }));
+  } else if (seat < 0 && state.teamChoice && !full) {
+    screen.append(teamButtons(state.players, commands.joinTeam, ready && joined));
   }
 }
 

@@ -2,7 +2,7 @@
 
 A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
-The catalog also offers Briscola and Tressette in 1vs1 and 2vs2, Scopa in 1vs1, and Scopone scientifico in 2vs2. In four-player games, seats 1 and 3 form Team A and seats 2 and 4 form Team B.
+The catalog also offers Briscola and Tressette in 1vs1 and 2vs2, Scopa in 1vs1, and Scopone scientifico in 2vs2. When joining a four-player table, choose **Join Team A** or **Join Team B**. Seats 1 and 3 form Team A, and seats 2 and 4 form Team B. The host starts in seat 1.
 
 ## Public test
 
