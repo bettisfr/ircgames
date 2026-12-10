@@ -172,11 +172,15 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
   function chooseMoves() {
     const available = claiming ? claims : legal;
     const sources = new Set(available.map(move => move.from));
-    const targets = new Set(available.filter(move => move.from === selected).map(move => move.to));
+    const targets = new Map(available.filter(move => move.from === selected).map(move => [move.to, move]));
     for (const [square, button] of squares) {
+      const target = targets.get(square);
       button.disabled = !interact || choosing || (!sources.has(square) && !targets.has(square));
       button.classList.toggle("chess-selected", square === selected);
-      button.classList.toggle("chess-target", targets.has(square));
+      button.classList.toggle("chess-target", Boolean(target));
+      button.classList.toggle("chess-target-capture", Boolean(target?.captured));
+      if (target) button.setAttribute("aria-description", target.captured ? "Legal capture" : "Legal destination");
+      else button.removeAttribute("aria-description");
       button.setAttribute("aria-pressed", String(square === selected));
     }
   }
@@ -231,7 +235,12 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
       if (piece) button.append(chessPiece(piece.type, piece.color));
       if (column === 0) button.append(element("span", rank, "chess-rank"));
       if (row === 7) button.append(element("span", file, "chess-file"));
-      if (recent && (recent[1] === square || recent[2] === square)) button.classList.add("chess-last-move");
+      if (recent?.[1] === square) button.classList.add("chess-last-from");
+      if (recent?.[2] === square) {
+        button.classList.add("chess-last-to");
+        button.setAttribute("aria-current", "true");
+        button.title = "Last move";
+      }
       if (inCheck && piece?.type === "k" && piece.color === engine.turn()) button.classList.add("chess-in-check");
       button.onclick = () => selectSquare(square);
       grid.append(button);

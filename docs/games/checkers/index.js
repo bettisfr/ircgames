@@ -226,9 +226,13 @@ export const checkers = {
 
     function refresh() {
       const matches = moves.filter(move => path.every((square, index) => move[index] === square));
-      const options = new Set(matches.map(move => move[path.length]));
       const origin = path[0];
       const current = path.at(-1);
+      const options = new Map(path.length ? matches.map(move => {
+        const target = move[path.length];
+        const capture = Math.abs(position(target)[0] - position(current)[0]) > 1;
+        return [target, capture];
+      }) : []);
       const selectingCapture = path.length > 1;
       for (const [square, button] of buttons) {
         const selected = current === square;
@@ -240,12 +244,14 @@ export const checkers = {
         button.replaceChildren();
         if (piece !== ".") button.append(pieceNode(piece));
         button.disabled = !isOption && !chooseAnother && square !== current;
+        button.classList.toggle("checkers-source", chooseAnother && !selected);
         button.classList.toggle("checkers-option", isOption);
+        button.classList.toggle("checkers-option-capture", options.get(square) === true);
         button.classList.toggle("checkers-selected", selected);
-        button.classList.toggle("checkers-last-from", square === lastPath[0]);
-        button.classList.toggle("checkers-last-to", square === lastPath.at(-1));
         const name = piece === "." ? "" : `, ${colorNames[colorOf(piece)]} ${king(piece) ? "king" : "man"}`;
         button.setAttribute("aria-label", `Square ${square}${name}`);
+        if (isOption) button.setAttribute("aria-description", options.get(square) ? "Legal capture" : "Legal destination");
+        else button.removeAttribute("aria-description");
       }
       if (!enabled) rules.textContent = "";
       else if (selectingCapture) rules.textContent = "Continue the capture.";
@@ -265,6 +271,12 @@ export const checkers = {
       }
       const button = element("button", "", "checkers-square checkers-dark");
       button.type = "button";
+      if (square === lastPath[0]) button.classList.add("checkers-last-from");
+      if (square === lastPath.at(-1)) {
+        button.classList.add("checkers-last-to");
+        button.setAttribute("aria-current", "true");
+        button.title = "Last move";
+      }
       button.onclick = () => {
         if (path.at(-1) === square) path = [];
         else {

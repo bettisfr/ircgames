@@ -34,7 +34,9 @@
 }
 .chess-rank { top: 3px; left: 3px; }
 .chess-file { bottom: 3px; right: 3px; }
-.chess-last-move { box-shadow: inset 0 0 0 3px #ffd663; }
+.chess-last-from { box-shadow: inset 0 0 0 1px #e6bb5f; }
+.chess-last-to { box-shadow: inset 0 0 0 2px #ffd663; }
+.chess-last-to .chess-piece { filter: drop-shadow(0 0 2px #4c3314) drop-shadow(0 0 3px #ffd663); }
 .chess-square.chess-in-check { outline: 3px solid #b9203a; outline-offset: -4px; }
 .chess-square.chess-selected { outline: 3px solid #3b2bb5; outline-offset: -4px; }
 .chess-target::after {
@@ -42,14 +44,15 @@
   position: absolute;
   inset: 36%;
   border-radius: 50%;
-  background: #302479;
-  opacity: .8;
+  background: #fff1bd;
+  border: 1.5px solid #253448;
   pointer-events: none;
 }
-.chess-target:has(.chess-piece)::after {
-  inset: 6%;
+.chess-target-capture::after {
+  inset: 8%;
   background: transparent;
-  border: 3px solid #302479;
+  border: 2px solid #fff1bd;
+  box-shadow: 0 0 0 1px #253448;
 }
 .chess-controls:not(:empty) { margin-top: .55rem; }
 .chess-promotion { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }

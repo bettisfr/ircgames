@@ -64,10 +64,11 @@ def chess_moves(host, guest, frames):
     ]):
         current = [host, guest][index % 2]
         current.locator(f'[data-square="{source}"]').click(timeout=20000)
+        expect(current.locator(f'[data-square="{target}"]')).to_have_attribute("aria-description", "Legal destination")
         current.locator(f'[data-square="{target}"]').click()
         label = f"{target}, {color} knight"
         for page in [host, guest]:
-            expect(page.get_by_role("button", name=label, exact=True)).to_be_visible(timeout=20000)
+            expect(page.get_by_role("button", name=label, exact=True)).to_have_attribute("aria-current", "true", timeout=20000)
         if index == 4:
             before = len(frames)
             guest.reload()
@@ -78,8 +79,9 @@ def chess_moves(host, guest, frames):
 
 def checkers_moves(host, guest, _frames):
     host.get_by_role("button", name=re.compile(r"^Square 21,")).click(timeout=20000)
+    expect(host.get_by_role("button", name="Square 17", exact=True)).to_have_attribute("aria-description", "Legal destination")
     host.get_by_role("button", name="Square 17", exact=True).click()
-    expect(guest.get_by_role("button", name="Square 17, White man", exact=True)).to_be_visible(timeout=20000)
+    expect(guest.get_by_role("button", name="Square 17, White man", exact=True)).to_have_attribute("aria-current", "true", timeout=20000)
     guest.get_by_role("button", name=re.compile(r"^Square 9,")).click()
     guest.get_by_role("button", name="Square 13", exact=True).click()
     expect(guest.get_by_role("button", name="Square 13, Black man", exact=True)).to_be_visible(timeout=20000)
