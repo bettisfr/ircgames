@@ -1,18 +1,32 @@
 .go-board {
   width: min(100%, 29rem);
   margin-top: 1rem;
-  display: grid;
-  grid-template-columns: repeat(var(--go-size), minmax(0, 1fr));
-  padding: .5rem;
+  padding: clamp(.6rem, 3.3vw, 1.55rem);
   border-radius: .65rem;
-  border: 1px solid #783e29;
-  background: #d7a977;
+  border: 1px solid #ad794c;
+  background:
+    repeating-linear-gradient(91deg, #9b582910 0 1px, transparent 1px 5px, #ffdb9c18 5px 7px, transparent 7px 12px),
+    radial-gradient(ellipse at 45% 37%, #edbc82, #d69a60);
+  box-shadow: inset 0 0 1rem #8e542125;
 }
+.go-intersections {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1;
+  grid-template-columns: repeat(var(--go-size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--go-size), minmax(0, 1fr));
+}
+.go-lines {
+  position: absolute;
+  inset: calc(50% / var(--go-size));
+  pointer-events: none;
+  color: #473021;
+}
+.go-grid-row, .go-grid-column, .go-star { position: absolute; background: currentColor; }
+.go-grid-row { left: 0; width: 100%; height: 1px; transform: translateY(-50%); }
+.go-grid-column { top: 0; width: 1px; height: 100%; transform: translateX(-50%); }
+.go-star { width: clamp(3px, 1vw, 5px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
 .go-point {
-  --x-min: 0%;
-  --x-max: 100%;
-  --y-min: 0%;
-  --y-max: 100%;
   position: relative;
   display: grid;
   place-items: center;
@@ -21,26 +35,13 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  opacity: 1;
-  background:
-    linear-gradient(#784e32, #784e32) center / calc(var(--x-max) - var(--x-min)) 1px no-repeat,
-    linear-gradient(#784e32, #784e32) center / 1px calc(var(--y-max) - var(--y-min)) no-repeat;
-  background-position: left var(--x-min) top 50%, left 50% top var(--y-min);
+  background: transparent;
 }
 .go-point:disabled { opacity: 1; }
 .go-point:focus-visible { z-index: 1; }
-.go-left { --x-min: 50%; }
-.go-right { --x-max: 50%; }
-.go-top { --y-min: 50%; }
-.go-bottom { --y-max: 50%; }
-.go-star::before {
-  content: "";
-  position: absolute;
-  width: 15%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #784e32;
-}
+.preview-go .go-board { width: clamp(7rem, 16vw, 9.5rem); margin: 0; padding: .45rem; }
+.preview-go .go-lines { opacity: .8; }
+.preview-go .go-star { width: 2px; }
 .go-stone {
   position: relative;
   display: inline-block;

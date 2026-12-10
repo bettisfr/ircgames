@@ -78,4 +78,5 @@
 .piece-samples { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .75rem; }
 .piece-samples > * { width: 1.6rem; }
 .piece-samples .checkers-piece { width: 1.65rem; }
+.piece-samples .othello-disc { flex: 0 0 1.6rem; width: 1.6rem; }
 .board-sample button { cursor: default; }

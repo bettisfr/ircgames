@@ -1,4 +1,4 @@
-import { games } from "../games/index.js";
+import { games } from "../games/index.js?v=goban";
 import { chessPiece } from "../games/chess/piece.js";
 import { cardFace, suits } from "./cards/piacentine.js";
 import { element } from "./ui/controls.js";
@@ -15,7 +15,7 @@ for (const suit of suits) {
 }
 
 const boards = document.querySelector("#boards");
-const samples = { tris: [0, 4, 8], othello: [26, 18], go: [60, 300, 180, 122, 240, 178, 200] };
+const samples = { tris: [0, 4, 8], othello: [26, 18] };
 
 for (const [id, game] of Object.entries(games)) {
   const article = element("article", "", "panel board-sample");

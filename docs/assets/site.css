@@ -195,11 +195,6 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .preview-chess .chess-piece { width: 90%; }
 .preview-checkers .disc { background: #10121a; border: 1px solid #a6acc0; }
 .preview-checkers .disc.light { background: #fff2dd; border-color: #967458; }
-.preview-go .mini-board { background: #c1976e; border-color: #775136; gap: 0; }
-.preview-go .mini-square {
-  background: linear-gradient(90deg, transparent 46%, #70533c 46% 54%, transparent 54%),
-    linear-gradient(transparent 46%, #70533c 46% 54%, transparent 54%);
-}
 .disc { width: 72%; aspect-ratio: 1; background: #181827; border-radius: 50%; box-shadow: 0 .11rem .2rem #1c2244; }
 .disc.light { background: #f0dfc8; }
 .mini-card {
@@ -376,13 +371,4 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .card-suit .ink { fill: var(--card-ink); }
 .card-suit .disc { fill: var(--card-gold); }
 .card-suit .accent { fill: var(--card-accent); }
-.preview-go .mini-hoshi::before {
-  content: "";
-  grid-area: 1 / 1;
-  background: #57412f;
-  border-radius: 50%;
-  width: 35%;
-  aspect-ratio: 1;
-}
-.preview-go .mini-hoshi .disc { grid-area: 1 / 1; position: relative; }
 .category-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .55rem; }

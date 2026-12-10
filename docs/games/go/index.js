@@ -1,4 +1,4 @@
-import { button } from "../../js/ui/controls.js";
+import { button, element } from "../../js/ui/controls.js";
 
 const standardSize = 19;
 const coordinates = "ABCDEFGHJKLMNOPQRST";
@@ -81,6 +81,32 @@ function mark(index) {
   return stone;
 }
 
+function goban(size) {
+  const board = element("div", "", "go-board");
+  const grid = element("div", "", "go-intersections");
+  grid.style.setProperty("--go-size", size);
+  const lines = element("div", "", "go-lines");
+  lines.setAttribute("aria-hidden", "true");
+  const coordinate = index => `${100 * index / (size - 1)}%`;
+  for (let index = 0; index < size; index++) {
+    const row = element("span", "", "go-grid-row");
+    const column = element("span", "", "go-grid-column");
+    row.style.top = column.style.left = coordinate(index);
+    lines.append(row, column);
+  }
+  const stars = size === 9 ? [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]]
+    : [3, 9, 15].flatMap(row => [3, 9, 15].map(column => [column, row]));
+  for (const [column, row] of stars) {
+    const star = element("span", "", "go-star");
+    star.style.left = coordinate(column);
+    star.style.top = coordinate(row);
+    lines.append(star);
+  }
+  grid.append(lines);
+  board.append(grid);
+  return { board, grid };
+}
+
 export const go = {
   title: "Go",
   category: "board",
@@ -107,6 +133,12 @@ export const go = {
   turn: (board, starter) => board.passes >= 2 ? null : (board.next + starter) % 2,
   markForSeat: (seat, starter) => (seat + starter) % 2,
   mark,
+  preview() {
+    const preview = element("div", "", "game-art preview-go");
+    preview.setAttribute("aria-hidden", "true");
+    preview.append(goban(standardSize).board);
+    return preview;
+  },
   action(board, seat, move, starter) {
     if (board.passes >= 2 || seat !== go.turn(board, starter)) return null;
     if (move === "pass") return { ...board, next: 1 - board.next, passes: board.passes + 1 };
@@ -136,23 +168,15 @@ export const go = {
       status.prepend(hourglass);
     }
 
-    const grid = element("div", "", "go-board");
     const size = Math.sqrt(board.grid.length);
-    const stars = new Set(size === 9 ? [20, 24, 40, 56, 60]
-      : [3, 9, 15].flatMap(row => [3, 9, 15].map(column => row * size + column)));
-    grid.style.setProperty("--go-size", size);
-    grid.setAttribute("aria-label", `Go board, ${size} by ${size}`);
+    const surface = goban(size);
+    surface.board.setAttribute("aria-label", `Go board, ${size} by ${size}`);
     const enabled = canPlay && active === seat;
     const priorPositions = new Set(board.history);
     for (let index = 0; index < board.grid.length; index++) {
       const cell = element("button", "", "go-point");
       const x = index % size;
       const y = Math.floor(index / size);
-      if (x === 0) cell.classList.add("go-left");
-      if (x === size - 1) cell.classList.add("go-right");
-      if (y === 0) cell.classList.add("go-top");
-      if (y === size - 1) cell.classList.add("go-bottom");
-      if (stars.has(index)) cell.classList.add("go-star");
       const stone = board.grid[index];
       const coordinate = `${coordinates[x]}${size - y}`;
       cell.setAttribute("aria-label", `Point ${coordinate}${stone === "." ? "" : `, ${stone === "B" ? "Black" : "White"}`}`);
@@ -164,11 +188,11 @@ export const go = {
       }
       cell.disabled = !enabled || !placement(board, index, priorPositions);
       cell.onclick = () => play(index);
-      grid.append(cell);
+      surface.grid.append(cell);
     }
     const controls = element("div", "", "actions");
     controls.append(button("Pass", "pass", () => play("pass"), { disabled: !enabled }));
     if (lastMove === "pass" && active !== null) controls.append(element("p", "One pass. Another pass ends the game.", "muted"));
-    return [status, grid, controls];
+    return [status, surface.board, controls];
   },
 };
