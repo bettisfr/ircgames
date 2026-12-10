@@ -86,6 +86,19 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
   }
 
   const body = element("div", "", "card-table-content");
+  const matchHeader = element("div", "", "card-match-header");
+  const seats = element("ul", "", "card-seats");
+  sizes.forEach((size, index) => {
+    const item = element("li");
+    if (index === turn) item.classList.add("card-seat-active");
+    const player = players[index];
+    const name = element("strong", index === seat ? `${player} (you)` : player);
+    const detail = `${size} ${size === 1 ? "card" : "cards"}`;
+    item.append(name, element("span", teamsMode ? `Team ${index % 2 ? "B" : "A"} · ${detail}` : detail, "muted"));
+    seats.append(item);
+  });
+  matchHeader.append(seats, status);
+  body.append(matchHeader);
   if (kind !== "briscola" || over) {
     const score = element("ul", "", "card-score");
     totals.forEach((value, side) => {
@@ -95,11 +108,19 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
     });
     body.append(score);
   }
-  const counts = sizes.map((size, index) => `${players[index]}${teamsMode ? (index % 2 ? " (B)" : " (A)") : ""} ${size}`).join(" · ");
   const stockCount = element("div", "", "card-stock");
   if (stock) stockCount.append(createCardBack());
   stockCount.append(element("p", `Deal ${number} · ${stock} in stock`, "muted"));
-  body.append(stockCount, element("p", counts, "card-hand-counts muted"));
+  const deckInfo = element("div", "", "card-deck-info");
+  deckInfo.append(stockCount);
+  if (trump !== null) {
+    const trumpPanel = element("div", "", "card-trump");
+    const trumpLabel = element("div", "", "card-trump-label");
+    trumpLabel.append(element("span", "Trump suit", "muted"), element("strong", suits[suit(trump)].name));
+    trumpPanel.append(cardFace(trump), trumpLabel);
+    deckInfo.append(trumpPanel);
+  }
+  body.append(deckInfo);
 
   const surface = element("div", "", "card-surface");
   const tableCards = element("div", "", "card-fan");
@@ -139,11 +160,6 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
   if (!table.length) tableCards.append(element("span", "No cards on the table.", "muted"));
   else showTable();
 
-  if (trump !== null) {
-    const trumpPanel = element("div", "", "card-trump");
-    trumpPanel.append(element("span", "Trump", "muted"), cardFace(trump));
-    surface.append(trumpPanel);
-  }
   body.append(surface);
   if (last) {
     const summary = element("details", "", "card-last");
@@ -199,7 +215,7 @@ function renderTable(kind, view, { seat, canPlay, players }, play, element) {
       else body.append(element("p", "Waiting for the host to deal.", "muted"));
     }
   }
-  return [status, body];
+  return [body];
 }
 
 function cardGame(kind, title, modes) {

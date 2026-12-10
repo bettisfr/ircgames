@@ -1,7 +1,7 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=briscola-score";
+import { games } from "../../games/index.js?v=card-header";
 import { tableChat } from "./chat.js?v=card-games";
-import { renderTable, seatArrivalMs } from "./view.js?v=card-games";
+import { renderTable, seatArrivalMs } from "./view.js?v=card-header";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,

@@ -100,14 +100,17 @@ function boardView(screen, actions, context, seat) {
   const starter = state.starter ?? 0;
   const turn = game.turn(view, starter);
   const finished = game.finished(view);
-  const players = element("ul", "", "players");
-  state.players.forEach((player, index) => {
-    const item = element("li", player === nick ? `${player} (you)` : player);
-    if (game.mark && game.markForSeat) item.prepend(game.mark(game.markForSeat(index, starter)));
-    if (!finished && index === turn) item.classList.add("current-player");
-    players.append(item);
-  });
-  screen.append(players, ...game.render(view, {
+  if (!game.privateHands) {
+    const players = element("ul", "", "players");
+    state.players.forEach((player, index) => {
+      const item = element("li", player === nick ? `${player} (you)` : player);
+      if (game.mark && game.markForSeat) item.prepend(game.mark(game.markForSeat(index, starter)));
+      if (!finished && index === turn) item.classList.add("current-player");
+      players.append(item);
+    });
+    screen.append(players);
+  }
+  screen.append(...game.render(view, {
     seat, starter, canPlay, players: state.players, lastMove: state.lastMove, notice: state.gameNotice, transition,
   }, commands.play, element));
   if (game.finished(state.board) && seat >= 0) {
@@ -133,7 +136,13 @@ export function renderTable(screen, context) {
       if (state.board === null) {
         waitingRoom(screen, title, actions, context, seat, state.host === nick);
       } else {
-        screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} players`, "muted"));
+        if (game.privateHands) {
+          const heading = element("div", "", "card-match-heading");
+          heading.append(title, element("span", game.modes[state.mode].label, "waiting-count"));
+          screen.append(heading);
+        } else {
+          screen.append(element("p", `${game.modes[state.mode].label} · ${seats}/${state.players.length} players`, "muted"));
+        }
         if (state.remote) {
           const syncing = element("p", "Recovering the game…", "game-status");
           syncing.setAttribute("role", "status");
