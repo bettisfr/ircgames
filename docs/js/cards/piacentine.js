@@ -34,9 +34,34 @@ const pipRows = [
 const pipSizes = [56, 32, 27, 26, 24, 24, 18];
 const rowGaps = [0, 42, 34, 36, 32, 32, 28];
 const courts = {
-  8: { rank: "F", name: "Fante", body: "M17 37c0-8 4-12 10-13l9 6 9-6c8 2 12 7 13 13l-9 28H22Z", hat: "M23 13h20l5 8H23l-5-4Z" },
-  9: { rank: "C", name: "Cavallo", body: "M16 35c4-10 10-13 18-11l7 6 9-4 8 11-2 28H20Z", hat: "M23 19l4-9 12-1 8 5-2 7Z" },
-  10: { rank: "R", name: "Re", body: "M12 39c2-9 9-13 19-15l6 7 8-7c9 2 16 7 17 15l-7 26H18Z", hat: "M20 18 18 7l9 5 8-7 8 7 9-5-2 11Z" },
+  8: { rank: "F", name: "Fante", illustration: [
+    ["ink", "M28 34c-9 1-13 5-17 13l9 5-3 11h34l-2-9 8-3-7-12-10-5Z"],
+    ["accent", "m23 39 8-3 23 25-2 2H42Z"],
+    ["disc", "m17 61 5-15 3 2-4 13Zm23-25 7 2-2 4-8-4Z"],
+    ["court-skin", "M31 19h12v5l4 4-4 2v3l-5 3v4l-10-4 3-7Z"],
+    ["ink", "M28 20c-4-1-6-4-4-7 2-4 8-6 15-4l8 5-3 6Z"],
+    ["accent", "M27 14c-3-4-9-4-10 0 0-5 3-8 7-8 4 0 6 4 6 7Z"],
+    ["court-line", "M39 24h1M42 31h1m1-12-16 1m1 18 7 5 8-5"],
+  ] },
+  9: { rank: "C", name: "Cavallo", illustration: [
+    ["ink", "M18 29c4-3 11-3 16 0l11 8-7 10-5 16H12l5-16-3-6Z"],
+    ["accent", "m17 35 6-6 17 12-4 5Z"],
+    ["court-skin", "M22 16h11l1 5 3 3-4 1-2 5h-7l-4-5Z"],
+    ["ink", "M18 19c-3-4-2-8 1-10l11-2 8 6-2 5Z"],
+    ["disc", "m19 17 16-2 4 3-3 2-17 1Z"],
+    ["court-horse", "M30 63c3-10 7-19 13-27l9-5 2-8 4 6 6-3-1 10 5 11 4 6-3 5-6 1-7-6-7-2-6 12Z"],
+    ["court-line", "m41 52 5-11 11-5m2 6 2 1m2 9 4 2M29 22h1M40 60l9-9 13-1"],
+    ["disc", "m37 58 6-10 3 3-6 10Z"],
+  ] },
+  10: { rank: "R", name: "Re", illustration: [
+    ["ink", "M25 35c-9 3-14 7-17 17l5 11h50l5-11c-2-8-9-14-17-17l-13 5Z"],
+    ["accent", "M25 36 38 44 51 36l7 5-10 22H28L18 41Z"],
+    ["disc", "M24 39l14 9 14-9-3 7-11 8-11-8Z"],
+    ["court-skin", "M28 18h20v7l-2 8-8 6-8-6-2-8Z"],
+    ["ink", "M29 29l4 3 5-2 5 2 4-3-2 7-7 5-7-5Z"],
+    ["disc", "m26 20-3-10 8 5 7-8 7 8 8-5-3 10Z"],
+    ["court-line", "M27 20h22M32 25h2m8 0h2m-7 0-1 4h3m-1 18v12"],
+  ] },
 };
 
 function svgNode(tag, attrs, parent) {
@@ -58,18 +83,14 @@ export function suitIcon(suit) {
 }
 
 function courtArt(suit, rank, art) {
-  const { body, hat } = courts[rank];
-  const front = svgNode("g", {}, art);
-  svgNode("path", { class: "ink", d: body }, front);
-  svgNode("path", { class: "accent", d: "m22 34 8-6 28 29-8 8Z" }, front);
-  svgNode("path", { class: "disc", d: "M29 19h14v9l-7 6-7-6z" }, front);
-  svgNode("path", { class: "ink", d: hat }, front);
-  if (rank === 9) svgNode("path", { class: "disc", d: "m45 47 12-4 5-7 3 8 7 7-3 7-9-3-7 5-12-2Z" }, front);
-  motif(suit, front, 6, 43, 13);
-  motif(suit, front, 57, 14, 14);
+  const front = svgNode("g", { class: "court-half" }, art);
+  for (const [paint, d] of courts[rank].illustration) {
+    svgNode("path", { class: paint, d }, front);
+  }
   const mirrored = front.cloneNode(true);
   mirrored.setAttribute("transform", "rotate(180 38 63)");
   art.prepend(mirrored);
+  motif(suit, art, 57, 13, 12);
 }
 
 function aceCoins(art) {
