@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=landing";
+import { games } from "../games/index.js?v=go-preview-stones";
 import { gamePreview } from "./game-art.js?v=connect-four-playable";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";

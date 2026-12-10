@@ -137,7 +137,20 @@ export const go = {
   preview() {
     const preview = element("div", "", "game-art preview-go");
     preview.setAttribute("aria-hidden", "true");
-    preview.append(goban(standardSize).board);
+    const { board, grid } = goban(standardSize);
+    const opening = [
+      [3, 3], [15, 3], [15, 15], [3, 15],
+      [4, 10], [14, 14], [14, 16], [13, 15],
+      [15, 13], [14, 13], [5, 15], [4, 16],
+      [6, 14], [5, 16], [15, 9], [9, 3],
+    ];
+    opening.forEach(([column, row], turn) => {
+      const stone = mark(turn % 2);
+      stone.style.gridColumn = column + 1;
+      stone.style.gridRow = row + 1;
+      grid.append(stone);
+    });
+    preview.append(board);
     return preview;
   },
   action(board, seat, move, starter) {

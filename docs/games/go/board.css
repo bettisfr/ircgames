@@ -49,6 +49,7 @@
   border: 1px solid #63565b;
 }
 .go-point .go-stone { width: 85%; }
+.preview-go .go-stone { width: 90%; place-self: center; }
 .go-black { background: radial-gradient(circle at 30% 27%, #57535c, #191821 70%); }
 .go-white { background: radial-gradient(circle at 35% 30%, #fff8f1, #d4cdc8 78%); }
 .go-last .go-stone::after {

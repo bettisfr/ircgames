@@ -203,8 +203,10 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .preview-chess .mini-board, .preview-checkers .mini-board {
   gap: 0;
   border-color: #222b38;
-  transform: none;
 }
+.preview-chess .mini-board { transform: rotate(7deg); }
+.preview-checkers .mini-board { transform: rotate(-7deg); }
+.preview-go .go-board { transform: rotate(-6deg); }
 .preview-chess .mini-square, .preview-checkers .mini-square { border-radius: 0; }
 .preview-chess .mini-light { background: #eadfcf; }
 .preview-chess .mini-dark { background: #5b748b; }
