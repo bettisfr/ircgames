@@ -278,8 +278,6 @@ function render(state, { seat, starter, canPlay, players, lastMove, transition }
       button.dataset.square = square;
       button.setAttribute("aria-label", label);
       if (piece) button.append(chessPiece(piece.type, piece.color));
-      if (column === 0) button.append(element("span", rank, "chess-rank"));
-      if (row === 7) button.append(element("span", file, "chess-file"));
       if (recent?.[1] === square) button.classList.add("chess-last-from");
       if (recent?.[2] === square) {
         button.classList.add("chess-last-to");
