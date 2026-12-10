@@ -1,4 +1,5 @@
 const size = 8;
+const flipDuration = 1000;
 const black = "B";
 const white = "W";
 const empty = ".";
@@ -109,7 +110,7 @@ function moveNotice(previous, next, prior) {
   return prior === previous[0] ? undefined : prior;
 }
 
-function render(state, { seat, starter, canPlay, players, lastMove, notice }, play, element) {
+function render(state, { seat, starter, canPlay, players, lastMove, notice, transition }, play, element) {
   const active = turn(state, starter);
   const finished = active === null;
   const [blackCount, whiteCount] = score(state);
@@ -163,11 +164,22 @@ function render(state, { seat, starter, canPlay, players, lastMove, notice }, pl
   const grid = element("div", "", "othello-board");
   grid.setAttribute("aria-label", "Othello board");
   const legal = new Set(legalMoves(state));
+  const elapsed = transition ? performance.now() - transition.started : flipDuration;
   [...state.slice(1)].forEach((value, cell) => {
     const button = element("button", "", "othello-cell");
     const coordinate = `${"ABCDEFGH"[cell % size]}${Math.floor(cell / size) + 1}`;
     button.setAttribute("aria-label", `Square ${coordinate}${value === empty ? "" : `, ${colors[value]}`}`);
-    if (value !== empty) button.append(mark(value === black ? 0 : 1));
+    if (value !== empty) {
+      const currentDisc = mark(value === black ? 0 : 1);
+      const previous = transition?.board[cell + 1];
+      if (elapsed < flipDuration && previous === opponent(value)) {
+        const flip = element("span", "", "othello-flip");
+        flip.style.setProperty("--flip-duration", `${flipDuration}ms`);
+        flip.style.animationDelay = `-${elapsed}ms`;
+        flip.append(mark(previous === black ? 0 : 1), currentDisc);
+        button.append(flip);
+      } else button.append(currentDisc);
+    }
     button.disabled = !canPlay || active !== seat || !legal.has(cell);
     if (!button.disabled) button.classList.add("othello-legal");
     if (cell === lastMove) {
@@ -186,6 +198,7 @@ export const othello = {
   category: "board",
   modes: { duel: { label: "1vs1", seats: 2 } },
   firstMark: "Black",
+  moveAnimationMs: flipDuration,
   mark,
   markForSeat: (seat, starter) => seat === starter ? 0 : 1,
   turn,

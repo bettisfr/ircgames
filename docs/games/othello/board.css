@@ -47,6 +47,24 @@
 }
 .othello-black { --disc-color: #202338; }
 .othello-white { --disc-color: #fff3dc; }
+.othello-flip {
+  display: grid;
+  width: 77%;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+  animation: othello-flip var(--flip-duration) ease-in-out both;
+}
+.othello-flip .othello-disc {
+  width: 100%;
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.othello-flip .othello-disc:last-child { transform: rotateY(180deg); }
+@keyframes othello-flip {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(180deg); }
+}
 .players .othello-disc { width: .9rem; flex: none; }
 .othello-board .othello-last { box-shadow: inset 0 0 0 2px #202338; }
 .othello-board .othello-last:has(.othello-white) { box-shadow: inset 0 0 0 2px #fff3dc; }

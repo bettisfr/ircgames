@@ -9,9 +9,9 @@
   background: #d7a977;
 }
 .go-point {
-  --x-min: 0;
+  --x-min: 0%;
   --x-max: 100%;
-  --y-min: 0;
+  --y-min: 0%;
   --y-max: 100%;
   position: relative;
   display: grid;

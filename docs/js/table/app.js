@@ -1,7 +1,7 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js";
+import { games } from "../../games/index.js?v=flip";
 import { tableChat } from "./chat.js";
-import { renderTable } from "./view.js";
+import { renderTable } from "./view.js?v=flip";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
   SNAPSHOT_CHUNK_SIZE, topicFor } from "../transport/wire.js";
@@ -37,6 +37,7 @@ let nicknameRejected = false;
 let throttledUntil = 0;
 let snapshotRequest;
 let snapshotReply;
+let transition;
 
 function readState(value) {
   try {
@@ -85,7 +86,7 @@ function render() {
   chat.update(Boolean(state?.players.includes(nick)));
   renderTable(screen, {
     game: games[gameId], gameId, page, ready, listing, rooms, state, nick, joined,
-    hostOnline, pending, nicknameRejected, commands,
+    hostOnline, pending, nicknameRejected, commands, transition,
   });
 }
 
@@ -138,6 +139,7 @@ function createRoom() {
 function openRoom(channel, initial) {
   room = channel;
   state = initial;
+  transition = undefined;
   page = "room";
   joined = false;
   occupants = new Set();
@@ -155,6 +157,7 @@ function leaveRoom() {
   if (ready) irc.send(`PART ${room}`);
   sessionStorage.removeItem("room");
   room = state = null;
+  transition = undefined;
   joined = false;
   snapshotRequest = snapshotReply = undefined;
   page = "home";
@@ -179,8 +182,27 @@ function refresh() {
   render();
 }
 
+function updateState(next) {
+  const previous = state;
+  state = next;
+  if (previous?.board === next.board && previous?.round === next.round) return;
+  transition = undefined;
+  const duration = games[next.game].moveAnimationMs;
+  if (!duration || previous?.board == null || next.board == null
+      || previous.game !== next.game || previous.rev + 1 !== next.rev
+      || previous.round !== next.round || next.lastMove == null
+      || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const current = { board: previous.board, started: performance.now() };
+  transition = current;
+  setTimeout(() => {
+    if (transition !== current) return;
+    transition = undefined;
+    render();
+  }, duration);
+}
+
 function publish(changes, step) {
-  state = { ...state, ...changes, rev: state.rev + 1 };
+  updateState({ ...state, ...changes, rev: state.rev + 1 });
   const topic = topicFor(state);
   if (step && topic !== JSON.stringify(state)) {
     irc.send(`PRIVMSG ${room} :ig1 step ${state.rev} ${step.sender} ${JSON.stringify(step.action)}`);
@@ -224,7 +246,7 @@ function snapshot(value, sender) {
   if (!next || (sender && next.host !== sender)
       || (state && (next.host !== state.host || next.rev < state.rev))) return;
   if (state?.rev === next.rev && state.remote !== true) return;
-  state = next;
+  updateState(next);
   gameId = next.game;
   pending = false;
   if (state.remote === true) requestSnapshot();
@@ -293,7 +315,7 @@ function receiveStep(sender, text) {
   if (action === undefined) return;
   const changes = moveChanges(step[2], action);
   if (!changes) return;
-  state = { ...state, ...changes, rev: Number(step[1]) };
+  updateState({ ...state, ...changes, rev: Number(step[1]) });
   pending = false;
   render();
 }

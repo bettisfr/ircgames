@@ -89,7 +89,11 @@ def checkers_moves(host, guest, _frames):
 
 def othello_moves(host, guest, _frames):
     host.get_by_role("button", name="Square C4", exact=True).click(timeout=20000)
-    expect(guest.get_by_role("button", name="Square D4, Black", exact=True)).to_be_visible(timeout=20000)
+    for page in [host, guest]:
+        captured = page.get_by_role("button", name="Square D4, Black", exact=True).locator(".othello-flip")
+        expect(captured).to_be_visible(timeout=20000)
+        expect(captured).to_have_css("animation-duration", "1s")
+        expect(page.get_by_role("button", name="Square C4, Black", exact=True).locator(".othello-flip")).to_have_count(0)
     guest.get_by_role("button", name="Square C3", exact=True).click()
     expect(guest.get_by_role("button", name="Square C3, White", exact=True)).to_be_visible(timeout=20000)
     guest.reload()

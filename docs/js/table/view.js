@@ -52,9 +52,9 @@ function waitingRoom(screen, actions, context, seat, hosting) {
 }
 
 function boardView(screen, actions, context, seat) {
-  const { game, state, nick, ready, joined, hostOnline, pending, commands } = context;
+  const { game, state, nick, ready, joined, hostOnline, pending, commands, transition } = context;
   const view = game.view(state.board, seat);
-  const canPlay = ready && joined && hostOnline && !pending;
+  const canPlay = ready && joined && hostOnline && !pending && !transition;
   const starter = state.starter ?? 0;
   const turn = game.turn(view, starter);
   const finished = game.finished(view);
@@ -66,7 +66,7 @@ function boardView(screen, actions, context, seat) {
     players.append(item);
   });
   screen.append(players, ...game.render(view, {
-    seat, starter, canPlay, players: state.players, lastMove: state.lastMove, notice: state.gameNotice,
+    seat, starter, canPlay, players: state.players, lastMove: state.lastMove, notice: state.gameNotice, transition,
   }, commands.play, element));
   if (game.finished(state.board) && seat >= 0) {
     const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
