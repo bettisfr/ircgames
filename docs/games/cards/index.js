@@ -113,6 +113,11 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
   const waiting = !taking && turn !== null && turn !== seat;
   const active = canPlay && turn === seat;
   const isFishing = fishing(kind);
+  const previous = transition?.board;
+  const leadTurn = taking ? (Array.isArray(previous) ? previous[0] : previous?.turn) : turn;
+  const playedCount = taking && previous ? trickLength(previous) : table.length;
+  const lead = !isFishing && Number.isInteger(leadTurn)
+    ? (leadTurn - playedCount + players.length) % players.length : null;
   const takingText = taker === seat ? "You take" : `${players[taker]} takes`;
   const statusText = taking ? `${takingText} ${isFishing ? "the cards" : "the trick"}`
     : over ? (winner === null ? "Draw" : `${label(winner)} wins`)
@@ -136,11 +141,16 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     if (index === taker) {
       item.classList.add("card-seat-taker");
       colorResult(item, ownSide, taker % 2);
-    } else if (!taking && index === turn) item.classList.add("card-seat-active");
+    } else if (!taking && index === turn) {
+      item.classList.add("card-seat-active");
+      item.setAttribute("aria-current", "true");
+    }
     const player = players[index];
     const name = element("strong", index === seat ? `${player} (you)` : player);
     const detail = `${size} ${size === 1 ? "card" : "cards"}`;
-    item.append(name, element("span", teamsMode ? `Team ${index % 2 ? "B" : "A"} · ${detail}` : detail, "muted"));
+    const turnBadge = element("span", "To play", "card-seat-next");
+    if (taking || index !== turn) turnBadge.setAttribute("aria-hidden", "true");
+    item.append(name, element("span", teamsMode ? `Team ${index % 2 ? "B" : "A"} · ${detail}` : detail, "muted"), turnBadge);
     seats.append(item);
   });
   matchHeader.append(seats, status);
@@ -179,11 +189,19 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
   let choices = [];
   let chosen = new Set();
   const handControls = new Map();
+  function playedCard(card, index) {
+    const face = cardFace(card);
+    if (lead === null) return face;
+    const owner = players[(lead + index) % players.length];
+    const item = element("figure", "", "card-played");
+    item.append(face, element("figcaption", owner, "muted"));
+    return item;
+  }
   function showTable() {
     tableCards.replaceChildren();
-    for (const card of table) {
+    for (const [index, card] of table.entries()) {
       if (!choices.length) {
-        tableCards.append(cardFace(card));
+        tableCards.append(playedCard(card, index));
         continue;
       }
       const control = cardButton(card, () => {
@@ -202,7 +220,14 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     note.textContent = choices.length ? "Choose which cards to capture." : "";
     for (const [card, control] of handControls) control.setAttribute("aria-pressed", String(card === selected));
   }
-  surface.append(element("h2", isFishing ? "Table" : "Trick"), tableCards, note, capture);
+  const surfaceHeader = element("div", "", "card-surface-heading");
+  surfaceHeader.append(element("h2", isFishing ? "Table" : "Trick"));
+  if (lead !== null) {
+    const leader = lead === seat ? "You" : players[lead];
+    surfaceHeader.append(element("span", playedCount || taking ? `Led by ${lead === seat ? "you" : leader}`
+      : `${leader} ${lead === seat ? "lead" : "leads"}`, "card-trick-lead muted"));
+  }
+  surface.append(surfaceHeader, tableCards, note, capture);
   if (table.length) showTable();
   else if (!taking) tableCards.append(element("span", "No cards on the table.", "muted"));
   if (taking) {
@@ -212,7 +237,7 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
       tableCards.after(collected);
     }
     collected.classList.add("card-trick-taking");
-    collected.append(...last.slice(1).map(cardFace));
+    collected.append(...last.slice(1).map(playedCard));
     collectTrick(collected, seats.children[taker], transition.started);
   }
 
