@@ -1,7 +1,7 @@
 import { Irc } from "../transport/irc.js";
 import { games } from "../../games/index.js?v=landing";
 import { tableChat } from "./chat.js";
-import { renderTable } from "./view.js?v=waiting-summary";
+import { renderTable, seatArrivalMs } from "./view.js?v=seat-arrival";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
   SNAPSHOT_CHUNK_SIZE, topicFor } from "../transport/wire.js";
@@ -39,6 +39,7 @@ let snapshotRequest;
 let snapshotReply;
 let transition;
 let previewedMove;
+const seatArrivals = new Map();
 
 function readState(value) {
   try {
@@ -99,7 +100,7 @@ function render() {
   chat.update(Boolean(state?.players.includes(nick)));
   renderTable(screen, {
     game: games[gameId], gameId, page, ready, listing, rooms, state, nick, joined,
-    hostOnline, pending, nicknameRejected, commands, transition,
+    hostOnline, pending, nicknameRejected, commands, transition, seatArrivals,
   });
 }
 
@@ -156,6 +157,7 @@ function openRoom(channel, initial) {
   state = initial;
   transition = undefined;
   previewedMove = undefined;
+  seatArrivals.clear();
   page = "room";
   joined = false;
   occupants = new Set();
@@ -176,6 +178,7 @@ function leaveRoom() {
   room = state = null;
   transition = undefined;
   previewedMove = undefined;
+  seatArrivals.clear();
   joined = false;
   snapshotRequest = snapshotReply = undefined;
   page = "home";
@@ -220,6 +223,20 @@ function refresh() {
 function updateState(next) {
   const previous = state;
   state = next;
+  if (previous?.board === null && next.board === null) {
+    next.players.forEach((player, seat) => {
+      if (player === previous.players[seat]) return;
+      seatArrivals.delete(seat);
+      if (!player) return;
+      const arrived = performance.now();
+      seatArrivals.set(seat, arrived);
+      setTimeout(() => {
+        if (seatArrivals.get(seat) !== arrived) return;
+        seatArrivals.delete(seat);
+        if (page === "room" && state?.board === null) render();
+      }, seatArrivalMs);
+    });
+  }
   if (previous?.board === next.board && previous?.round === next.round) return;
   transition = undefined;
   if (previewedMove?.room === room && next.rev > previewedMove.rev) {

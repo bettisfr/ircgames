@@ -113,7 +113,7 @@ main { width: min(100% - 2rem, 67rem); margin: 0 auto; padding-bottom: 2rem; }
   margin-block: 0 1rem;
 }
 h1, h2, p { margin: 0; }
-h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(2.35rem, 6vw, 4.25rem); line-height: 1.05; }
+h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(1.85rem, 4.5vw, 3rem); line-height: 1.1; }
 h2 { font-size: 1.18rem; }
 p { margin-top: .75rem; }
 button, input {
@@ -132,7 +132,6 @@ button.primary { background: var(--o); color: var(--accent-ink); border-color: t
 button:disabled, input:disabled { cursor: default; opacity: .58; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .catalog-intro { margin-block: clamp(2rem, 7vw, 5rem) 1.5rem; }
-.catalog-intro h1 { font-size: clamp(2rem, 5.4vw, 3.35rem); }
 .game-category + .game-category { margin-top: clamp(1.75rem, 5vw, 3rem); }
 .game-category > h2 { font-size: 1.25rem; }
 .profile { display: grid; grid-template-columns: auto minmax(0, 11rem) auto; align-items: center; gap: .5rem; min-width: 0; }
@@ -275,7 +274,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   background: var(--field);
 }
 .waiting-summary h1 {
-  font-size: clamp(1.65rem, 4vw, 3rem);
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
   overflow-wrap: anywhere;
 }
 .waiting-count {
@@ -311,6 +310,14 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   background: var(--field);
   border: 1px solid var(--border);
   border-radius: .75rem;
+}
+.waiting-seats .waiting-seat-arrived { animation: waiting-seat-arrival ease-in-out; }
+@keyframes waiting-seat-arrival {
+  0%, 35%, 70%, 100% { background: var(--field); border-color: var(--border); }
+  15%, 50%, 85% { background: var(--turn-bg); border-color: var(--o); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting-seats .waiting-seat-arrived { background: var(--turn-bg); border-color: var(--o); }
 }
 .waiting-seat-token {
   display: grid;

@@ -1,6 +1,8 @@
 import { gamePreview } from "../game-art.js?v=connect-four-playable";
 import { button, element } from "../ui/controls.js";
 
+export const seatArrivalMs = 1800;
+
 function lobbyView(screen, actions, context) {
   const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands } = context;
   const artwork = gamePreview(gameId, game);
@@ -40,7 +42,7 @@ function lobbyView(screen, actions, context) {
 }
 
 function waitingRoom(screen, title, actions, context, seat, hosting) {
-  const { game, gameId, state, nick, ready, joined, commands } = context;
+  const { game, gameId, state, nick, ready, joined, commands, seatArrivals } = context;
   const summary = element("div", "", "waiting-summary");
   const heading = element("div", "", "waiting-summary-heading");
   const playerCount = state.players.filter(Boolean).length;
@@ -55,6 +57,12 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   const starter = state.starter ?? 0;
   state.players.forEach((player, index) => {
     const item = element("li");
+    const elapsed = performance.now() - (seatArrivals?.get(index) ?? -Infinity);
+    if (player && elapsed < seatArrivalMs) {
+      item.classList.add("waiting-seat-arrived");
+      item.style.animationDuration = `${seatArrivalMs}ms`;
+      item.style.animationDelay = `-${elapsed}ms`;
+    }
     const token = element("span", "", "waiting-seat-token");
     if (game.mark && game.markForSeat) token.append(game.mark(game.markForSeat(index, starter)));
     const label = element("span", `Seat ${index + 1}`, "waiting-seat-label");
