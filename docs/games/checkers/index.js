@@ -307,8 +307,8 @@ export const checkers = {
       else if (selectingCapture) rules.textContent = "Continue the capture.";
       else if (path.length) rules.textContent = "Choose a destination.";
       else rules.textContent = moves.some(move => Math.abs(position(move[1])[0] - position(move[0])[0]) > 1)
-        ? "Capture required. Select a piece."
-        : "Select a piece to move.";
+        ? "Capture required."
+        : "";
     }
 
     const blackAtBottom = seat === 1 - starter;
@@ -353,6 +353,6 @@ export const checkers = {
       if (state.offer === undefined) controls.append(actionButton("Offer draw", "draw", "offer", play));
       else if (state.offer !== state.color) controls.append(actionButton("Accept draw", "save", "accept", play));
     }
-    return [status, captures, rules, board, controls];
+    return [status, captures, board, rules, controls];
   },
 };
