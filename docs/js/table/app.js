@@ -82,7 +82,19 @@ const chat = tableChat(nick, chatPeer, (peer, text) => {
   irc.send(`PRIVMSG ${peer} :ig1 chat ${room} ${text}`);
 });
 
+function matchInProgress() {
+  return page === "room" && state?.players.includes(nick)
+    && (state.remote === true || (state.board != null && !games[gameId].finished(state.board)));
+}
+
+function confirmPageExit(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
 function render() {
+  if (matchInProgress()) addEventListener("beforeunload", confirmPageExit);
+  else removeEventListener("beforeunload", confirmPageExit);
   chat.update(Boolean(state?.players.includes(nick)));
   renderTable(screen, {
     game: games[gameId], gameId, page, ready, listing, rooms, state, nick, joined,
@@ -154,6 +166,7 @@ function openRoom(channel, initial) {
 }
 
 function leaveRoom() {
+  if (matchInProgress() && !window.confirm("Leave this game? The match is still in progress.")) return;
   if (ready) irc.send(`PART ${room}`);
   sessionStorage.removeItem("room");
   room = state = null;
