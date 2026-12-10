@@ -351,5 +351,3 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-
-.category-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .55rem; }
