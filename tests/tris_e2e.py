@@ -15,6 +15,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     for page in (host, guest):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
+        page.get_by_role("link", name="Tic-tac-toe").click()
         expect(page.get_by_text("Connected", exact=True)).to_be_visible()
 
     host.get_by_role("button", name="Create", exact=True).click()
@@ -37,6 +38,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     if reload_and_leave:
         spectator = browser.new_page()
         spectator.goto(url)
+        spectator.get_by_role("link", name="Tic-tac-toe").click()
         spectator.get_by_role("button", name="Join").click()
         expect(spectator.get_by_text("No open tables.")).to_be_visible()
         spectator.close()

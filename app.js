@@ -1,13 +1,17 @@
 import { Irc } from "./irc.js";
-import { tris } from "./games/tris.js";
+import { games } from "./games/index.js";
 
-const games = { tris };
 const prefix = "#ircgames-";
 const lobby = "#ircgames-lobby";
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");
 const notice = document.querySelector("#notice");
-const endpoint = new URLSearchParams(location.search).get("irc")
+const params = new URLSearchParams(location.search);
+const catalog = new URL("./", location.href);
+if (params.has("irc")) catalog.searchParams.set("irc", params.get("irc"));
+document.querySelector("#catalog-link").href = catalog.href;
+const requestedGame = params.get("game");
+const endpoint = params.get("irc")
   || (["localhost", "127.0.0.1"].includes(location.hostname)
     ? "ws://127.0.0.1:8765/" : "");
 const hex = () => [...crypto.getRandomValues(new Uint8Array(8))]
@@ -18,7 +22,7 @@ const validRoom = channel => /^#ircgames-[a-f0-9]{16}$/.test(channel);
 const saved = JSON.parse(sessionStorage.getItem("room") || "null");
 let room = saved && validRoom(saved.channel) ? saved.channel : null;
 let state = room ? readState(saved.state) : null;
-let gameId = state?.game ?? "tris";
+let gameId = state?.game ?? (Object.hasOwn(games, requestedGame) ? requestedGame : "tris");
 let page = room ? "room" : "home";
 let irc, ready = false, joined = false, hostOnline = false, attempts = 0;
 let occupants = new Set();
@@ -68,17 +72,6 @@ function render() {
   const actions = element("div", "", "actions");
   screen.replaceChildren(title);
   if (page === "home") {
-    const label = element("label", "Game");
-    const select = element("select");
-    for (const [id, entry] of Object.entries(games)) {
-      const option = element("option", entry.title);
-      option.value = id;
-      select.append(option);
-    }
-    select.value = gameId;
-    select.onchange = () => { gameId = select.value; };
-    label.append(select);
-    screen.append(label);
     actions.append(button("Create", createRoom, !ready, "primary"),
       button("Join", () => { page = "list"; refresh(); render(); }, !ready));
   } else if (page === "list") {

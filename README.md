@@ -1,6 +1,6 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. The first game is 1v1 tic-tac-toe. Choose **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. Open the [game catalog](https://bettisfr.github.io/ircgames/) and select **Tic-tac-toe**, the first 1v1 game. Choose **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**.
 
 ## Local setup
 
