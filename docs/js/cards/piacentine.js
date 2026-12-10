@@ -83,12 +83,13 @@ export function suitIcon(suit) {
 }
 
 function courtArt(suit, rank, art) {
-  const front = svgNode("g", { class: "court-half" }, art);
+  const inset = "translate(38 63) scale(.92) translate(-38 -63)";
+  const front = svgNode("g", { class: "court-half", transform: inset }, art);
   for (const [paint, d] of courts[rank].illustration) {
     svgNode("path", { class: paint, d }, front);
   }
   const mirrored = front.cloneNode(true);
-  mirrored.setAttribute("transform", "rotate(180 38 63)");
+  mirrored.setAttribute("transform", `${inset} rotate(180 38 63)`);
   art.prepend(mirrored);
   motif(suit, art, 57, 13, 12);
 }
