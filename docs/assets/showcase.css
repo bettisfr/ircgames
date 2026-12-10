@@ -34,8 +34,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.king-cut-top { clip-path: polygon(0 0, 100% 0, 100% 47.5%, 0 52.3%) view-box; }
-.king-cut-bottom { clip-path: polygon(0 53.5%, 100% 48.7%, 100% 100%, 0 100%) view-box; }
+.king-cut-top { clip-path: inset(0 0 50.7% 0) view-box; }
+.king-cut-bottom { clip-path: inset(50.7% 0 0 0) view-box; }
 .deck-card figcaption { margin-top: .35rem; font-size: .79rem; line-height: 1.2; color: var(--muted); }
 .back-sample { width: clamp(4.5rem, 10vw, 6.5rem); flex: none; text-align: center; }
 .card-back {

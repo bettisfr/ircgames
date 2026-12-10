@@ -31,8 +31,8 @@ const symbols = {
 const pipRows = [
   [1], [1, 1], [1, 1, 1], [2, 2], [2, 1, 2], [2, 2, 2], [1, 2, 2, 2],
 ];
-const pipSizes = [56, 32, 27, 26, 24, 24, 18];
-const rowGaps = [0, 42, 34, 36, 32, 32, 28];
+const pipSizes = [64, 44, 34, 32, 28, 28, 25];
+const rowGaps = [0, 48, 38, 43, 28, 28, 24];
 const courts = {
   8: { rank: "F", name: "Fante", illustration: [
     ["ink", "M28 34c-9 1-13 5-17 13l9 5-3 11h34l-2-9 8-3-7-12-10-5Z"],
@@ -85,7 +85,7 @@ export function suitIcon(suit) {
 function courtArt(suit, rank, art) {
   const inset = "translate(38 63) scale(.92) translate(-38 -63)";
   const king = rank === 10;
-  const offset = king ? " translate(-3 4)" : "";
+  const offset = king ? " translate(-5 4)" : "";
   const front = svgNode("g", { class: "court-half", transform: inset + offset });
   for (const [paint, d] of courts[rank].illustration) {
     svgNode("path", { class: paint, d }, front);
@@ -102,7 +102,7 @@ function courtArt(suit, rank, art) {
 }
 
 function aceCoins(art) {
-  const eagle = svgNode("g", { transform: "translate(38 63) scale(1.13) translate(-38 -63)" }, art);
+  const eagle = svgNode("g", { transform: "translate(38 63) scale(1.16) translate(-38 -63)" }, art);
   svgNode("path", { class: "ink", d: "m38 32 8 9 17-11-3 16-8 12 11 8-14 3-11 20-11-20-14-3 11-8-8-12-3-16 17 11z" }, eagle);
   svgNode("path", { class: "accent", d: "m32 26 4 3 2-5 2 5 4-3-2 8h-8z" }, eagle);
   motif("coins", eagle, 25, 50, 26);
@@ -127,9 +127,10 @@ export function cardFace(suit, rank) {
   else {
     const rows = pipRows[rank - 1];
     const size = pipSizes[rank - 1];
-    const columnGap = rank >= 4 && rank <= 6 ? 26 : 20;
+    const columnGap = rank === 7 ? 23 : rank >= 4 ? 32 : 20;
+    const centerY = rank === 7 ? 61 : 63;
     rows.forEach((count, row) => {
-      const y = 63 + (row - (rows.length - 1) / 2) * rowGaps[rank - 1];
+      const y = centerY + (row - (rows.length - 1) / 2) * rowGaps[rank - 1];
       for (let column = 0; column < count; column++) {
         const x = 38 + (column - (count - 1) / 2) * columnGap;
         motif(suit.id, art, x - size / 2, y - size / 2, size);
