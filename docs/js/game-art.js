@@ -3,6 +3,12 @@ import { checkers, squareAt } from "../games/checkers/index.js";
 
 import { createCardFace } from "./cards/piacentine.js?v=preview-faces";
 
+export function connectFourDisc(light) {
+  const disc = document.createElement("span");
+  disc.className = light ? "disc connect-four-disc light" : "disc connect-four-disc";
+  return disc;
+}
+
 export function gamePreview(id, game) {
   if (game.preview) return game.preview();
   const preview = document.createElement("div");
@@ -27,6 +33,8 @@ export function gamePreview(id, game) {
       if (positions[i] && id === "chess") {
         const [color, piece] = positions[i];
         cell.append(chessPiece(piece, color));
+      } else if (positions[i] && id === "connect-four") {
+        cell.append(connectFourDisc(positions[i] === "light"));
       } else if (positions[i]) {
         const disc = document.createElement("span");
         disc.className = positions[i] === "light" ? "disc light" : "disc";

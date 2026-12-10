@@ -1,5 +1,5 @@
 import { games } from "../games/index.js?v=match-result";
-import { gamePreview } from "./game-art.js?v=connect-four";
+import { gamePreview } from "./game-art.js?v=connect-four-artwork";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
 

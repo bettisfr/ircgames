@@ -52,3 +52,5 @@
 .piece-samples .checkers-piece { width: 1.65rem; }
 .piece-samples .othello-disc { flex: 0 0 1.6rem; width: 1.6rem; }
 .board-sample button { cursor: default; }
+.board-sample .preview-connect-four { border-radius: .65rem; }
+.board-sample .preview-connect-four .mini-board { width: clamp(9rem, 42vw, 14rem); }
