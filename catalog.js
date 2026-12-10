@@ -1,4 +1,4 @@
-import { games } from "./games/index.js?v=sections";
+import { games } from "./games/index.js?v=board-games";
 import { nicknamePattern } from "./session.js?v=turns";
 
 const lists = {
@@ -86,10 +86,6 @@ const cardPreviews = {
 };
 
 const planned = [
-  { id: "chess", title: "Chess", category: "board", modes: { duel: { label: "1vs1" } } },
-  { id: "checkers", title: "Italian checkers", category: "board", modes: { duel: { label: "1vs1" } } },
-  { id: "othello", title: "Othello", category: "board", modes: { duel: { label: "1vs1" } } },
-  { id: "go", title: "Go", category: "board", modes: { duel: { label: "1vs1" } } },
   { id: "briscola", title: "Briscola", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
   { id: "tressette", title: "Tressette", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
   { id: "scopa", title: "Scopa", category: "card", modes: { duel: { label: "1vs1" } } },

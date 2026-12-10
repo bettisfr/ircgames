@@ -1,0 +1,272 @@
+import { Chess, DEFAULT_POSITION } from "./vendor/chess.js/engine.mjs";
+
+const movePattern = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
+const pieceNames = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+const pieces = {
+  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
+};
+const colorNames = { w: "White", b: "Black" };
+const startingColors = ["w", "b"];
+const claimPrefix = "claim:";
+const positionKey = fen => fen.split(" ").slice(0, 4).join(" ");
+const halfMoves = fen => Number(fen.split(" ")[4]);
+
+export function initialChessState(fen) {
+  const position = new Chess(fen).fen();
+  return { fen: position, positions: { [positionKey(position)]: 1 } };
+}
+
+function validState(state) {
+  if (!state || typeof state.fen !== "string" || state.fen.length > 110
+      || !state.positions || typeof state.positions !== "object" || Array.isArray(state.positions)) return false;
+  try {
+    const engine = new Chess(state.fen);
+    if (engine.fen() !== state.fen || !Object.hasOwn(state.positions, positionKey(state.fen))) return false;
+    const entries = Object.entries(state.positions);
+    let total = 0;
+    for (const [key, count] of entries) {
+      if (key.length > 100 || !/^[prnbqkPRNBQK1-8/]+ [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36])$/.test(key)
+          || !Number.isInteger(count) || count < 1 || count > 5) return false;
+      total += count;
+      if (total > halfMoves(state.fen) + 1 || total > 151) return false;
+    }
+    return state.claimedDraw === undefined || state.claimedDraw === "Threefold repetition"
+      || state.claimedDraw === "Fifty-move rule";
+  } catch {
+    return false;
+  }
+}
+
+function seatColor(seat, starter) {
+  return startingColors[markForSeat(seat, starter)];
+}
+
+function markForSeat(seat, starter) {
+  return seat === starter ? 0 : 1;
+}
+
+function turn(state, starter) {
+  return state.fen.split(" ")[1] === "w" ? starter : 1 - starter;
+}
+
+function outcome(state, engine) {
+  if (engine.isCheckmate()) {
+    const winner = engine.turn() === "w" ? "b" : "w";
+    return `${colorNames[winner]} wins by checkmate`;
+  }
+  if (engine.isStalemate()) return "Draw by stalemate";
+  if (engine.isInsufficientMaterial()) return "Draw by insufficient material";
+  if (state.claimedDraw) return `Draw by ${state.claimedDraw.toLowerCase()}`;
+  if (state.positions[positionKey(state.fen)] >= 5) return "Draw by fivefold repetition";
+  if (halfMoves(state.fen) >= 150) return "Draw by the seventy-five-move rule";
+  return null;
+}
+
+function claimReason(state) {
+  if (state.positions[positionKey(state.fen)] >= 3) return "Threefold repetition";
+  if (halfMoves(state.fen) >= 100) return "Fifty-move rule";
+  return null;
+}
+
+function nextState(state, move) {
+  const fen = move.after;
+  const key = positionKey(fen);
+  // A capture, pawn move, or lost castling right makes older positions unreachable.
+  const reversible = halfMoves(fen) > 0 && fen.split(" ")[2] === state.fen.split(" ")[2];
+  const positions = reversible ? { ...state.positions } : {};
+  positions[key] = (positions[key] ?? 0) + 1;
+  return { fen, positions };
+}
+
+function notation({ from, to, promotion }) {
+  return from + to + (promotion ?? "");
+}
+
+function action(state, seat, input, starter) {
+  if (seat !== turn(state, starter) || typeof input !== "string") return null;
+  const engine = new Chess(state.fen);
+  if (outcome(state, engine)) return null;
+  if (input === "claim") {
+    const reason = claimReason(state);
+    return reason ? { ...state, claimedDraw: reason } : null;
+  }
+
+  const claim = input.startsWith(claimPrefix);
+  const match = movePattern.exec(claim ? input.slice(claimPrefix.length) : input);
+  if (!match) return null;
+  const [, from, to, promotion] = match;
+  try {
+    const move = engine.move({ from, to, promotion });
+    if (promotion !== move.promotion) return null;
+    const next = nextState(state, move);
+    if (!claim) return next;
+    const reason = claimReason(next);
+    return reason ? { ...state, claimedDraw: reason } : null;
+  } catch {
+    return null;
+  }
+}
+
+function pieceNode(type, color) {
+  const node = document.createElement("span");
+  node.className = `chess-piece chess-piece-${color}`;
+  node.textContent = pieces[color][type];
+  node.setAttribute("aria-hidden", "true");
+  return node;
+}
+
+function mark(index) {
+  return pieceNode("k", startingColors[index]);
+}
+
+function render(state, { seat, starter, canPlay, players, lastMove }, play, element) {
+  const engine = new Chess(state.fen);
+  const active = turn(state, starter);
+  const result = outcome(state, engine);
+  const watching = result === null && active !== seat;
+  const color = colorNames[engine.turn()];
+  const inCheck = engine.isCheck();
+  const check = inCheck ? " · Check" : "";
+  const opening = state.fen === DEFAULT_POSITION;
+  const turnText = opening
+    ? (watching ? `${players[active]} starts as White` : "You start as White")
+    : (watching ? `${players[active]}’s turn (${color})` : `Your turn (${color})`);
+  const status = element("p", result || (turnText + check), "game-status");
+  status.classList.toggle("waiting-turn", watching);
+  status.classList.toggle("your-turn", !watching && result === null);
+  status.setAttribute("role", "status");
+  if (watching) {
+    const hourglass = element("span", "", "hourglass");
+    hourglass.setAttribute("aria-hidden", "true");
+    status.prepend(hourglass);
+  }
+
+  const grid = element("div", "", "chess-board");
+  grid.setAttribute("aria-label", "Chessboard");
+  const controls = element("div", "", "chess-controls");
+  const notice = element("p", "", "muted");
+  notice.setAttribute("role", "status");
+  notice.hidden = true;
+  controls.append(notice);
+  const interact = !result && canPlay && active === seat;
+  const legal = interact ? engine.moves({ verbose: true }) : [];
+  const canClaimWithMove = halfMoves(state.fen) >= 99 || Object.values(state.positions).some(count => count >= 2);
+  const claims = canClaimWithMove ? legal.filter(move => claimReason(nextState(state, move))) : [];
+  const immediateClaim = claimReason(state);
+  const choice = element("div", "", "chess-promotion");
+  choice.hidden = true;
+  controls.append(choice);
+  const squares = new Map();
+  let selected = null;
+  let claiming = false;
+  let choosing = false;
+
+  if (legal.length && (immediateClaim || claims.length)) {
+    const claim = element("button", "Claim draw");
+    claim.onclick = () => {
+      if (choosing) return;
+      if (immediateClaim) {
+        play("claim");
+        return;
+      }
+      claiming = !claiming;
+      selected = null;
+      claim.textContent = claiming ? "Cancel draw claim" : "Claim draw with a move";
+      notice.textContent = "Choose a highlighted move to claim the draw.";
+      notice.hidden = !claiming;
+      chooseMoves();
+    };
+    if (!immediateClaim) claim.textContent = "Claim draw with a move";
+    controls.append(claim);
+  }
+
+  function chooseMoves() {
+    const available = claiming ? claims : legal;
+    const sources = new Set(available.map(move => move.from));
+    const targets = new Set(available.filter(move => move.from === selected).map(move => move.to));
+    for (const [square, button] of squares) {
+      button.disabled = !interact || choosing || (!sources.has(square) && !targets.has(square));
+      button.classList.toggle("chess-selected", square === selected);
+      button.classList.toggle("chess-target", targets.has(square));
+      button.setAttribute("aria-pressed", String(square === selected));
+    }
+  }
+
+  function submit(move) {
+    const command = notation(move);
+    play(claiming ? claimPrefix + command : command);
+  }
+
+  function selectSquare(square) {
+    const available = claiming ? claims : legal;
+    const matches = available.filter(move => move.from === selected && move.to === square);
+    if (matches.length > 1) {
+      choosing = true;
+      choice.hidden = false;
+      choice.replaceChildren(element("p", "Choose a promotion piece"));
+      for (const move of matches) {
+        const button = element("button", "", "chess-promotion-piece");
+        button.setAttribute("aria-label", `Promote to ${pieceNames[move.promotion]}`);
+        button.append(pieceNode(move.promotion, engine.turn()));
+        button.onclick = () => submit(move);
+        choice.append(button);
+      }
+      const cancel = element("button", "Cancel");
+      cancel.onclick = () => {
+        choosing = false;
+        choice.hidden = true;
+        chooseMoves();
+        squares.get(selected)?.focus();
+      };
+      choice.append(cancel);
+      chooseMoves();
+      choice.querySelector("button").focus();
+    } else if (matches.length === 1) submit(matches[0]);
+    else {
+      selected = selected === square ? null : square;
+      chooseMoves();
+    }
+  }
+
+  const recent = typeof lastMove === "string" ? movePattern.exec(lastMove) : null;
+  const reversed = seat >= 0 && seatColor(seat, starter) === "b";
+  const files = reversed ? "hgfedcba" : "abcdefgh";
+  const ranks = reversed ? "12345678" : "87654321";
+  for (const [row, rank] of [...ranks].entries()) {
+    for (const [column, file] of [...files].entries()) {
+      const square = file + rank;
+      const piece = engine.get(square);
+      const button = element("button", "", `chess-square ${(row + column) % 2 ? "chess-dark" : "chess-light"}`);
+      const label = piece ? `${square}, ${colorNames[piece.color].toLowerCase()} ${pieceNames[piece.type]}` : square;
+      button.dataset.square = square;
+      button.setAttribute("aria-label", label);
+      if (piece) button.append(pieceNode(piece.type, piece.color));
+      if (column === 0) button.append(element("span", rank, "chess-rank"));
+      if (row === 7) button.append(element("span", file, "chess-file"));
+      if (recent && (recent[1] === square || recent[2] === square)) button.classList.add("chess-last-move");
+      if (inCheck && piece?.type === "k" && piece.color === engine.turn()) button.classList.add("chess-in-check");
+      button.onclick = () => selectSquare(square);
+      grid.append(button);
+      squares.set(square, button);
+    }
+  }
+  chooseMoves();
+  return [status, grid, controls];
+}
+
+export const chess = {
+  title: "Chess",
+  category: "board",
+  firstMark: "White",
+  modes: { duel: { label: "1vs1", seats: 2 } },
+  initial: initialChessState,
+  finished: state => outcome(state, new Chess(state.fen)) !== null,
+  validState,
+  view: state => state,
+  turn,
+  mark,
+  markForSeat,
+  action,
+  render,
+};

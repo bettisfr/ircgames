@@ -1,0 +1,77 @@
+.checkers-board {
+  background: #734f72;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin-top: .75rem;
+  overflow: hidden;
+  width: min(100%, 29rem);
+}
+
+.checkers-board > * { aspect-ratio: 1; }
+
+.checkers-light { background: #e6d3bf; }
+
+.checkers-square {
+  background: #734f72;
+  border: 0;
+  border-radius: 0;
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  place-items: center;
+  position: relative;
+}
+
+.checkers-square:disabled { opacity: 1; }
+.checkers-square:focus-visible { outline-offset: -3px; z-index: 1; }
+.checkers-square.checkers-option:has(.checkers-piece) { box-shadow: inset 0 0 0 1px #f7e5a5; }
+.checkers-square.checkers-option:not(:has(.checkers-piece))::before {
+  background: #f7e5a5;
+  border-radius: 50%;
+  content: "";
+  height: 24%;
+  position: absolute;
+  width: 24%;
+}
+
+.checkers-square.checkers-selected { box-shadow: inset 0 0 0 3px #f7e5a5; }
+.checkers-square.checkers-last-from,
+.checkers-square.checkers-last-to { box-shadow: inset 0 0 0 2px #e4d3ff; }
+.checkers-square.checkers-selected.checkers-last-from,
+.checkers-square.checkers-selected.checkers-last-to { box-shadow: inset 0 0 0 3px #f7e5a5; }
+
+.checkers-piece {
+  aspect-ratio: 1;
+  background: var(--checkers-disc);
+  border: 1px solid var(--checkers-ring);
+  border-radius: 50%;
+  box-shadow: 0 2px 3px #25162b7a;
+  display: inline-block;
+  position: relative;
+  width: 72%;
+}
+
+.checkers-piece::before {
+  border: 1px solid var(--checkers-ring);
+  border-radius: 50%;
+  content: "";
+  inset: 14%;
+  position: absolute;
+}
+
+.checkers-piece-white { --checkers-disc: #fff2dd; --checkers-ring: #967458; }
+.checkers-piece-black { --checkers-disc: #261b32; --checkers-ring: #bca3d8; }
+.checkers-king::after {
+  background: var(--checkers-ring);
+  border-radius: 50%;
+  content: "";
+  inset: 32%;
+  position: absolute;
+}
+
+.players .checkers-piece { flex: 0 0 .95rem; width: .95rem; }
+.checkers-instructions:empty, .checkers-controls:empty { display: none; }
+.checkers-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .75rem; }

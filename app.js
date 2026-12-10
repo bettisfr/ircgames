@@ -1,6 +1,8 @@
 import { Irc } from "./irc.js";
-import { games } from "./games/index.js?v=turns";
+import { games } from "./games/index.js?v=board-games";
 import { configuredEndpoint, nicknamePattern } from "./session.js?v=turns";
+import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
+  SNAPSHOT_CHUNK_SIZE, topicFor } from "./wire.js";
 
 const prefix = "#ircgames-";
 const lobby = "#ircgames-lobby";
@@ -25,7 +27,8 @@ const validNick = value => typeof value === "string" && nickFormat.test(value);
 identity.textContent = nick;
 const validRoom = channel => /^#ircgames-[a-f0-9]{16}$/.test(channel);
 const saved = JSON.parse(sessionStorage.getItem("room") || "null");
-let room = saved && validRoom(saved.channel) ? saved.channel : null;
+let room = saved && validRoom(saved.channel) && (saved.game ?? "tris") === (requestedGame || "tris")
+  ? saved.channel : null;
 let state = room ? readState(saved.state) : null;
 let gameId = state?.game ?? (Object.hasOwn(games, requestedGame) ? requestedGame : "tris");
 let page = room ? "room" : "home";
@@ -35,6 +38,8 @@ let listing = false, rooms = new Map(), pending = false;
 let query;
 let reconnect, listTimer;
 let nicknameRejected = false;
+let snapshotRequest;
+let snapshotReply;
 
 function readState(value) {
   try {
@@ -48,8 +53,9 @@ function readState(value) {
         && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
         && (item.starter === undefined || item.starter === 0 || item.starter === 1)
         && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < 3))
-        && (item.board === null || (item.players.every(Boolean) && game.validState(item.board)))
-        && (item.lastMove == null || game.validLastMove(item.board, item.lastMove))) {
+        && (item.board === null || (item.players.every(Boolean) &&
+          (item.remote === true ? item.board === undefined : game.validState(item.board))))
+        && (item.lastMove == null || !game.validLastMove || game.validLastMove(item.board, item.lastMove))) {
       return item;
     }
   } catch {
@@ -158,12 +164,17 @@ function render() {
         state.players.forEach((player, index) => {
           screen.append(element("p", `Seat ${index + 1} · ${player === nick ? "You" : player || "Open"}`));
         });
-        screen.append(element("p", hosting ? "You start as X." : `${state.host} starts as X.`, "muted"));
+        const mark = game.firstMark ?? "X";
+        screen.append(element("p", hosting ? `You start as ${mark}.` : `${state.host} starts as ${mark}.`, "muted"));
         if (hosting) actions.append(button("Start", () => publish({ board: game.initial() }),
           !ready || !joined || !state.players.every(Boolean), "primary"));
         else if (seat >= 0) screen.append(element("p", "Waiting for the host to start the game."));
         else if (state.players.every(Boolean)) screen.append(element("p", "The table is full."));
         else screen.append(element("p", "Claiming a seat…"));
+      } else if (state.remote) {
+        const syncing = element("p", "Recovering the game…", "game-status");
+        syncing.setAttribute("role", "status");
+        screen.append(syncing);
       } else {
         const view = game.view(state.board, seat);
         const canPlay = ready && joined && hostOnline && !pending;
@@ -172,7 +183,7 @@ function render() {
         const players = element("ul", "", "players");
         state.players.forEach((player, index) => {
           const item = element("li", player === nick ? `${player} (you)` : player);
-          item.prepend(game.mark(game.markForSeat(index, starter)));
+          if (game.mark && game.markForSeat) item.prepend(game.mark(game.markForSeat(index, starter)));
           if (!game.finished(view) && index === turn) item.classList.add("current-player");
           players.append(item);
         });
@@ -182,8 +193,10 @@ function render() {
           action => {
             if (hosting) applyMove(nick, action);
             else {
+              const encoded = JSON.stringify(action);
+              if (actionFrom(encoded) === undefined) return;
               pending = true;
-              irc.send(`PRIVMSG ${room} :ig1 move ${state.rev} ${action}`);
+              irc.send(`PRIVMSG ${room} :ig1 move ${state.rev} ${encoded}`);
               setTimeout(() => { pending = false; if (page === "room") render(); }, 1500);
               render();
             }
@@ -205,7 +218,7 @@ function render() {
 
 function remember() {
   if (room && state) sessionStorage.setItem("room", JSON.stringify({
-    channel: room, state: state.host === nick ? JSON.stringify(state) : null,
+    channel: room, game: state.game, state: state.host === nick ? JSON.stringify(state) : null,
   }));
 }
 
@@ -224,6 +237,7 @@ function openRoom(channel, initial) {
   occupants = new Set();
   hostOnline = false;
   pending = false;
+  snapshotRequest = snapshotReply = undefined;
   messages.replaceChildren();
   chatInput.value = "";
   say("");
@@ -237,6 +251,7 @@ function leaveRoom() {
   sessionStorage.removeItem("room");
   room = state = null;
   joined = false;
+  snapshotRequest = snapshotReply = undefined;
   page = "home";
   messages.replaceChildren();
   say("");
@@ -259,17 +274,21 @@ function refresh() {
   render();
 }
 
-function publish(changes) {
+function publish(changes, step) {
   state = { ...state, ...changes, rev: state.rev + 1 };
-  irc.send(`TOPIC ${room} :${JSON.stringify(state)}`);
+  const topic = topicFor(state);
+  if (step && topic !== JSON.stringify(state)) {
+    irc.send(`PRIVMSG ${room} :ig1 step ${state.rev} ${step.sender} ${JSON.stringify(step.action)}`);
+  }
+  irc.send(`TOPIC ${room} :${topic}`);
   remember();
   render();
 }
 
 function applyMove(sender, action) {
-  if (state.board === null) return;
+  if (state.board == null) return;
   const board = games[gameId].action(state.board, state.players.indexOf(sender), action, state.starter ?? 0);
-  if (board !== null) publish({ board, lastMove: action });
+  if (board !== null) publish({ board, lastMove: action }, { sender, action });
 }
 
 function acceptRematch(sender, round) {
@@ -288,10 +307,78 @@ function snapshot(value, sender) {
   const next = readState(value);
   if (!next || (sender && next.host !== sender)
       || (state && (next.host !== state.host || next.rev < state.rev))) return;
+  if (next.remote === true && state?.rev === next.rev && state.remote !== true) return;
   state = next;
   gameId = next.game;
   pending = false;
+  if (state.remote === true) requestSnapshot();
+  else snapshotRequest = undefined;
   remember();
+  render();
+}
+
+function requestSnapshot() {
+  if (!joined || !hostOnline || !state?.remote || !state.players.includes(nick)
+      || snapshotRequest?.rev === state.rev) return;
+  const request = { id: hex(), rev: state.rev, parts: new Map() };
+  snapshotRequest = request;
+  irc.send(`PRIVMSG ${state.host} :ig1 sync ${room} ${request.id}`);
+  const retry = () => {
+    if (snapshotRequest !== request) return;
+    if (Date.now() - request.activity < 5000) {
+      setTimeout(retry, 5000);
+      return;
+    }
+    snapshotRequest = undefined;
+    requestSnapshot();
+  };
+  setTimeout(retry, 5000);
+}
+
+function sendSnapshot(peer, id) {
+  const chunks = encodeSnapshot(state);
+  if (!chunks.length) return;
+  const reply = { room, peer, id };
+  snapshotReply = reply;
+  const rev = state.rev;
+  chunks.forEach((chunk, index) => {
+    setTimeout(() => {
+      if (snapshotReply !== reply || room !== reply.room || !ready || !joined) return;
+      irc.send(`PRIVMSG ${peer} :ig1 part ${room} ${id} ${rev} ${index} ${chunks.length} ${chunk}`);
+    }, index * 350);
+  });
+}
+
+function receivePart(sender, text) {
+  const part = /^ig1 part (\S+) ([a-f0-9]{16}) (\d+) (\d+) (\d+) ([A-Za-z0-9+/=]+)$/.exec(text);
+  const request = snapshotRequest;
+  if (!part || !request || sender !== state?.host || part[1] !== room || part[2] !== request.id) return;
+  const rev = Number(part[3]);
+  const index = Number(part[4]);
+  const total = Number(part[5]);
+  if (!Number.isSafeInteger(rev) || rev < request.rev || total < 1 || total > MAX_SNAPSHOT_CHUNKS
+      || index >= total || part[6].length > SNAPSHOT_CHUNK_SIZE
+      || (request.total != null && (request.total !== total || request.responseRev !== rev))) return;
+  request.total = total;
+  request.responseRev = rev;
+  request.activity = Date.now();
+  request.parts.set(index, part[6]);
+  if (request.parts.size !== total) return;
+  const json = decodeSnapshot(Array.from({ length: total }, (_, offset) => request.parts.get(offset)));
+  const next = readState(json);
+  if (next?.rev === rev && next.remote !== true) snapshot(json, sender);
+}
+
+function receiveStep(sender, text) {
+  const step = /^ig1 step (\d+) (\S+) (.+)$/.exec(text);
+  if (!step || sender !== state?.host || state.host === nick || state.board == null
+      || Number(step[1]) !== state.rev + 1 || !state.players.includes(step[2])) return;
+  const action = actionFrom(step[3]);
+  if (action === undefined) return;
+  const board = games[gameId].action(state.board, state.players.indexOf(step[2]), action, state.starter ?? 0);
+  if (board === null) return;
+  state = { ...state, board, lastMove: action, rev: Number(step[1]) };
+  pending = false;
   render();
 }
 
@@ -320,6 +407,12 @@ function receive(command, sender, params) {
   } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 chat ")) {
     const message = /^ig1 chat (\S+) (.+)$/.exec(params[1]);
     if (message && message[1] === room && sender === chatPeer()) addMessage(sender, message[2]);
+  } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 sync ")) {
+    const request = /^ig1 sync (\S+) ([a-f0-9]{16})$/.exec(params[1]);
+    if (request && request[1] === room && joined && state?.host === nick
+        && state.board != null && sender !== nick && state.players.includes(sender)) sendSnapshot(sender, request[2]);
+  } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 part ")) {
+    receivePart(sender, params[1]);
   } else if (command === "PRIVMSG" && params[0] === nick && listing) {
     const reply = /^ig1 table ([a-f0-9]{16}) (\S+) (.+)$/.exec(params[1]);
     if (!reply || reply[1] !== query || !validRoom(reply[2])) return;
@@ -344,7 +437,8 @@ function receive(command, sender, params) {
     } else if (state) {
       hostOnline = occupants.has(state.host);
       if (!hostOnline) say("The host has disconnected.");
-      irc.send(`PRIVMSG ${room} :ig1 seat`);
+      if (state.board === null) irc.send(`PRIVMSG ${room} :ig1 seat`);
+      else requestSnapshot();
     } else {
       say("The table has expired.");
     }
@@ -354,17 +448,21 @@ function receive(command, sender, params) {
   } else if (command === "JOIN" && params[0] === room && sender === state?.host) {
     hostOnline = true;
     say("");
+    requestSnapshot();
     render();
   } else if ((command === "QUIT" || (command === "PART" && params[0] === room)) && state) {
     if (sender === state.host) {
       hostOnline = false;
+      snapshotRequest = undefined;
       say("The host has disconnected.");
       render();
     } else if (state.host === nick && state.board === null && state.players.includes(sender)) {
       publish({ players: state.players.map(player => player === sender ? null : player) });
     }
+  } else if (command === "PRIVMSG" && params[0] === room && params[1].startsWith("ig1 step ")) {
+    receiveStep(sender, params[1]);
   } else if (command === "PRIVMSG" && params[0] === room && state?.host === nick && validNick(sender)) {
-    const [protocol, type, rev, cell] = params[1].split(" ");
+    const [protocol, type, rev] = params[1].split(" ");
     if (protocol !== "ig1") return;
     if (type === "seat" && state.board === null && !state.players.includes(sender)) {
       const free = state.players.indexOf(null);
@@ -372,8 +470,9 @@ function receive(command, sender, params) {
       const players = [...state.players];
       players[free] = sender;
       publish({ players });
-    } else if (type === "move" && rev === String(state.rev) && /^\d+$/.test(cell)) {
-      applyMove(sender, Number(cell));
+    } else if (type === "move" && rev === String(state.rev)) {
+      const action = actionFrom(params[1].slice(`ig1 move ${rev} `.length));
+      if (action !== undefined) applyMove(sender, action);
     } else if (type === "again" && /^\d+$/.test(rev)) {
       acceptRematch(sender, Number(rev));
     }
@@ -386,6 +485,7 @@ function connect() {
     irc = new Irc(endpoint, nick, receive, () => {
       ready = joined = hostOnline = listing = false;
       query = null;
+      snapshotRequest = snapshotReply = undefined;
       occupants = new Set();
       connection.textContent = "Disconnected";
       render();

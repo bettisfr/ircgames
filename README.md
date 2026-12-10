@@ -1,12 +1,19 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. Open the [game catalog](https://bettisfr.github.io/ircgames/), choose a nickname and select **Tic-tac-toe**, the first 1v1 game. Choose **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello and 9×9 Go. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
 ## Public test
 
 For a short end-to-end test, open the catalog in both browsers and select the game. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) automatically carries the game and chat traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
 
-The host starts the first game as X. In each rematch the other player starts as X. Both browsers show the active player and highlight the latest move. The theme can be changed from the catalog or game page and is stored in the browser.
+The host starts the first game as X in tic-tac-toe, White in chess and Italian checkers, and Black in Othello and Go. The starting seat alternates in each rematch. Both browsers show the active player and highlight the latest move. The theme can be changed from the catalog or game page and is stored in the browser.
+
+## Board-game rules
+
+- **Chess** uses [chess.js](https://github.com/jhlywa/chess.js) for legal moves, castling, en passant and promotion, with checkmate and draw rules described by [FIDE](https://handbook.fide.com/chapter/E012023). It covers common insufficient-material draws. General dead-position detection, clocks, resignation and draws by agreement are outside this prototype.
+- **Italian checkers** uses [FID rules](https://www.fid.it/regolamenti/capo1.htm), including compulsory capture, capture priority and promotion. Tournament clocks are outside this prototype.
+- **Othello** follows the [World Othello Federation rules](https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english). The game passes automatically when a player has no legal placement.
+- **Go** uses a 9×9 board with positional superko, area scoring, 7.5 komi for White, and two consecutive passes to score the board as played. Suicide is forbidden in this variant of the [Tromp–Taylor rules](https://tromp.github.io/go.html).
 
 ## Local setup
 
@@ -22,8 +29,10 @@ The host starts the first game as X. In each rematch the other player starts as 
 
 The frontend is static. To test a different IRC network, open the catalog once with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin. The frontend stores that endpoint for the browser tab and removes the parameter from the address.
 
+Run `node --test tests/*.test.mjs` for the board-game and transport tests. Run `python tests/board_multiplayer.py` for two-browser checks of chess, Italian checkers, Othello and Go on the Ergo testnet. Set `IRCGAMES_TEST_CHECKOUT=1` to load the checkout in the test browser while keeping the real IRC connection.
+
 ## Prototype design
 
-Browsers join the public IRC channel `#ircgames-lobby`. Selecting **Join** asks for open tables for the chosen game. Hosts reply directly with their table details. Each table uses a temporary channel, whose topic holds the public board, seats and revision. The host's browser validates moves. Guests recover the board from the topic when reconnecting.
+Browsers join the public IRC channel `#ircgames-lobby`. Selecting **Join** asks for open tables for the chosen game. Hosts reply directly with their table details. Each table uses a temporary channel, whose topic holds seats, revision and any board state that fits. For larger states, the host sends moves as compact updates and supplies a chunked snapshot when a guest reconnects. The host's browser validates moves.
 
 The acceptance test supports both a local IRC server and the public test setup through `IRCGAMES_TEST_URL`. On a shared network, follow the network's policies for lobby and table traffic. The prototype uses session nicknames and allows table members to write the topic so the host can reconnect. The game waits for the host to return after a disconnect.

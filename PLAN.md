@@ -2,7 +2,7 @@
 
 Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Briscola, Tressette and Scopa. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
 
-The catalog lists Briscola and Tressette in 1v1 and 2v2, Scopa in 1v1, Scopone scientifico in 2v2, and chess, Italian checkers, Othello and Go in 1v1.
+The catalog offers tic-tac-toe, chess, Italian checkers, Othello and 9×9 Go in 1v1. Planned card games include Briscola and Tressette in 1v1 and 2v2, Scopa in 1v1 and Scopone scientifico in 2v2.
 
 ## Player experience
 
@@ -26,7 +26,7 @@ The catalog lists Briscola and Tressette in 1v1 and 2v2, Scopa in 1v1, Scopone s
 1. Test direct WebSocket connections and temporary IRC channels locally. Before deployment, verify that the chosen public IRC network permits the lobby and table traffic and offers an approved `wss://` endpoint. If needed, host a WebSocket gateway separately.
 2. Test the public lobby and a 1v1 tic-tac-toe table in two browsers. Verify discovery, seating, leaving, rejoining and starting.
 3. Complete tic-tac-toe and verify valid turns, wins, draws and recovery after a reload.
-4. Add Othello to verify that a second game can reuse the lobby and table with its own rules and interface.
+4. Verify that Othello, chess, Italian checkers and Go reuse the lobby and table with their own rules and interfaces. Recover large board states after a browser reload.
 5. Add 2v2 Briscola to verify four seats, teams and private hands.
 
 See the [README](README.md) for the local setup and acceptance test.
