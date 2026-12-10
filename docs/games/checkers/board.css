@@ -46,10 +46,17 @@
 }
 
 .checkers-square.checkers-selected { box-shadow: inset 0 0 0 3px #f7e5a5; }
-.checkers-square.checkers-last-from { box-shadow: inset 0 0 0 1px #cba863; }
+.checkers-square.checkers-last-from::after {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border: 2px dashed #ffd663;
+  border-radius: .2rem;
+  pointer-events: none;
+}
+.checkers-square.checkers-last-from.checkers-last-to::after { display: none; }
 .checkers-square.checkers-last-to { box-shadow: inset 0 0 0 2px #ffd663; }
 .checkers-last-to .checkers-piece { outline: 2px solid #ffd663; outline-offset: 2px; }
-.checkers-square.checkers-selected.checkers-last-from,
 .checkers-square.checkers-selected.checkers-last-to { box-shadow: inset 0 0 0 3px #f7e5a5; }
 
 .checkers-piece {
