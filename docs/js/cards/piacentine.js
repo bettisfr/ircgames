@@ -31,8 +31,8 @@ const symbols = {
 const pipRows = [
   [1], [1, 1], [1, 1, 1], [2, 2], [2, 1, 2], [2, 2, 2], [1, 2, 2, 2],
 ];
-const pipSizes = [46, 32, 27, 18, 18, 18, 18];
-const rowGaps = [0, 42, 34, 28, 28, 28, 28];
+const pipSizes = [56, 32, 27, 26, 24, 24, 18];
+const rowGaps = [0, 42, 34, 36, 32, 32, 28];
 const courts = {
   8: { rank: "F", name: "Fante", body: "M17 37c0-8 4-12 10-13l9 6 9-6c8 2 12 7 13 13l-9 28H22Z", hat: "M23 13h20l5 8H23l-5-4Z" },
   9: { rank: "C", name: "Cavallo", body: "M16 35c4-10 10-13 18-11l7 6 9-4 8 11-2 28H20Z", hat: "M23 19l4-9 12-1 8 5-2 7Z" },
@@ -73,9 +73,10 @@ function courtArt(suit, rank, art) {
 }
 
 function aceCoins(art) {
-  svgNode("path", { class: "ink", d: "m38 32 8 9 17-11-3 16-8 12 11 8-14 3-11 20-11-20-14-3 11-8-8-12-3-16 17 11z" }, art);
-  svgNode("path", { class: "accent", d: "m32 26 4 3 2-5 2 5 4-3-2 8h-8z" }, art);
-  motif("coins", art, 25, 50, 26);
+  const eagle = svgNode("g", { transform: "translate(38 63) scale(1.13) translate(-38 -63)" }, art);
+  svgNode("path", { class: "ink", d: "m38 32 8 9 17-11-3 16-8 12 11 8-14 3-11 20-11-20-14-3 11-8-8-12-3-16 17 11z" }, eagle);
+  svgNode("path", { class: "accent", d: "m32 26 4 3 2-5 2 5 4-3-2 8h-8z" }, eagle);
+  motif("coins", eagle, 25, 50, 26);
 }
 
 export function cardFace(suit, rank) {
@@ -97,10 +98,11 @@ export function cardFace(suit, rank) {
   else {
     const rows = pipRows[rank - 1];
     const size = pipSizes[rank - 1];
+    const columnGap = rank >= 4 && rank <= 6 ? 26 : 20;
     rows.forEach((count, row) => {
       const y = 63 + (row - (rows.length - 1) / 2) * rowGaps[rank - 1];
       for (let column = 0; column < count; column++) {
-        const x = 38 + (column - (count - 1) / 2) * 20;
+        const x = 38 + (column - (count - 1) / 2) * columnGap;
         motif(suit.id, art, x - size / 2, y - size / 2, size);
       }
     });
