@@ -4,6 +4,7 @@ import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js"
 import { colorResult } from "../../js/ui/result.js";
 
 const movePattern = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
+const moveAnimationMs = 1000;
 const pieceNames = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 const colorNames = { w: "White", b: "Black" };
 const startingColors = ["w", "b"];
@@ -111,7 +112,49 @@ function mark(index) {
   return chessPiece("k", startingColors[index]);
 }
 
-function render(state, { seat, starter, canPlay, players, lastMove }, play, element) {
+function animateMove(grid, squares, files, ranks, recent, transition, element) {
+  if (!recent || !transition?.board) return;
+  const elapsed = performance.now() - transition.started;
+  if (elapsed >= moveAnimationMs) return;
+  const [, from, to, promotion] = recent;
+  const previous = new Chess(transition.board.fen);
+  const move = previous.moves({ square: from, verbose: true })
+    .find(candidate => candidate.to === to && candidate.promotion === promotion);
+  if (!move) return;
+
+  const coordinates = square => ({
+    top: `${ranks.indexOf(square[1]) * 12.5}%`,
+    left: `${files.indexOf(square[0]) * 12.5}%`,
+  });
+  const overlay = square => {
+    const piece = previous.get(square);
+    const layer = element("span", "", "chess-motion");
+    layer.setAttribute("aria-hidden", "true");
+    Object.assign(layer.style, coordinates(square));
+    layer.append(chessPiece(piece.type, piece.color));
+    grid.append(layer);
+    return layer;
+  };
+  const slide = (origin, destination) => {
+    squares.get(destination).classList.add("chess-motion-destination");
+    const animation = overlay(origin).animate([coordinates(origin), coordinates(destination)], {
+      duration: moveAnimationMs, fill: "both",
+    });
+    animation.currentTime = elapsed;
+  };
+  if (move.captured) {
+    const captured = move.isEnPassant() ? to[0] + from[1] : to;
+    const fade = overlay(captured).animate([{ opacity: 1 }, { opacity: 0 }], {
+      delay: moveAnimationMs / 2, duration: moveAnimationMs / 2, fill: "both",
+    });
+    fade.currentTime = elapsed;
+  }
+  if (move.isKingsideCastle()) slide("h" + from[1], "f" + from[1]);
+  if (move.isQueensideCastle()) slide("a" + from[1], "d" + from[1]);
+  slide(from, to);
+}
+
+function render(state, { seat, starter, canPlay, players, lastMove, transition }, play, element) {
   const engine = new Chess(state.fen);
   const active = turn(state, starter);
   const result = outcome(state, engine);
@@ -250,6 +293,7 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
     }
   }
   chooseMoves();
+  animateMove(grid, squares, files, ranks, recent, transition, element);
   return [status, grid, controls];
 }
 
@@ -257,6 +301,7 @@ export const chess = {
   title: "Chess",
   category: "board",
   firstMark: "White",
+  moveAnimationMs: move => typeof move === "string" && movePattern.test(move) ? moveAnimationMs : 0,
   modes: { duel: { label: "1vs1", seats: 2 } },
   initial: initialChessState,
   finished: state => outcome(state, new Chess(state.fen)) !== null,
