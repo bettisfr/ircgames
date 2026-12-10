@@ -12,7 +12,9 @@ const chat = document.querySelector("#chat");
 const messages = document.querySelector("#messages");
 const chatForm = document.querySelector("#chat-form");
 const chatInput = document.querySelector("#chat-message");
-const chatClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const chatClock = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
 const requestedGame = location.hash.slice(1);
 const endpoint = configuredEndpoint;
 const hex = () => [...crypto.getRandomValues(new Uint8Array(8))]

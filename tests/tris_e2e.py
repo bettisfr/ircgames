@@ -63,7 +63,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
             author.get_by_role("button", name="Send").click()
             message = reader.get_by_role("log").locator("li").filter(has_text=text)
             expect(message).to_be_visible()
-            expect(message.locator("time")).to_have_text(re.compile(r"^\d{2}:\d{2}$"))
+            expect(message.locator("time")).to_have_text(re.compile(r"^\d{2}:\d{2}:\d{2}$"))
             expect(author.get_by_role("log").locator("li").filter(has_text=text).locator("time")).to_be_visible()
     host.get_by_role("button", name="Start").click()
     expect(host.get_by_text("You start (X)", exact=True)).to_be_visible()
