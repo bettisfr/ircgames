@@ -37,6 +37,7 @@
 }
 .card-seats li.card-seat-active { border-color: var(--win-border); }
 .card-seat-heading { display: flex; align-items: baseline; gap: .35rem; min-width: 0; }
+.card-seat-heading .card-lead-flag { align-self: center; }
 .card-turn-dot {
   visibility: hidden;
   flex: 0 0 .58rem;

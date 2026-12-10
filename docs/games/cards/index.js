@@ -67,6 +67,14 @@ function cardButton(card, onClick, element) {
   return control;
 }
 
+function trickLeaderFlag(element) {
+  const flag = element("span", "", "card-lead-flag");
+  flag.setAttribute("role", "img");
+  flag.setAttribute("aria-label", "Trick leader");
+  flag.title = "Trick leader";
+  return flag;
+}
+
 function trickLength(board) {
   return Array.isArray(board) ? board[5].length : board.table.length;
 }
@@ -151,6 +159,7 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     const dot = element("span", "", "card-turn-dot");
     dot.setAttribute("aria-hidden", "true");
     heading.append(dot, name);
+    if (index === lead) heading.append(trickLeaderFlag(element));
     const detail = `${size} ${size === 1 ? "card" : "cards"}`;
     item.append(heading, element("span", teamsMode ? `Team ${index % 2 ? "B" : "A"} · ${detail}` : detail, "muted"));
     seats.append(item);
@@ -201,13 +210,7 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     const item = element("figure", "", "card-played");
     const face = card === undefined ? element("span", "", "card-trick-empty") : cardFace(card);
     const caption = element("figcaption", "", "muted");
-    if (index === 0) {
-      const flag = element("span", "", "card-lead-flag");
-      flag.setAttribute("role", "img");
-      flag.setAttribute("aria-label", "Trick leader");
-      flag.title = "Trick leader";
-      caption.append(flag);
-    }
+    if (index === 0) caption.append(trickLeaderFlag(element));
     caption.append(element("span", owner));
     item.append(caption, face);
     return item;
