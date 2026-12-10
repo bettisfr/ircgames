@@ -1,11 +1,8 @@
 import { Chess, DEFAULT_POSITION } from "./vendor/chess.js/engine.mjs";
+import { chessPiece } from "./chess-piece.js";
 
 const movePattern = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
 const pieceNames = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
-const pieces = {
-  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
-  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
-};
 const colorNames = { w: "White", b: "Black" };
 const startingColors = ["w", "b"];
 const claimPrefix = "claim:";
@@ -108,16 +105,8 @@ function action(state, seat, input, starter) {
   }
 }
 
-function pieceNode(type, color) {
-  const node = document.createElement("span");
-  node.className = `chess-piece chess-piece-${color}`;
-  node.textContent = pieces[color][type];
-  node.setAttribute("aria-hidden", "true");
-  return node;
-}
-
 function mark(index) {
-  return pieceNode("k", startingColors[index]);
+  return chessPiece("k", startingColors[index]);
 }
 
 function render(state, { seat, starter, canPlay, players, lastMove }, play, element) {
@@ -208,7 +197,7 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
       for (const move of matches) {
         const button = element("button", "", "chess-promotion-piece");
         button.setAttribute("aria-label", `Promote to ${pieceNames[move.promotion]}`);
-        button.append(pieceNode(move.promotion, engine.turn()));
+        button.append(chessPiece(move.promotion, engine.turn()));
         button.onclick = () => submit(move);
         choice.append(button);
       }
@@ -241,7 +230,7 @@ function render(state, { seat, starter, canPlay, players, lastMove }, play, elem
       const label = piece ? `${square}, ${colorNames[piece.color].toLowerCase()} ${pieceNames[piece.type]}` : square;
       button.dataset.square = square;
       button.setAttribute("aria-label", label);
-      if (piece) button.append(pieceNode(piece.type, piece.color));
+      if (piece) button.append(chessPiece(piece.type, piece.color));
       if (column === 0) button.append(element("span", rank, "chess-rank"));
       if (row === 7) button.append(element("span", file, "chess-file"));
       if (recent && (recent[1] === square || recent[2] === square)) button.classList.add("chess-last-move");

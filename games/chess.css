@@ -3,6 +3,8 @@
   margin-top: .8rem;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
   border: 2px solid var(--border);
   border-radius: .4rem;
   overflow: hidden;
@@ -21,13 +23,9 @@
 }
 .chess-square:disabled { opacity: 1; }
 .chess-square:focus-visible { z-index: 1; outline-offset: -3px; }
-.chess-light { color: #422d21; background: #e8cfaa; }
-.chess-dark { color: #fff3d4; background: #946344; }
-.chess-piece { font: 1.15rem/1 "DejaVu Sans", "Segoe UI Symbol", "Arial Unicode MS", sans-serif; }
-.chess-square .chess-piece { font-size: clamp(1.15rem, 9.5cqw, 2.85rem); }
-.chess-piece-w { color: #fff7e2; text-shadow: 0 1px 2px #1f1918, 0 0 1px #201914; }
-.chess-piece-b { color: #251b21; text-shadow: 0 0 1px #f4dbc3; }
-.players .chess-piece-b { color: #1d1521; text-shadow: 0 0 2px #fff3d4; }
+.chess-light { color: #253448; background: #eadfcf; }
+.chess-dark { color: #fff3df; background: #5b748b; }
+.chess-square .chess-piece { width: 82%; filter: drop-shadow(0 1px 1px #16233440); }
 .chess-rank, .chess-file {
   position: absolute;
   font-size: clamp(.52rem, 2.2cqw, .78rem);
@@ -56,4 +54,4 @@
 .chess-controls:not(:empty) { margin-top: .55rem; }
 .chess-promotion { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .chess-promotion p { flex: 0 0 100%; }
-.chess-promotion-piece .chess-piece { font-size: 1.6rem; }
+.chess-promotion-piece .chess-piece { width: 1.65rem; }

@@ -131,11 +131,11 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .preview-tressette { background: radial-gradient(circle at 42% 28%, #73558e, #42345e); gap: 0; }
 .preview-scopa { background: radial-gradient(circle at 42% 28%, #98614e, #673c42); gap: 0; }
 .preview-scopone { background: radial-gradient(circle at 42% 28%, #536996, #3a416e); gap: 0; }
-.preview-chess { background: radial-gradient(circle at 42% 28%, #877291, #51415e); }
-.preview-checkers { background: radial-gradient(circle at 42% 28%, #946570, #5e3d54); }
+.preview-chess { background: radial-gradient(circle at 50% 30%, #6f879c, #36485e); }
+.preview-checkers { background: radial-gradient(circle at 50% 32%, #777385, #383647); }
 .preview-go { background: radial-gradient(circle at 42% 28%, #9a7361, #644450); }
 .mini-board {
-  width: clamp(5.5rem, 14vw, 8rem);
+  width: clamp(7rem, 16vw, 9.5rem);
   aspect-ratio: 1;
   background: #261e3a;
   border: .3rem solid #261e3a;
@@ -145,23 +145,25 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   grid-template-columns: repeat(var(--size, 3), minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: 3px;
-  transform: rotate(-10deg);
+  transform: rotate(-5deg);
 }
 .mini-square { display: grid; place-items: center; min-width: 0; min-height: 0; background: #464066; border-radius: .16rem; }
 .preview-tris .mark { --x: #ffc285; --o: #c5bbff; }
 .preview-othello .mini-board { gap: 1px; background: #222c4e; border-color: #222c4e; transform: rotate(9deg); }
 .preview-othello .mini-square { background: #485a87; }
-.preview-chess .mini-board, .preview-checkers .mini-board { gap: 1px; transform: rotate(8deg); }
-.preview-chess .mini-square, .preview-checkers .mini-square { color: #231b30; background: #d7bec1; border-radius: 0; }
-.preview-chess .mini-square:nth-child(16n + 2), .preview-chess .mini-square:nth-child(16n + 4),
-.preview-chess .mini-square:nth-child(16n + 6), .preview-chess .mini-square:nth-child(16n + 8),
-.preview-chess .mini-square:nth-child(16n + 9), .preview-chess .mini-square:nth-child(16n + 11),
-.preview-chess .mini-square:nth-child(16n + 13), .preview-chess .mini-square:nth-child(16n + 15),
-.preview-checkers .mini-square:nth-child(16n + 2), .preview-checkers .mini-square:nth-child(16n + 4),
-.preview-checkers .mini-square:nth-child(16n + 6), .preview-checkers .mini-square:nth-child(16n + 8),
-.preview-checkers .mini-square:nth-child(16n + 9), .preview-checkers .mini-square:nth-child(16n + 11),
-.preview-checkers .mini-square:nth-child(16n + 13), .preview-checkers .mini-square:nth-child(16n + 15) { background: #99748c; }
-.mini-piece { font: .73rem/1 Georgia, serif; }
+.preview-chess .mini-board, .preview-checkers .mini-board {
+  gap: 0;
+  border-color: #222b38;
+  transform: none;
+}
+.preview-chess .mini-square, .preview-checkers .mini-square { border-radius: 0; }
+.preview-chess .mini-light { background: #eadfcf; }
+.preview-chess .mini-dark { background: #5b748b; }
+.preview-checkers .mini-light { background: #eee3d2; }
+.preview-checkers .mini-dark { background: #33343e; }
+.preview-chess .chess-piece { width: 90%; }
+.preview-checkers .disc { background: #10121a; border: 1px solid #a6acc0; }
+.preview-checkers .disc.light { background: #fff2dd; border-color: #967458; }
 .preview-go .mini-board { background: #c1976e; border-color: #775136; gap: 0; }
 .preview-go .mini-square {
   background: linear-gradient(90deg, transparent 46%, #70533c 46% 54%, transparent 54%),
@@ -183,7 +185,10 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 }
 .mini-card + .mini-card { color: #372b53; transform: rotate(13deg) translateX(-.2rem); }
 .mini-card:nth-child(3) { transform: rotate(27deg) translateX(-.65rem); margin-left: -.75rem; }
-.mini-card strong { justify-self: center; font-size: 1.8rem; }
+.card-suit { justify-self: center; width: 85%; aspect-ratio: 1; fill: currentColor; }
+.suit-coins { color: #8d5a28; }
+.suit-cups { color: #932a49; }
+.suit-swords, .suit-clubs { color: #372b53; }
 .game-card-details { padding: .9rem 1.1rem 1.15rem; }
 .game-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .65rem; }
 .game-mode, .game-planned { color: var(--muted); font-size: .88rem; }

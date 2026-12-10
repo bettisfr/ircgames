@@ -1,0 +1,28 @@
+.chess-piece {
+  display: inline-block;
+  flex: none;
+  width: 1.15rem;
+  height: auto;
+  overflow: visible;
+  --piece-fill: #fff3da;
+  --piece-edge: #263445;
+  --piece-detail: #625247;
+}
+.chess-piece-b {
+  --piece-fill: #213247;
+  --piece-edge: #f0dfc8;
+  --piece-detail: #bab8bd;
+}
+.chess-piece .piece-body {
+  fill: var(--piece-fill);
+  stroke: var(--piece-edge);
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+}
+.chess-piece .piece-detail {
+  fill: none;
+  stroke: var(--piece-detail);
+  stroke-width: 1.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

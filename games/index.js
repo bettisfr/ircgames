@@ -1,6 +1,6 @@
 import { tris } from "./tris.js?v=sections";
-import { chess } from "./chess.js";
-import { checkers } from "./checkers.js";
+import { chess } from "./chess.js?v=artwork";
+import { checkers } from "./checkers.js?v=artwork";
 import { othello } from "./othello.js";
 import { go } from "./go.js";
 

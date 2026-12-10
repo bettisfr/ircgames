@@ -1,20 +1,22 @@
 .checkers-board {
-  background: #734f72;
+  background: #22232a;
   border: 1px solid var(--border);
   border-radius: .55rem;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
   margin-top: .75rem;
   overflow: hidden;
   width: min(100%, 29rem);
 }
 
-.checkers-board > * { aspect-ratio: 1; }
+.checkers-board > * { min-width: 0; min-height: 0; }
 
-.checkers-light { background: #e6d3bf; }
+.checkers-light { background: #eee3d2; }
+.checkers-dark { background: #33343e; }
 
 .checkers-square {
-  background: #734f72;
   border: 0;
   border-radius: 0;
   display: grid;
@@ -63,7 +65,7 @@
 }
 
 .checkers-piece-white { --checkers-disc: #fff2dd; --checkers-ring: #967458; }
-.checkers-piece-black { --checkers-disc: #261b32; --checkers-ring: #bca3d8; }
+.checkers-piece-black { --checkers-disc: #10121a; --checkers-ring: #a6acc0; }
 .checkers-king::after {
   background: var(--checkers-ring);
   border-radius: 50%;

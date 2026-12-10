@@ -3,7 +3,7 @@ const pieceColors = ["w", "b"];
 const colorNames = ["White", "Black"];
 const diagonalColumns = [-1, 1];
 
-function squareAt(row, column) {
+export function squareAt(row, column) {
   if (row < 0 || row > 7 || column < 0 || column > 7 || (row + column) % 2 !== 0) return 0;
   return row * 4 + Math.floor(column / 2) + 1;
 }
@@ -264,7 +264,7 @@ export const checkers = {
         board.append(element("span", "", "checkers-light"));
         continue;
       }
-      const button = element("button", "", "checkers-square");
+      const button = element("button", "", "checkers-square checkers-dark");
       button.type = "button";
       button.onclick = () => {
         if (path.at(-1) === square) path = [];
