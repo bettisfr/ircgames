@@ -170,7 +170,7 @@ function openRoom(channel, initial) {
 }
 
 function leaveRoom() {
-  if (matchInProgress() && !window.confirm("Leave this game? The match is still in progress.")) return;
+  if (matchInProgress() && !window.confirm("Leave this game? The match is still in progress.")) return false;
   if (ready) irc.send(`PART ${room}`);
   sessionStorage.removeItem("room");
   room = state = null;
@@ -181,6 +181,23 @@ function leaveRoom() {
   page = "home";
   chat.clear();
   say("");
+  render();
+  return true;
+}
+
+function changeGame(event) {
+  const requested = location.hash.slice(1);
+  const next = Object.hasOwn(games, requested) ? requested : "tris";
+  if (next === gameId) return;
+  if (room && !leaveRoom()) {
+    history.replaceState(history.state, "", event.oldURL);
+    return;
+  }
+  gameId = next;
+  page = "home";
+  listing = false;
+  query = null;
+  rooms.clear();
   render();
 }
 
@@ -467,6 +484,7 @@ function connect() {
 }
 
 render();
+addEventListener("hashchange", changeGame);
 listTimer = setInterval(() => { if (page === "list") refresh(); }, 5000);
 addEventListener("pagehide", () => {
   clearInterval(listTimer);
