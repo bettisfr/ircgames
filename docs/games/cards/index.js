@@ -293,7 +293,7 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
   }
   if (hand.length) {
     const own = element("section", "", "card-hand");
-    const handCards = element("div", "", "card-fan");
+    const handCards = element("div", "", "card-fan card-hand-grid");
     const legal = playableCards(kind, hand, table);
     for (const card of orderedHand(kind, hand, trump)) {
       const control = cardButton(card, () => {

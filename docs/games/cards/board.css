@@ -119,6 +119,11 @@
 .card-trick-empty, .card-played .card-face { width: min(100%, 4rem); }
 .card-trick-empty { aspect-ratio: 76 / 126; border: 1px dashed var(--border); border-radius: .45rem; }
 .card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
+.card-hand-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 4rem));
+}
+.card-hand-grid .card-action { width: 100%; min-width: 0; }
 .card-action .card-face { pointer-events: none; }
 .card-action:not(:disabled):hover, .card-action[aria-pressed="true"] { outline: 2px solid var(--o); outline-offset: 2px; }
 .card-action:disabled .card-face { opacity: .9; }
@@ -141,5 +146,5 @@
 .card-last summary { cursor: pointer; }
 .card-last .card-fan { margin-top: .5rem; }
 .card-draws { display: grid; gap: .35rem; }
-.card-draws .card-face { width: 2rem; }
+.card-draws .card-face { width: clamp(3.35rem, 11vw, 4.6rem); }
 .card-breakdown { margin: 0; padding-inline-start: 1.15rem; }

@@ -4,6 +4,6 @@ import { checkers } from "./checkers/index.js?v=match-result";
 import { othello } from "./othello/index.js?v=match-result";
 import { go } from "./go/index.js?v=go-preview-stones";
 import { connectFour } from "./connect-four/index.js?v=landing";
-import { briscola, tressette, scopa, scopone } from "./cards/index.js?v=partner-hand";
+import { briscola, tressette, scopa, scopone } from "./cards/index.js?v=five-card-rows";
 
 export const games = { tris, "connect-four": connectFour, othello, checkers, chess, go, briscola, tressette, scopa, scopone };
