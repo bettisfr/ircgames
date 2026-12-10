@@ -85,12 +85,6 @@ function motif(suit, parent, x, y, size) {
   for (const [paint, d] of symbols[suit]) svgNode("path", { class: paint, d }, item);
 }
 
-export function suitIcon(suit) {
-  const svg = svgNode("svg", { class: "card-suit", viewBox: "0 0 32 32", "aria-hidden": "true" });
-  motif(suit, svg, 0, 0, 32);
-  return svg;
-}
-
 function courtArt(suit, rank, art) {
   const inset = "translate(38 63) scale(.92) translate(-38 -63)";
   const king = rank === 10;
@@ -117,22 +111,19 @@ function aceCoins(art) {
   motif("coins", eagle, 25, 50, 26);
 }
 
-export function cardFace(suit, rank) {
+export function createCardFace(suit, rank) {
   const court = courts[rank];
-  const label = court?.name ?? (rank === 1 ? "Asso" : String(rank));
   const short = court?.rank ?? (rank === 1 ? "A" : String(rank));
-  const figure = document.createElement("figure");
-  figure.className = "deck-card";
-  figure.dataset.suit = suit.id;
   const card = document.createElement("div");
   card.className = "card-face";
+  card.dataset.suit = suit;
   const art = svgNode("svg", { viewBox: "0 0 76 126", "aria-hidden": "true" }, card);
   for (const [x, y, rotate] of [[12, 19, ""], [64, 107, "rotate(180 64 107)"]]) {
     const corner = svgNode("text", { x, y, transform: rotate, class: "card-rank", "text-anchor": "middle" }, art);
     corner.textContent = short;
   }
-  if (court) courtArt(suit.id, rank, art);
-  else if (rank === 1 && suit.id === "coins") aceCoins(art);
+  if (court) courtArt(suit, rank, art);
+  else if (rank === 1 && suit === "coins") aceCoins(art);
   else {
     const rows = pipRows[rank - 1];
     const size = pipSizes[rank - 1];
@@ -142,12 +133,20 @@ export function cardFace(suit, rank) {
       const y = centerY + (row - (rows.length - 1) / 2) * rowGaps[rank - 1];
       for (let column = 0; column < count; column++) {
         const x = 38 + (column - (count - 1) / 2) * columnGap;
-        motif(suit.id, art, x - size / 2, y - size / 2, size);
+        motif(suit, art, x - size / 2, y - size / 2, size);
       }
     });
   }
+  return card;
+}
+
+export function cardFace(suit, rank) {
+  const label = courts[rank]?.name ?? (rank === 1 ? "Asso" : String(rank));
+  const figure = document.createElement("figure");
+  figure.className = "deck-card";
+  figure.dataset.suit = suit.id;
   const caption = document.createElement("figcaption");
   caption.textContent = `${label} di ${suit.name.toLowerCase()}`;
-  figure.append(card, caption);
+  figure.append(createCardFace(suit.id, rank), caption);
   return figure;
 }

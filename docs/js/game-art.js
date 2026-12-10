@@ -1,7 +1,7 @@
 import { chessPiece } from "../games/chess/piece.js";
 import { checkers, squareAt } from "../games/checkers/index.js";
 
-import { suitIcon } from "./cards/piacentine.js";
+import { createCardFace } from "./cards/piacentine.js?v=preview-faces";
 
 export function gamePreview(id, game) {
   if (game.preview) return game.preview();
@@ -36,11 +36,8 @@ export function gamePreview(id, game) {
     preview.append(board);
   } else {
     for (const [rank, suit] of cardPreviews[id]) {
-      const card = document.createElement("span");
-      card.className = "mini-card";
-      card.textContent = rank;
-      card.dataset.suit = suit;
-      card.append(suitIcon(suit));
+      const card = createCardFace(suit, rank);
+      card.classList.add("mini-card");
       preview.append(card);
     }
   }
@@ -61,8 +58,8 @@ for (let index = 0; index < 64; index++) {
 }
 
 const cardPreviews = {
-  briscola: [["3", "coins"], ["A", "swords"]],
-  tressette: [["2", "cups"], ["3", "coins"]],
-  scopa: [["7", "coins"], ["4", "clubs"]],
-  scopone: [["A", "clubs"], ["7", "coins"], ["5", "swords"]],
+  briscola: [[3, "coins"], [1, "swords"]],
+  tressette: [[2, "cups"], [3, "coins"]],
+  scopa: [[7, "coins"], [4, "clubs"]],
+  scopone: [[1, "clubs"], [7, "coins"], [5, "swords"]],
 };

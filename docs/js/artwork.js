@@ -1,6 +1,6 @@
 import { games } from "../games/index.js?v=goban";
 import { chessPiece } from "../games/chess/piece.js";
-import { cardFace, suits } from "./cards/piacentine.js";
+import { cardFace, suits } from "./cards/piacentine.js?v=preview-faces";
 import { element } from "./ui/controls.js";
 
 const deck = document.querySelector("#deck");

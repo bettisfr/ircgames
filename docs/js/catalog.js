@@ -1,5 +1,5 @@
 import { games } from "../games/index.js?v=goban";
-import { gamePreview } from "./game-art.js";
+import { gamePreview } from "./game-art.js?v=preview-faces";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
 

@@ -198,23 +198,11 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .disc { width: 72%; aspect-ratio: 1; background: #181827; border-radius: 50%; box-shadow: 0 .11rem .2rem #1c2244; }
 .disc.light { background: #f0dfc8; }
 .mini-card {
-  display: grid;
-  width: clamp(3rem, 8vw, 4.2rem);
-  aspect-ratio: 2 / 3;
-  padding: .3rem .45rem;
-  background: #fff;
-  color: #952944;
-  border-radius: .42rem;
-  font: bold 1.05rem/1 Georgia, serif;
-  box-shadow: .1rem .5rem 1rem #26162c99;
+  width: clamp(3rem, 8vw, 4.5rem);
   transform: rotate(-14deg) translateX(.2rem);
 }
-.mini-card + .mini-card { color: #372b53; transform: rotate(13deg) translateX(-.2rem); }
+.mini-card + .mini-card { transform: rotate(13deg) translateX(-.2rem); }
 .mini-card:nth-child(3) { transform: rotate(27deg) translateX(-.65rem); margin-left: -.75rem; }
-.card-suit { justify-self: center; width: 85%; aspect-ratio: 1; fill: currentColor; }
-.suit-coins { color: #8d5a28; }
-.suit-cups { color: #932a49; }
-.suit-swords, .suit-clubs { color: #372b53; }
 .game-card-details { padding: .9rem 1.1rem 1.15rem; }
 .game-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .65rem; }
 .game-mode, .game-planned { color: var(--muted); font-size: .88rem; }
@@ -364,11 +352,4 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-.deck-card[data-suit="coins"], .mini-card[data-suit="coins"] { --card-ink: #af3629; --card-gold: #e7ae38; --card-accent: #d78a28; }
-.deck-card[data-suit="cups"], .mini-card[data-suit="cups"] { --card-ink: #294d3f; --card-gold: #e3b94a; --card-accent: #b73d2b; }
-.deck-card[data-suit="clubs"], .mini-card[data-suit="clubs"] { --card-ink: #435d35; --card-gold: #cc9743; --card-accent: #b34830; }
-.deck-card[data-suit="swords"], .mini-card[data-suit="swords"] { --card-ink: #315773; --card-gold: #d3a749; --card-accent: #a75440; }
-.card-suit .ink { fill: var(--card-ink); }
-.card-suit .disc { fill: var(--card-gold); }
-.card-suit .accent { fill: var(--card-accent); }
 .category-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .55rem; }
