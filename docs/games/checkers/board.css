@@ -121,5 +121,6 @@
 }
 .checkers-captures .checkers-piece { flex: 0 0 .85rem; width: .85rem; }
 .checkers-captures strong { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-.checkers-instructions:empty, .checkers-controls:empty { display: none; }
+.checkers-instructions { min-block-size: 1.5em; margin-block: .4rem 0; }
+.checkers-controls:empty { display: none; }
 .checkers-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .75rem; }
