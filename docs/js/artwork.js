@@ -15,7 +15,7 @@ for (const suit of suits) {
 }
 
 const boards = document.querySelector("#boards");
-const samples = { tris: [0, 4, 8], othello: [26, 18] };
+const samples = { tris: [0, 4, 8], othello: [26, 18], chess: ["e2e4"] };
 
 for (const [id, game] of Object.entries(games)) {
   const article = element("article", "", "panel board-sample");
