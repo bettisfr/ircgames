@@ -128,9 +128,11 @@ export const connectFour = {
       control.setAttribute("aria-label", `Drop in column ${column + 1}`);
       control.onclick = () => play(column);
       const contents = [];
+      const landing = control.disabled ? -1 : dropCell(board, column);
       for (let row = 0; row < rows; row++) {
         const index = row * columns + column;
         const cell = element("span", "", "connect-four-slot");
+        if (index === landing) cell.classList.add("connect-four-landing");
         cell.setAttribute("aria-hidden", "true");
         const discColor = marks.indexOf(board[index]);
         contents.push(colorNames[discColor] ?? "Empty");
