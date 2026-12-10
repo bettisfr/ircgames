@@ -2,20 +2,20 @@
   color-scheme: dark;
   font: 1rem/1.5 "Segoe UI", system-ui, sans-serif;
   color: #f7f3e8;
-  background: #101623;
-  --panel: #182133;
-  --surface: #222e43;
-  --border: #35425a;
-  --muted: #b6c0d3;
-  --x: #ffc078;
-  --o: #9de7da;
+  background: #121326;
+  --panel: #202138;
+  --surface: #2a2b47;
+  --border: #44445f;
+  --muted: #c1bfd5;
+  --x: #ffc285;
+  --o: #c5bbff;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(ellipse at 18% 0, #26324a 0, transparent 55%);
+  background: radial-gradient(ellipse at 18% 0, #33294f 0, transparent 55%);
 }
 main { width: min(100% - 2rem, 67rem); margin: 0 auto; padding-bottom: 2rem; }
 .masthead {
@@ -62,21 +62,21 @@ button, input {
   border: 1px solid var(--border);
   padding: .55rem .85rem;
 }
-input { background: #111a2b; min-width: 0; }
+input { background: #17172a; min-width: 0; }
 input::placeholder { color: #a4afc5; }
 button { cursor: pointer; background: var(--surface); }
 button:hover:not(:disabled) { border-color: var(--o); }
-button.primary { background: var(--o); color: #12282a; border-color: transparent; font-weight: 700; }
+button.primary { background: var(--o); color: #222039; border-color: transparent; font-weight: 700; }
 button:disabled, input:disabled { cursor: default; opacity: .58; }
 :focus-visible { outline: 3px solid var(--x); outline-offset: 3px; }
 .catalog-intro { margin-block: clamp(2rem, 7vw, 5rem) 1.5rem; }
 .catalog-intro h1 { font-size: clamp(2.65rem, 9vw, 5.2rem); }
-.profile { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.profile input { width: 11rem; }
-.profile-status { flex-basis: 100%; font-size: .88rem; }
+.profile { display: grid; grid-template-columns: auto minmax(0, 11rem) auto; align-items: center; gap: .5rem; min-width: 0; }
+.profile input { width: 100%; }
+.profile-status { grid-column: 1 / -1; font-size: .88rem; }
 .profile-status:empty { display: none; }
 .game-list, .rooms, .players { list-style: none; padding: 0; }
-.game-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.game-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: clamp(.85rem, 3vw, 1.4rem); }
 .game-card {
   display: block;
   background: var(--panel);
@@ -87,22 +87,54 @@ button:disabled, input:disabled { cursor: default; opacity: .58; }
   text-decoration: none;
   transition: border-color .2s, transform .2s;
 }
-.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
+a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .game-art {
   display: grid;
   place-content: center;
   grid-auto-flow: column;
   align-items: center;
   gap: 1rem;
-  min-height: 10rem;
+  aspect-ratio: 5 / 3;
   overflow: hidden;
-  background: repeating-linear-gradient(45deg, #253049 0 13px, #293650 13px 15px);
 }
-.game-art .mark { width: 4.5rem; filter: drop-shadow(0 .4rem .3rem #141e30); }
-.game-art .mark-x { transform: rotate(-12deg) translateY(-.3rem); }
-.game-art .mark-o { transform: translateY(.85rem); }
-.game-card-details { padding: .9rem 1.1rem 1.15rem; display: flex; justify-content: space-between; align-items: center; gap: .7rem; }
-.game-card-details span { color: var(--o); font-size: .88rem; white-space: nowrap; }
+.preview-tris { background: radial-gradient(circle at 50% 30%, #685584, #3c3258); }
+.preview-othello { background: radial-gradient(circle at 52% 25%, #52669a, #2c3b66); }
+.preview-briscola { background: radial-gradient(circle at 42% 28%, #874853, #4a2d49); gap: 0; }
+.mini-board {
+  width: clamp(5.5rem, 14vw, 8rem);
+  aspect-ratio: 1;
+  background: #261e3a;
+  border: .3rem solid #261e3a;
+  box-shadow: .2rem .65rem 1rem #10122270;
+  border-radius: .55rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  transform: rotate(-10deg);
+}
+.mini-square { display: grid; place-items: center; background: #464066; border-radius: .16rem; }
+.preview-othello .mini-board { grid-template-columns: repeat(8, 1fr); gap: 1px; background: #222c4e; border-color: #222c4e; transform: rotate(9deg); }
+.preview-othello .mini-square { background: #485a87; }
+.disc { width: 72%; aspect-ratio: 1; background: #181827; border-radius: 50%; box-shadow: 0 .11rem .2rem #1c2244; }
+.disc.light { background: #f0dfc8; }
+.mini-card {
+  display: grid;
+  width: clamp(3rem, 8vw, 4.2rem);
+  aspect-ratio: 2 / 3;
+  padding: .3rem .45rem;
+  background: #fff0dc;
+  color: #952944;
+  border-radius: .42rem;
+  font: bold 1.05rem/1 Georgia, serif;
+  box-shadow: .1rem .5rem 1rem #26162c99;
+  transform: rotate(-14deg) translateX(.2rem);
+}
+.mini-card + .mini-card { color: #372b53; transform: rotate(13deg) translateX(-.2rem); }
+.mini-card strong { justify-self: center; font-size: 1.8rem; }
+.game-card-details { padding: .9rem 1.1rem 1.15rem; }
+.game-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .65rem; }
+.game-mode, .game-planned { color: var(--muted); font-size: .88rem; }
+.game-play { background: var(--o); color: #222039; border-radius: .45rem; padding: .18rem .65rem; font-size: .9rem; font-weight: 700; }
 .table-layout { display: grid; gap: 1rem; align-items: start; }
 .panel {
   background: var(--panel);
@@ -184,7 +216,7 @@ button:disabled, input:disabled { cursor: default; opacity: .58; }
   list-style: none;
   padding: .7rem;
   margin: 0 0 .65rem;
-  background: #111a2b;
+  background: #17172a;
   border-radius: .65rem;
   min-height: 6rem;
   max-height: 15rem;
@@ -200,10 +232,9 @@ button:disabled, input:disabled { cursor: default; opacity: .58; }
   .chat ol { min-height: 14rem; }
 }
 @media (max-width: 30rem) {
-  .profile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; }
-  .profile input { width: 100%; }
-  .profile-status { grid-column: 1 / -1; }
-  .game-card { max-width: 26rem; }
+  .profile { grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
+  .profile label { grid-column: 1 / -1; }
+  .profile input:focus-visible { outline-offset: 1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

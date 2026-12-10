@@ -24,6 +24,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         page.get_by_role("link", name="Tic-tac-toe").click()
         assert not page.evaluate("location.search")
         public = page.get_by_role("button", name="Use public test server")
+        expect(public.or_(page.get_by_text("Connected", exact=True))).to_be_visible(timeout=15000)
         if public.is_visible():
             public.click()
 

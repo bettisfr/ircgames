@@ -28,9 +28,17 @@ export const tris = {
   mark,
   preview() {
     const preview = document.createElement("div");
-    preview.className = "game-art";
+    preview.className = "game-art preview-tris";
     preview.setAttribute("aria-hidden", "true");
-    preview.append(mark(0), mark(1));
+    const board = document.createElement("div");
+    board.className = "mini-board";
+    for (const value of ["X", "", "O", "", "X", "", "O", "", ""]) {
+      const square = document.createElement("span");
+      square.className = "mini-square";
+      if (value) square.append(mark(value === "X" ? 0 : 1));
+      board.append(square);
+    }
+    preview.append(board);
     return preview;
   },
   initial: () => ".........",
