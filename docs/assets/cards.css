@@ -1,6 +1,6 @@
 .card-face[data-suit="coins"] { --card-ink: #af3629; --card-gold: #e7ae38; --card-accent: #d78a28; }
 .card-face[data-suit="cups"] { --card-ink: #294d3f; --card-gold: #e3b94a; --card-accent: #b73d2b; }
-.card-face[data-suit="clubs"] { --card-ink: #435d35; --card-gold: #cc9743; --card-accent: #b34830; }
+.card-face[data-suit="clubs"] { --card-ink: #6b4028; --card-gold: #c7924f; --card-accent: #944d32; }
 .card-face[data-suit="swords"] { --card-ink: #315773; --card-gold: #d3a749; --card-accent: #a75440; }
 .card-face {
   position: relative;
