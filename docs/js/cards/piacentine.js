@@ -107,7 +107,7 @@ function courtArt(suit, rank, art) {
   } else {
     art.append(mirrored, front);
   }
-  motif(suit, art, 57, 13, 12);
+  motif(suit, art, 54.5, 8, 17);
 }
 
 function aceCoins(art) {
