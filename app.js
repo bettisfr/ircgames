@@ -9,6 +9,7 @@ const prefix = "#ircgames-";
 const lobby = "#ircgames-lobby";
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");
+const connectionText = connection.querySelector(".connection-text");
 const notice = document.querySelector("#notice");
 const identity = document.querySelector("#identity");
 const chat = document.querySelector("#chat");
@@ -83,6 +84,12 @@ function button(label, click, disabled = false, style = "") {
 function say(message) {
   notice.textContent = message;
   notice.hidden = !message;
+}
+
+function showConnection(label, state) {
+  connection.dataset.state = state;
+  connection.title = label;
+  connectionText.textContent = label;
 }
 
 function chatPeer() {
@@ -417,7 +424,7 @@ function receive(command, sender, params) {
     attempts = 0;
     throttledUntil = 0;
     say("");
-    connection.textContent = "Connected";
+    showConnection("Connected", "online");
     if (room) irc.send(`JOIN ${room}`);
     if (page === "list") refresh();
     render();
@@ -504,7 +511,7 @@ function receive(command, sender, params) {
 }
 
 function connect() {
-  connection.textContent = "Connecting…";
+  showConnection("Connecting…", "pending");
   try {
     irc = new Irc(endpoint, nick, receive, () => {
       ready = joined = hostOnline = listing = false;
@@ -512,14 +519,14 @@ function connect() {
       snapshotRequest = snapshotReply = undefined;
       occupants = new Set();
       const delay = Math.max(0, throttledUntil - Date.now());
-      connection.textContent = delay ? "Waiting to reconnect" : "Disconnected";
+      showConnection(delay ? "Waiting to reconnect" : "Disconnected", delay ? "pending" : "offline");
       render();
       clearTimeout(reconnect);
       if (!nicknameRejected) reconnect = setTimeout(connect,
         Math.max(delay, Math.min(8000, 1000 * (2 ** attempts++))));
     });
   } catch {
-    connection.textContent = "Invalid IRC address";
+    showConnection("Invalid IRC address", "offline");
   }
 }
 

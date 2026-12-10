@@ -4,21 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRC Games</title>
-  <link rel="stylesheet" href="./style.css?v=exit-icon">
+  <link rel="stylesheet" href="./style.css?v=connection-chip">
   <link rel="stylesheet" href="./games/chess-piece.css">
   <link rel="stylesheet" href="./games/chess.css?v=artwork">
   <link rel="stylesheet" href="./games/checkers.css?v=artwork">
   <link rel="stylesheet" href="./games/othello.css?v=pass">
   <link rel="stylesheet" href="./games/go.css">
   <script src="./theme.js" defer></script>
-  <script type="module" src="./app.js?v=othello-pass"></script>
+  <script type="module" src="./app.js?v=connection-chip"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
       <div class="identity">
-        <a href="./#nickname" id="identity"></a><span id="connection" role="status"></span>
+        <div class="identity-chip">
+          <a href="./#nickname" id="identity"></a>
+          <span id="connection" role="status"><span class="connection-text"></span></span>
+        </div>
         <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
       </div>
     </header>
