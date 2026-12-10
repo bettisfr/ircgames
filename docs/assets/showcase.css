@@ -2,41 +2,8 @@
 .showcase-section h2 { font-size: clamp(1.35rem, 3vw, 2rem); }
 .deck-intro { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .deck-card { margin: 0; min-width: 0; }
-.card-back {
-  aspect-ratio: 76 / 126;
-  border-radius: .45rem;
-  box-shadow: 0 2px 6px #10132140;
-  overflow: hidden;
-}
 .deck-card figcaption { margin-top: .35rem; font-size: .79rem; line-height: 1.2; color: var(--muted); }
 .back-sample { width: clamp(4.5rem, 10vw, 6.5rem); flex: none; text-align: center; }
-.card-back {
-  border: .22rem solid #f4eddd;
-  background: repeating-linear-gradient(45deg, #343238 0 1px, #d6d2c9 1px 2px);
-  display: grid;
-  place-items: center;
-}
-.back-frame {
-  position: relative;
-  width: 84%;
-  height: 89%;
-  border: 2px solid #e6decb;
-  outline: 1px solid #292932;
-  display: grid;
-  place-items: center;
-  background:
-    repeating-linear-gradient(0deg, #24232b 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(90deg, #24232b 0 1px, #a4a19b 1px 4px);
-}
-.back-frame span {
-  width: 63%;
-  aspect-ratio: 5 / 7;
-  border-radius: 50%;
-  border: 2px solid #37343b;
-  outline: 2px double #f7eed7;
-  background: repeating-linear-gradient(42deg, #24232b 0 1px, #cfcbc3 1px 3px);
-  box-shadow: 0 0 0 4px #a4a19b;
-}
 .showcase-suit { margin-block: 1.15rem; }
 .showcase-suit h3, .board-sample h3 { margin: 0 0 .65rem; }
 .deck-row {

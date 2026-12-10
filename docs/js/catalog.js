@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=go-preview-stones";
+import { games } from "../games/index.js?v=card-games";
 import { gamePreview } from "./game-art.js?v=connect-four-playable";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
@@ -34,25 +34,14 @@ profile.onsubmit = event => {
   if (saveNickname()) status.textContent = "Nickname saved for this tab.";
 };
 
-const planned = [
-  { id: "briscola", title: "Briscola", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
-  { id: "tressette", title: "Tressette", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
-  { id: "scopa", title: "Scopa", category: "card", modes: { duel: { label: "1vs1" } } },
-  { id: "scopone", title: "Scopone scientifico", category: "card", modes: { teams: { label: "2vs2" } } },
-];
-
-const upcoming = planned.filter(game => !Object.hasOwn(games, game.id));
-for (const [id, game] of [...Object.entries(games), ...upcoming.map(game => [game.id, game])]) {
-  const playable = Object.hasOwn(games, id);
+for (const [id, game] of Object.entries(games)) {
   const item = document.createElement("li");
-  const card = document.createElement(playable ? "a" : "article");
+  const card = document.createElement("a");
   card.className = "game-card";
-  if (playable) {
-    card.href = `./play.html#${encodeURIComponent(id)}`;
-    card.onclick = event => {
-      if (!saveNickname()) event.preventDefault();
-    };
-  }
+  card.href = `./play.html#${encodeURIComponent(id)}`;
+  card.onclick = event => {
+    if (!saveNickname()) event.preventDefault();
+  };
   card.append(gamePreview(id, game));
 
   const details = document.createElement("div");
@@ -63,9 +52,8 @@ for (const [id, game] of [...Object.entries(games), ...upcoming.map(game => [gam
   modes.className = "game-mode";
   modes.textContent = Object.values(game.modes).map(mode => mode.label).join(" · ");
   const action = document.createElement("span");
-  action.className = playable ? "game-play" : "game-planned";
-  if (playable) labelWithIcon(action, "Play", "play");
-  else action.textContent = "Planned";
+  action.className = "game-play";
+  labelWithIcon(action, "Play", "play");
   const meta = document.createElement("div");
   meta.className = "game-meta";
   meta.append(modes, action);

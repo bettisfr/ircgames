@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { briscola, scopa, scopone, tressette } from "../docs/games/cards/index.js";
+import { captureOptions, fishing, playableCards } from "../docs/games/cards/rules.js";
+import { topicFor } from "../docs/js/transport/wire.js";
+
+const games = { briscola, scopa, scopone, tressette };
+
+test("Scopa requires an exact match before a combination and keeps competing sums", () => {
+  assert.deepEqual(captureOptions([0, 3, 14, 24], 34), [[14], [24]]);
+  assert.deepEqual(captureOptions([0, 2, 3, 5], 16), [[0, 5], [2, 3]]);
+  assert.deepEqual(captureOptions([9], 18), []);
+});
+
+test("Tressette requires the led suit, while Briscola lets you play any card", () => {
+  assert.deepEqual(playableCards("tressette", [1, 13, 24], [17]), [13]);
+  assert.deepEqual(playableCards("tressette", [1, 13, 24], [37]), [1, 13, 24]);
+  assert.deepEqual(playableCards("briscola", [1, 13, 24], [17]), [1, 13, 24]);
+});
+
+test("A trump wins at Briscola, while a three beats an ace of the led suit at Tressette", () => {
+  const trump = { ...briscola.initial(2, 0), trump: 12, hands: [[0], [11]], stock: [] };
+  const trumpTrick = briscola.action(briscola.action(trump, 0, 0), 1, 11);
+  assert.deepEqual(trumpTrick.won[1], [0, 11]);
+  assert.deepEqual(trumpTrick.scores, [0, 11]);
+
+  const lead = { ...tressette.initial(2, 0), hands: [[20], [22]], stock: [] };
+  const ledTrick = tressette.action(tressette.action(lead, 0, 20), 1, 22);
+  assert.deepEqual(ledTrick.won[1], [20, 22]);
+  assert.deepEqual(ledTrick.scores, [0, 2]);
+});
+
+test("Scopa counts a sweep during a deal but not on the final card", () => {
+  const end = { ...scopa.initial(2, 0), hands: [[6], []], stock: [], table: [16], sweeps: [2, 0] };
+  assert.equal(scopa.action(end, 0, [6, []]), null);
+  assert.equal(scopa.action(end, 0, [6, [16]]).breakdown[0][4], 2);
+  const earlier = { ...end, hands: [[6], [36]] };
+  assert.equal(scopa.action(earlier, 0, [6, [16]]).sweeps[0], 3);
+});
+
+for (const [kind, game] of Object.entries(games)) {
+  for (const { seats } of Object.values(game.modes)) {
+    test(`${game.title} with ${seats} seats deals, plays and scores complete hands`, () => {
+      for (let run = 0; run < 40; run++) {
+        const opening = run % seats;
+        let board = game.initial(seats, opening);
+        assert.equal(board.turn, opening);
+        let move = 0;
+        while (board.turn !== null) {
+          assert(move < 40);
+          assert(game.validState(board, seats));
+          const seat = board.turn;
+          const legal = playableCards(kind, board.hands[seat], board.table);
+          const card = legal[(run + move) % legal.length];
+          const options = fishing(kind) ? captureOptions(board.table, card) : [];
+          const action = fishing(kind) ? [card, options[0] ?? []] : card;
+          assert.equal(game.action(board, (seat + 1) % seats, action), null);
+          board = game.action(board, seat, action);
+          assert(board);
+          move++;
+        }
+        assert.equal(move, kind === "scopa" ? 36 : 40);
+        assert.equal(board.won.flat().length, 40);
+        const total = board.scores[0] + board.scores[1];
+        if (kind === "briscola") assert.equal(total, 120);
+        if (kind === "tressette") assert.equal(total, 11);
+        if (!game.finished(board)) assert.equal(game.action(board, 0, "deal").turn, (opening + 1) % seats);
+      }
+    });
+  }
+}
+
+test("Card snapshots expose one hand and channel topics expose none", () => {
+  const board = scopone.initial(4, 0);
+  const state = { game: "scopone", board, lastMove: [1, []] };
+  assert.deepEqual(JSON.parse(topicFor(state, true)), { game: "scopone", remote: true });
+  for (let seat = 0; seat < 4; seat++) {
+    const view = scopone.privateView(board, seat);
+    assert(scopone.validView(view, seat, 4));
+    assert.deepEqual(view[4], board.hands[seat]);
+    assert.deepEqual(view[5], []);
+    assert.deepEqual(view[3], [10, 10, 10, 10]);
+    assert(!scopone.validState(view, 4));
+  }
+});

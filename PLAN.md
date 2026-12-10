@@ -2,7 +2,7 @@
 
 Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Connect Four, Briscola, Tressette and Scopa. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
 
-The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four in 1v1. Planned card games include Briscola and Tressette in 1v1 and 2v2, Scopa in 1v1 and Scopone scientifico in 2v2.
+The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four in 1v1. Briscola and Tressette support 1v1 and 2v2, Scopa supports 1v1, and Scopone scientifico supports 2v2.
 
 ## Player experience
 
@@ -19,7 +19,7 @@ The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and 
 - A public IRC lobby is used for discovery. A browser asks about open tables for a selected game, and hosts reply directly. Each table uses a temporary IRC channel. Updates carry a revision so clients can recognize stale actions.
 - The IRC topic can hold a public table summary and a compact snapshot such as the tic-tac-toe board, subject to server limits. Availability after everyone leaves depends on the network. IRC history is another option to evaluate.
 - The host's browser coordinates the prototype. Reconnection distinguishes a player's seat from their IRC presence. Host transfer remains an open design question.
-- For hidden-information games, a dealer bot could hold the deck and hands, send each player their own view, and publish public actions.
+- For card games, the host keeps the deck and hands and sends each player their own view over IRC direct messages. The topic contains table metadata and the revision used to request the latest view.
 
 ## Implementation plan
 
@@ -27,6 +27,6 @@ The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and 
 2. Test the public lobby and a 1v1 tic-tac-toe table in two browsers. Verify discovery, seating, leaving, rejoining and starting.
 3. Complete tic-tac-toe and verify valid turns, wins, draws and recovery after a reload.
 4. Verify that Othello, chess, Italian checkers, Go and Connect Four reuse the lobby and table with their own rules and interfaces. Recover large board states after a browser reload.
-5. Add 2v2 Briscola to verify four seats, teams and private hands.
+5. Verify the four card games use the shared table, including four-seat seating, team scoring, private hand delivery and reconnecting to a deal.
 
 See the [README](README.md) for the local setup and acceptance test.

@@ -2,6 +2,8 @@
 
 A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
+The catalog also offers Briscola and Tressette in 1vs1 and 2vs2, Scopa in 1vs1, and Scopone scientifico in 2vs2. In four-player games, seats 1 and 3 form Team A and seats 2 and 4 form Team B.
+
 ## Public test
 
 For a short end-to-end test, open the catalog in both browsers and select the game. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) automatically carries the game and chat traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
@@ -15,6 +17,14 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 - **Othello** follows the [World Othello Federation rules](https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english). The game passes automatically when a player has no legal placement.
 - **Go** uses a 19×19 board with positional superko, area scoring, 7.5 komi for White, and two consecutive passes to score the board as played. Suicide is forbidden in this variant of the [Tromp–Taylor rules](https://tromp.github.io/go.html).
 - **Connect Four** uses a seven-column, six-row board. Drop a disc into a column and connect four horizontally, vertically or diagonally to win.
+
+## Card-game rules
+
+- **Briscola** uses three-card hands, a face-up trump card and a single 120-point deal. [Briscola rules](https://www.pagat.com/aceten/briscola.html)
+- **Tressette** plays to 21 points with follow-suit play, the last-trick point and no declarations. In 1vs1, players draw and show replacement cards after each trick until the stock is empty. [Partnership rules](https://www.pagat.com/tressette/tressette.html) and [two-player rules](https://www.pagat.com/tressette/spizzichino.html)
+- **Scopa** plays to 11 points with three-card hands and four cards on the table at the start. **Scopone scientifico** uses the same scoring with ten cards per player and an empty starting table. [Scopa rules](https://www.pagat.com/fishing/scopa.html) and [Scopone rules](https://www.pagat.com/fishing/scopone.html)
+
+The host's browser deals the deck and validates moves. The IRC channel topic carries table metadata, and the host sends each player a separate view by direct message. Other players' hands and the stock order stay out of that view. The host and IRC server can read the cards.
 
 ## Repository layout
 

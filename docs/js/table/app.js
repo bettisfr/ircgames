@@ -1,11 +1,11 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=go-preview-stones";
-import { tableChat } from "./chat.js";
-import { renderTable, seatArrivalMs } from "./view.js?v=seat-arrival";
+import { games } from "../../games/index.js?v=card-games";
+import { tableChat } from "./chat.js?v=card-games";
+import { renderTable, seatArrivalMs } from "./view.js?v=card-games";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
-  SNAPSHOT_CHUNK_SIZE, topicFor } from "../transport/wire.js";
+  SNAPSHOT_CHUNK_SIZE, topicFor } from "../transport/wire.js?v=card-games";
 
 const prefix = "#ircgames-";
 const lobby = "#ircgames-lobby";
@@ -45,7 +45,7 @@ let transition;
 let previewedMove;
 const seatArrivals = new Map();
 
-function readState(value) {
+function readState(value, audience = null) {
   try {
     const item = JSON.parse(value);
     const game = Object.hasOwn(games, item.game) && games[item.game];
@@ -55,10 +55,13 @@ function readState(value) {
         && item.players.every(player => player === null || validNick(player))
         && Number.isSafeInteger(item.rev) && item.rev >= 0
         && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
-        && (item.starter === undefined || item.starter === 0 || item.starter === 1)
-        && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < 3))
+        && (item.starter === undefined || (Number.isInteger(item.starter) && item.starter >= 0 && item.starter < mode.seats))
+        && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < (1 << mode.seats) - 1))
         && (item.board === null || (item.players.every(Boolean) &&
-          (item.remote === true ? item.board === undefined : game.validState(item.board))))
+          (item.remote === true ? item.board === undefined
+            : audience === null || !game.privateHands
+              ? game.validState(item.board, mode.seats)
+              : game.validView(item.board, item.players.indexOf(audience), mode.seats))))
         && (item.lastMove == null || !game.validLastMove || game.validLastMove(item.board, item.lastMove))) {
       return item;
     }
@@ -79,12 +82,12 @@ function showConnection(label, state) {
   connectionText.textContent = label;
 }
 
-function chatPeer() {
-  if (!ready || !joined || !state?.players.includes(nick)) return null;
-  return state.players.find(player => player && player !== nick);
+function chatPeers() {
+  if (!ready || !joined || !state?.players.includes(nick)) return [];
+  return state.players.filter(player => player && player !== nick);
 }
 
-const chat = tableChat(nick, chatPeer, (peer, text) => {
+const chat = tableChat(nick, chatPeers, (peer, text) => {
   irc.send(`PRIVMSG ${peer} :ig1 chat ${room} ${text}`);
 });
 
@@ -160,7 +163,10 @@ const commands = {
   enter(channel) { openRoom(channel, null); },
   refresh,
   back() { page = "home"; render(); },
-  start() { publish({ board: games[gameId].initial() }); },
+  start() {
+    const game = games[gameId];
+    publish({ board: game.privateHands ? game.initial(state.players.length, state.starter ?? 0) : game.initial() });
+  },
   play,
   rematch() {
     if (state.host === nick) acceptRematch(nick, state.round ?? 0);
@@ -175,8 +181,10 @@ function remember() {
   }));
 }
 
-function createRoom() {
-  const [mode, config] = Object.entries(games[gameId].modes)[0];
+function createRoom(mode) {
+  const game = games[gameId];
+  const config = game.modes[mode];
+  if (!config) return;
   const players = Array(config.seats).fill(null);
   players[0] = nick;
   openRoom(prefix + hex(), { v: 1, game: gameId, mode, host: nick, players, rev: 0, board: null });
@@ -291,11 +299,17 @@ function updateState(next) {
 
 function publish(changes, step) {
   updateState({ ...state, ...changes, rev: state.rev + 1 });
-  const topic = topicFor(state);
-  if (step && topic !== JSON.stringify(state)) {
+  const privateHands = games[gameId].privateHands;
+  const topic = topicFor(state, privateHands);
+  if (!privateHands && step && topic !== JSON.stringify(state)) {
     irc.send(`PRIVMSG ${room} :ig1 step ${state.rev} ${step.sender} ${JSON.stringify(step.action)}`);
   }
   irc.send(`TOPIC ${room} :${topic}`);
+  if (privateHands && state.board !== null) {
+    state.players.forEach((player, seat) => {
+      if (player !== nick) sendPrivateView(player, seat);
+    });
+  }
   remember();
   render();
 }
@@ -321,18 +335,20 @@ function acceptRematch(sender, round) {
   if (seat < 0 || state.board === null || !game.finished(state.board) || round !== (state.round ?? 0)) return;
   const accepted = (state.rematch ?? 0) | (1 << seat);
   if (accepted === state.rematch) return;
-  if (accepted === 3) publish({
-    board: game.restart ? game.restart(state.board) : game.initial(),
-    round: round + 1, starter: 1 - (state.starter ?? 0), rematch: 0,
+  const nextStarter = ((state.starter ?? 0) + 1) % state.players.length;
+  if (accepted === (1 << state.players.length) - 1) publish({
+    board: game.restart ? game.restart(state.board, nextStarter) : game.initial(),
+    round: round + 1, starter: nextStarter, rematch: 0,
     lastMove: null, gameNotice: undefined,
   });
   else publish({ rematch: accepted });
 }
 
 function snapshot(value, sender) {
-  const next = readState(value);
+  const next = readState(value, nick);
   if (!next || (sender && next.host !== sender)
       || (state && (next.host !== state.host || next.rev < state.rev))) return;
+  if (games[next.game].privateHands && next.board != null) return;
   if (state?.rev === next.rev && state.remote !== true) return;
   updateState(next);
   gameId = next.game;
@@ -348,7 +364,11 @@ function requestSnapshot() {
       || snapshotRequest?.rev === state.rev) return;
   const request = { id: hex(), rev: state.rev, parts: new Map() };
   snapshotRequest = request;
-  irc.send(`PRIVMSG ${state.host} :ig1 sync ${room} ${request.id}`);
+  const ask = () => {
+    if (snapshotRequest === request) irc.send(`PRIVMSG ${state.host} :ig1 sync ${room} ${request.id}`);
+  };
+  if (games[gameId].privateHands) setTimeout(ask, 800);
+  else ask();
   const retry = () => {
     if (snapshotRequest !== request) return;
     if (Date.now() - request.activity < 5000) {
@@ -362,6 +382,10 @@ function requestSnapshot() {
 }
 
 function sendSnapshot(peer, id) {
+  if (games[gameId].privateHands) {
+    sendPrivateView(peer, state.players.indexOf(peer));
+    return;
+  }
   const chunks = encodeSnapshot(state);
   if (!chunks.length) return;
   const reply = { room, peer, id };
@@ -373,6 +397,28 @@ function sendSnapshot(peer, id) {
       irc.send(`PRIVMSG ${peer} :ig1 part ${room} ${id} ${rev} ${index} ${chunks.length} ${chunk}`);
     }, index * 350);
   });
+}
+
+function sendPrivateView(peer, seat) {
+  if (seat < 0) return;
+  const view = JSON.stringify(games[gameId].privateView(state.board, seat));
+  irc.send(`PRIVMSG ${peer} :ig1 view ${room} ${state.rev} ${view}`);
+}
+
+function receivePrivateView(sender, text) {
+  const message = /^ig1 view (\S+) (\d+) (.+)$/.exec(text);
+  if (!message || !state?.remote || sender !== state.host || message[1] !== room || Number(message[2]) !== state.rev
+      || !games[gameId].privateHands || !state.players.includes(nick)) return;
+  const { remote, ...metadata } = state;
+  let board;
+  try { board = JSON.parse(message[3]); } catch { return; }
+  const next = readState(JSON.stringify({ ...metadata, board }), nick);
+  if (!next) return;
+  updateState(next);
+  snapshotRequest = undefined;
+  pending = false;
+  remember();
+  render();
 }
 
 function receivePart(sender, text) {
@@ -397,7 +443,7 @@ function receivePart(sender, text) {
 
 function receiveStep(sender, text) {
   const step = /^ig1 step (\d+) (\S+) (.+)$/.exec(text);
-  if (!step || sender !== state?.host || state.host === nick || state.board == null
+  if (!step || sender !== state?.host || state.host === nick || state.board == null || games[gameId].privateHands
       || Number(step[1]) !== state.rev + 1 || !state.players.includes(step[2])) return;
   const action = actionFrom(step[3]);
   if (action === undefined) return;
@@ -436,7 +482,9 @@ function receive(command, sender, params) {
     }
   } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 chat ")) {
     const message = /^ig1 chat (\S+) (.+)$/.exec(params[1]);
-    if (message && message[1] === room && sender === chatPeer()) chat.add(sender, message[2]);
+    if (message && message[1] === room && chatPeers().includes(sender)) chat.add(sender, message[2]);
+  } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 view ")) {
+    receivePrivateView(sender, params[1]);
   } else if (command === "PRIVMSG" && params[0] === nick && params[1].startsWith("ig1 sync ")) {
     const request = /^ig1 sync (\S+) ([a-f0-9]{16})$/.exec(params[1]);
     if (request && request[1] === room && joined && state?.host === nick

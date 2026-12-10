@@ -4,7 +4,7 @@ const chatClock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 
-export function tableChat(nick, peer, send) {
+export function tableChat(nick, peers, send) {
   const panel = document.querySelector("#chat");
   const messages = document.querySelector("#messages");
   const form = document.querySelector("#chat-form");
@@ -28,15 +28,15 @@ export function tableChat(nick, peer, send) {
   input.oninput = () => input.setCustomValidity("");
   form.onsubmit = event => {
     event.preventDefault();
-    const recipient = peer();
+    const recipients = peers();
     const text = input.value.replace(/[\x00-\x1f\x7f]/g, " ").trim();
-    if (!recipient || !text) return;
+    if (!recipients.length || !text) return;
     if (new TextEncoder().encode(text).length > 240) {
       input.setCustomValidity("This message is too long. Try a shorter message.");
       input.reportValidity();
       return;
     }
-    send(recipient, text);
+    for (const recipient of recipients) send(recipient, text);
     add(nick, text);
     input.value = "";
   };
@@ -49,7 +49,7 @@ export function tableChat(nick, peer, send) {
     },
     update(visible) {
       panel.hidden = !visible;
-      input.disabled = submit.disabled = !peer();
+      input.disabled = submit.disabled = !peers().length;
     },
   };
 }

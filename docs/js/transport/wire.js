@@ -4,9 +4,11 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 export const SNAPSHOT_CHUNK_SIZE = 280;
 export const MAX_SNAPSHOT_CHUNKS = 512;
 
-export function topicFor(state) {
-  const json = JSON.stringify(state);
-  if (encoder.encode(json).length <= 260) return json;
+export function topicFor(state, privateHands = false) {
+  if (!privateHands || state.board === null) {
+    const json = JSON.stringify(state);
+    if (encoder.encode(json).length <= 260) return json;
+  }
   const { board, lastMove, ...metadata } = state;
   return JSON.stringify({ ...metadata, remote: true });
 }

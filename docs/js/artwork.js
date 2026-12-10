@@ -1,9 +1,10 @@
-import { games } from "../games/index.js?v=go-preview-stones";
+import { games } from "../games/index.js?v=card-games";
 import { chessPiece } from "../games/chess/piece.js";
-import { cardFace, suits } from "./cards/piacentine.js?v=preview-faces";
+import { cardFace, createCardBack, suits } from "./cards/piacentine.js?v=card-games";
 import { element } from "./ui/controls.js";
 
 const deck = document.querySelector("#deck");
+document.querySelector(".back-sample").prepend(createCardBack());
 for (const suit of suits) {
   const section = element("section", "", "showcase-suit");
   const heading = element("h3", suit.name);
@@ -18,6 +19,7 @@ const boards = document.querySelector("#boards");
 const samples = { tris: [0, 4, 8], othello: [26, 18], chess: ["e2e4"], "connect-four": [2, 1, 4, 2, 3, 3, 1, 5, 3] };
 
 for (const [id, game] of Object.entries(games)) {
+  if (game.category !== "board") continue;
   const article = element("article", "", "panel board-sample");
   article.append(element("h3", game.title));
   const pieces = element("div", "", "piece-samples");

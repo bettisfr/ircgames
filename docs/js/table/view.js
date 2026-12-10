@@ -9,8 +9,12 @@ function lobbyView(screen, actions, context) {
   artwork.classList.add("game-entry-art");
   screen.append(artwork);
   if (page === "home") {
-    actions.append(button("Create", "create", commands.create, { disabled: !ready, primary: true }),
-      button("Join", "people", commands.list, { disabled: !ready }));
+    const modes = Object.entries(game.modes);
+    for (const [mode, config] of modes) {
+      actions.append(button(modes.length === 1 ? "Create" : `Create ${config.label}`, "create",
+        () => commands.create(mode), { disabled: !ready, primary: true }));
+    }
+    actions.append(button("Join", "people", commands.list, { disabled: !ready }));
     if (nicknameRejected) {
       const change = element("a", "Choose another nickname", "text-link");
       change.href = "./#nickname";
@@ -66,7 +70,9 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
     const token = element("span", "", "waiting-seat-token");
     if (game.mark && game.markForSeat) token.append(game.mark(game.markForSeat(index, starter)));
     const label = element("span", `Seat ${index + 1}`, "waiting-seat-label");
-    if (index === starter) label.textContent += ` · Starts as ${game.firstMark ?? "X"}`;
+    if (state.players.length === 4) label.textContent += index % 2 ? " · Team B" : " · Team A";
+    if (index === starter && game.firstMark) label.textContent += ` · Starts as ${game.firstMark}`;
+    else if (index === starter) label.textContent += " · Starts";
     const details = element("div", "", "waiting-seat-details");
     details.append(label, element("strong", player === nick ? `${player} (you)` : player || "Open seat"));
     item.append(token, details);

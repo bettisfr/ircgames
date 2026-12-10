@@ -1,0 +1,219 @@
+import { createCardBack, createCardFace, suits } from "../../js/cards/piacentine.js?v=card-games";
+import { button } from "../../js/ui/controls.js";
+import { colorResult } from "../../js/ui/result.js";
+import { applyCardMove, captureOptions, finished, fishing, playableCards, rank, startDeal, suit, targets } from "./rules.js";
+
+const duel = { label: "1vs1", seats: 2 };
+const teams = { label: "2vs2", seats: 4 };
+const names = ["Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Fante", "Cavallo", "Re"];
+const isCard = card => Number.isInteger(card) && card >= 0 && card < 40;
+const cards = value => Array.isArray(value) && value.length <= 40 && value.every(isCard);
+const points = value => Number.isSafeInteger(value) && value >= 0;
+const scores = value => Array.isArray(value) && value.length === 2 && value.every(points);
+const scoreDetails = value => value === null || (Array.isArray(value) && value.length === 2
+  && value.every(line => Array.isArray(line) && (line.length === 1 || line.length === 5) && line.every(points)));
+const seatIndex = (value, count) => Number.isInteger(value) && value >= 0 && value < count;
+const lastPlay = (value, count) => value === null || (Array.isArray(value) && value.length >= 2
+  && seatIndex(value[0], count) && cards(value.slice(1)));
+
+function validBoard(board, count) {
+  if (!board || ![2, 4].includes(count) || !Array.isArray(board.hands) || board.hands.length !== count
+      || !board.hands.every(cards) || !cards(board.stock) || !cards(board.table)
+      || !Array.isArray(board.won) || board.won.length !== 2 || !board.won.every(cards)
+      || !scores(board.scores) || !scores(board.sweeps) || !scoreDetails(board.breakdown)
+      || !seatIndex(board.opening, count) || !(board.turn === null ? board.breakdown !== null : seatIndex(board.turn, count))
+      || !(board.trump === null || isCard(board.trump)) || !lastPlay(board.last, count)
+      || !(board.lastCapture === null || seatIndex(board.lastCapture, count)) || !points(board.number) || !cards(board.shown)) return false;
+  const all = [...board.hands.flat(), ...board.stock, ...board.table, ...board.won.flat()];
+  return all.length === 40 && new Set(all).size === 40;
+}
+
+function privateView(board, seat) {
+  return [board.turn, board.scores, board.breakdown, board.hands.map(hand => hand.length),
+    board.hands[seat] ?? [], board.table, board.trump, board.stock.length,
+    board.last, board.number, board.shown];
+}
+
+function validView(view, seat, count) {
+  if (!Array.isArray(view) || view.length !== 11) return false;
+  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, shown] = view;
+  return (turn === null ? breakdown !== null : seatIndex(turn, count)) && scores(totals)
+    && scoreDetails(breakdown) && Array.isArray(sizes) && sizes.length === count
+    && sizes.every(size => Number.isInteger(size) && size >= 0 && size <= 10)
+    && cards(hand) && hand.length === sizes[seat] && new Set(hand).size === hand.length && cards(table)
+    && (trump === null || isCard(trump)) && points(stock) && stock <= 40
+    && lastPlay(last, count) && points(number) && cards(shown);
+}
+
+function cardLabel(card) {
+  return `${names[rank(card) - 1]} of ${suits[suit(card)].name}`;
+}
+
+function cardFace(card) {
+  const face = createCardFace(suits[suit(card)].id, rank(card));
+  face.setAttribute("role", "img");
+  face.setAttribute("aria-label", cardLabel(card));
+  return face;
+}
+
+function cardButton(card, onClick, element) {
+  const control = element("button", "", "card-action");
+  control.type = "button";
+  control.setAttribute("aria-label", cardLabel(card));
+  control.append(cardFace(card));
+  control.onclick = onClick;
+  return control;
+}
+
+function renderTable(kind, view, { seat, canPlay, players }, play, element) {
+  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, shown] = view;
+  const teamsMode = players.length === 4;
+  const label = side => teamsMode ? `Team ${side ? "B" : "A"}` : players[side];
+  const over = finished(kind, totals, breakdown);
+  const winner = over && totals[0] !== totals[1] ? Number(totals[1] > totals[0]) : null;
+  const waiting = turn !== null && turn !== seat;
+  const active = canPlay && turn === seat;
+  const isFishing = fishing(kind);
+  const statusText = over ? (winner === null ? "Draw" : `${label(winner)} wins`)
+    : turn === null ? "Deal complete" : waiting ? `${players[turn]}’s turn` : "Your turn";
+  const status = element("p", statusText, `game-status${waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
+  status.setAttribute("role", "status");
+  colorResult(status, seat < 0 ? seat : seat % 2, winner);
+  if (waiting) {
+    const hourglass = element("span", "", "hourglass");
+    hourglass.setAttribute("aria-hidden", "true");
+    status.prepend(hourglass);
+  }
+
+  const body = element("div", "", "card-table-content");
+  const score = element("ul", "", "card-score");
+  totals.forEach((value, side) => {
+    const item = element("li");
+    item.append(element("span", label(side)), element("strong", String(value)));
+    score.append(item);
+  });
+  const counts = sizes.map((size, index) => `${players[index]}${teamsMode ? (index % 2 ? " (B)" : " (A)") : ""} ${size}`).join(" · ");
+  const stockCount = element("div", "", "card-stock");
+  if (stock) stockCount.append(createCardBack());
+  stockCount.append(element("p", `Deal ${number} · ${stock} in stock`, "muted"));
+  body.append(score, stockCount, element("p", counts, "card-hand-counts muted"));
+
+  const surface = element("div", "", "card-surface");
+  const tableCards = element("div", "", "card-fan");
+  tableCards.setAttribute("aria-label", isFishing ? "Table cards" : "Current trick");
+  const note = element("p", "", "card-capture-note");
+  note.setAttribute("aria-live", "polite");
+  const capture = button("Capture", "play", () => play([selected, [...chosen]]), { primary: true });
+  capture.hidden = true;
+  let selected = null;
+  let choices = [];
+  let chosen = new Set();
+  const handControls = new Map();
+  function showTable() {
+    tableCards.replaceChildren();
+    for (const card of table) {
+      if (!choices.length) {
+        tableCards.append(cardFace(card));
+        continue;
+      }
+      const control = cardButton(card, () => {
+        if (chosen.has(card)) chosen.delete(card);
+        else chosen.add(card);
+        showTable();
+        tableCards.querySelector(`[data-card="${card}"]`)?.focus();
+      }, element);
+      control.dataset.card = card;
+      control.disabled = !chosen.has(card) && !choices.some(option => option.includes(card) && [...chosen].every(other => option.includes(other)));
+      control.setAttribute("aria-pressed", String(chosen.has(card)));
+      tableCards.append(control);
+    }
+    capture.hidden = !choices.length;
+    capture.disabled = !choices.some(option => option.length === chosen.size && option.every(card => chosen.has(card)));
+    note.textContent = choices.length ? "Choose which cards to capture." : "";
+    for (const [card, control] of handControls) control.setAttribute("aria-pressed", String(card === selected));
+  }
+  surface.append(element("h2", isFishing ? "Table" : "Trick"), tableCards, note, capture);
+  if (!table.length) tableCards.append(element("span", "No cards on the table.", "muted"));
+  else showTable();
+
+  if (trump !== null) {
+    const trumpPanel = element("div", "", "card-trump");
+    trumpPanel.append(element("span", "Trump", "muted"), cardFace(trump));
+    surface.append(trumpPanel);
+  }
+  body.append(surface);
+  if (last) {
+    const summary = element("details", "", "card-last");
+    const text = isFishing ? (last.length > 2 ? `${players[last[0]]} captured` : `${players[last[0]]} played`) : `${players[last[0]]} took the last trick`;
+    const recent = element("div", "", "card-fan");
+    recent.append(...last.slice(1).map(cardFace));
+    summary.append(element("summary", text), recent);
+    body.append(summary);
+    if (shown.length) {
+      const reveals = element("div", "", "card-fan");
+      reveals.append(...shown.map(cardFace));
+      const draws = element("div", "", "card-draws");
+      draws.append(element("p", "Revealed draws", "muted"), reveals);
+      body.append(draws);
+    }
+  }
+  if (hand.length) {
+    const own = element("section", "", "card-hand");
+    const handCards = element("div", "", "card-fan");
+    const legal = playableCards(kind, hand, table);
+    for (const card of [...hand].sort((a, b) => a - b)) {
+      const control = cardButton(card, () => {
+        if (!isFishing) {
+          play(card);
+          return;
+        }
+        const options = captureOptions(table, card);
+        if (options.length <= 1) {
+          play([card, options[0] ?? []]);
+          return;
+        }
+        selected = selected === card ? null : card;
+        choices = selected === null ? [] : options;
+        chosen = new Set();
+        showTable();
+      }, element);
+      control.disabled = !active || !legal.includes(card);
+      if (isFishing) handControls.set(card, control);
+      handCards.append(control);
+    }
+    own.append(element("h2", "Your hand"), handCards);
+    body.append(own);
+  }
+  if (breakdown) {
+    const results = element("ul", "", "card-breakdown");
+    breakdown.forEach((line, side) => results.append(element("li", isFishing
+      ? `${label(side)} · Cards ${line[0]} · Denari ${line[1]} · Settebello ${line[2]} · Primiera ${line[3]} · Scope ${line[4]}`
+      : `${label(side)} · ${line[0]} points this deal`)));
+    body.append(results);
+    if (!over) {
+      body.append(element("p", `Target: ${targets[kind]} points`, "muted"));
+      if (seat === 0) body.append(button("Next deal", "again", () => play("deal"), { disabled: !canPlay, primary: true }));
+      else body.append(element("p", "Waiting for the host to deal.", "muted"));
+    }
+  }
+  return [status, body];
+}
+
+function cardGame(kind, title, modes) {
+  return {
+    title, category: "card", modes, privateHands: true,
+    initial: (count, starter) => startDeal(kind, count, starter),
+    restart: (board, starter) => startDeal(kind, board.hands.length, starter),
+    validState: validBoard, validView, privateView,
+    finished: board => Array.isArray(board) ? finished(kind, board[1], board[2]) : finished(kind, board.scores, board.breakdown),
+    view: (board, seat) => Array.isArray(board) ? board : privateView(board, seat),
+    turn: board => Array.isArray(board) ? board[0] : board.turn,
+    render: (view, options, play, element) => renderTable(kind, view, options, play, element),
+    action: (board, seat, move) => applyCardMove(kind, board, seat, move),
+  };
+}
+
+export const briscola = cardGame("briscola", "Briscola", { duel, teams });
+export const tressette = cardGame("tressette", "Tressette", { duel, teams });
+export const scopa = cardGame("scopa", "Scopa", { duel });
+export const scopone = cardGame("scopone", "Scopone scientifico", { teams });

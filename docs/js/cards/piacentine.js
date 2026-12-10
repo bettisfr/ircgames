@@ -140,6 +140,17 @@ export function createCardFace(suit, rank) {
   return card;
 }
 
+export function createCardBack() {
+  const back = document.createElement("div");
+  back.className = "card-back";
+  back.setAttribute("aria-hidden", "true");
+  const frame = document.createElement("div");
+  frame.className = "back-frame";
+  frame.append(document.createElement("span"));
+  back.append(frame);
+  return back;
+}
+
 export function cardFace(suit, rank) {
   const label = courts[rank]?.name ?? (rank === 1 ? "Asso" : String(rank));
   const figure = document.createElement("figure");
