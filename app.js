@@ -195,9 +195,14 @@ function render() {
             else {
               const encoded = JSON.stringify(action);
               if (actionFrom(encoded) === undefined) return;
-              pending = true;
+              const request = Symbol();
+              pending = request;
               irc.send(`PRIVMSG ${room} :ig1 move ${state.rev} ${encoded}`);
-              setTimeout(() => { pending = false; if (page === "room") render(); }, 1500);
+              setTimeout(() => {
+                if (pending !== request) return;
+                pending = false;
+                if (page === "room") render();
+              }, 1500);
               render();
             }
           }, element));
@@ -307,7 +312,7 @@ function snapshot(value, sender) {
   const next = readState(value);
   if (!next || (sender && next.host !== sender)
       || (state && (next.host !== state.host || next.rev < state.rev))) return;
-  if (next.remote === true && state?.rev === next.rev && state.remote !== true) return;
+  if (state?.rev === next.rev && state.remote !== true) return;
   state = next;
   gameId = next.game;
   pending = false;
