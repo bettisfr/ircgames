@@ -84,6 +84,16 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
             expect(square).to_be_disabled()
             expect(square).to_have_attribute("aria-current", "true")
             expect(page.locator(".last-move")).to_have_count(1)
+            assert square.evaluate(
+                """(cell, mark) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = `var(--${mark.toLowerCase()})`;
+                    cell.append(probe);
+                    const matches = getComputedStyle(cell).borderTopColor === getComputedStyle(probe).color;
+                    probe.remove();
+                    return matches;
+                }""", mark
+            )
         if turn == 0:
             expect(guest.get_by_text("Your turn (O)", exact=True)).to_be_visible()
             expect(host.get_by_text(f"{names[1]}’s turn (O)", exact=True)).to_be_visible()

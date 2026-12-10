@@ -15,7 +15,6 @@
   --focus: #ffc285;
   --accent-ink: #222039;
   --turn-bg: #33304e;
-  --last-move: #ffc285;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -33,7 +32,6 @@
   --focus: #6945ae;
   --accent-ink: #fff;
   --turn-bg: #eee8ff;
-  --last-move: #a34a10;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -259,7 +257,9 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   border-radius: .75rem;
 }
 .cell:disabled { opacity: 1; }
-.cell.last-move { border-color: var(--last-move); box-shadow: inset 0 0 0 2px var(--last-move); }
+.cell.last-move:has(.mark-x) { --move-color: var(--x); }
+.cell.last-move:has(.mark-o) { --move-color: var(--o); }
+.cell.last-move { border-color: var(--move-color); box-shadow: inset 0 0 0 2px var(--move-color); }
 .mark { position: relative; display: inline-block; width: 54%; aspect-ratio: 1; }
 .mark-x::before, .mark-x::after {
   content: "";
