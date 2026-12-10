@@ -301,7 +301,9 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   overflow: auto;
 }
 .chat li { display: grid; gap: .04rem; overflow-wrap: anywhere; padding-block: .3rem; }
+.chat-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .55rem; }
 .chat strong { font-size: .84rem; color: var(--o); }
+.chat time { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (min-width: 47rem) {

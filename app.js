@@ -12,6 +12,7 @@ const chat = document.querySelector("#chat");
 const messages = document.querySelector("#messages");
 const chatForm = document.querySelector("#chat-form");
 const chatInput = document.querySelector("#chat-message");
+const chatClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 const requestedGame = location.hash.slice(1);
 const endpoint = configuredEndpoint;
 const hex = () => [...crypto.getRandomValues(new Uint8Array(8))]
@@ -80,8 +81,13 @@ function chatPeer() {
 }
 
 function addMessage(sender, text) {
+  const now = new Date();
   const message = element("li");
-  message.append(element("strong", sender === nick ? "You" : sender), element("span", text));
+  const meta = element("div", "", "chat-meta");
+  const time = element("time", chatClock.format(now));
+  time.dateTime = now.toISOString();
+  meta.append(element("strong", sender === nick ? "You" : sender), time);
+  message.append(meta, element("span", text));
   messages.append(message);
   if (messages.children.length > 50) messages.firstChild.remove();
   messages.scrollTop = messages.scrollHeight;

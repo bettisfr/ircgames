@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
@@ -60,7 +61,10 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         for author, reader, text in [(host, guest, "Good luck!"), (guest, host, "You too!")]:
             author.get_by_role("textbox", name="Message").fill(text)
             author.get_by_role("button", name="Send").click()
-            expect(reader.get_by_role("log").get_by_text(text)).to_be_visible()
+            message = reader.get_by_role("log").locator("li").filter(has_text=text)
+            expect(message).to_be_visible()
+            expect(message.locator("time")).to_have_text(re.compile(r"^\d{2}:\d{2}$"))
+            expect(author.get_by_role("log").locator("li").filter(has_text=text).locator("time")).to_be_visible()
     host.get_by_role("button", name="Start").click()
     expect(host.get_by_text("You start (X)", exact=True)).to_be_visible()
     expect(guest.get_by_text(f"{names[0]} starts (X)", exact=True)).to_be_visible()
