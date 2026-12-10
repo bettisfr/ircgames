@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=chess-promotion";
+import { games } from "../games/index.js?v=promotion-motion";
 import { chessPiece } from "../games/chess/piece.js";
 import { cardFace, suits } from "./cards/piacentine.js?v=preview-faces";
 import { element } from "./ui/controls.js";

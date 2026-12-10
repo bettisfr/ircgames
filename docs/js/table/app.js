@@ -1,5 +1,5 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=chess-promotion";
+import { games } from "../../games/index.js?v=promotion-motion";
 import { tableChat } from "./chat.js";
 import { renderTable } from "./view.js?v=room-list";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
@@ -38,6 +38,7 @@ let throttledUntil = 0;
 let snapshotRequest;
 let snapshotReply;
 let transition;
+let previewedMove;
 
 function readState(value) {
   try {
@@ -102,7 +103,8 @@ function render() {
   });
 }
 
-function play(action) {
+function play(action, previewed = false) {
+  if (previewed) previewedMove = { room, rev: state.rev, action };
   if (state.host === nick) {
     applyMove(nick, action);
     return;
@@ -115,9 +117,10 @@ function play(action) {
   setTimeout(() => {
     if (pending !== request) return;
     pending = false;
+    previewedMove = undefined;
     if (page === "room") render();
   }, 1500);
-  render();
+  if (!previewed) render();
 }
 
 const commands = {
@@ -152,6 +155,7 @@ function openRoom(channel, initial) {
   room = channel;
   state = initial;
   transition = undefined;
+  previewedMove = undefined;
   page = "room";
   joined = false;
   occupants = new Set();
@@ -171,6 +175,7 @@ function leaveRoom() {
   sessionStorage.removeItem("room");
   room = state = null;
   transition = undefined;
+  previewedMove = undefined;
   joined = false;
   snapshotRequest = snapshotReply = undefined;
   page = "home";
@@ -200,6 +205,11 @@ function updateState(next) {
   state = next;
   if (previous?.board === next.board && previous?.round === next.round) return;
   transition = undefined;
+  if (previewedMove?.room === room && next.rev > previewedMove.rev) {
+    const previewMatches = next.rev === previewedMove.rev + 1 && next.lastMove === previewedMove.action;
+    previewedMove = undefined;
+    if (previewMatches) return;
+  }
   const timing = games[next.game].moveAnimationMs;
   if (!timing || previous?.board == null || next.board == null
       || previous.game !== next.game || previous.rev + 1 !== next.rev

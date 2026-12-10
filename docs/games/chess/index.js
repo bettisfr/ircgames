@@ -120,8 +120,13 @@ function animateMove(grid, squares, files, ranks, recent, transition, element) {
   const previous = new Chess(transition.board.fen);
   const move = previous.moves({ square: from, verbose: true })
     .find(candidate => candidate.to === to && candidate.promotion === promotion);
-  if (!move) return;
+  if (move) animatePieces(grid, squares, files, ranks, previous, move, element, elapsed);
+}
 
+function animatePieces(grid, squares, files, ranks, previous, move, element, elapsed = 0) {
+  const { from, to } = move;
+  const layers = [];
+  const destinations = [];
   const coordinates = square => ({
     top: `${ranks.indexOf(square[1]) * 12.5}%`,
     left: `${files.indexOf(square[0]) * 12.5}%`,
@@ -133,14 +138,18 @@ function animateMove(grid, squares, files, ranks, recent, transition, element) {
     Object.assign(layer.style, coordinates(square));
     layer.append(chessPiece(piece.type, piece.color));
     grid.append(layer);
+    layers.push(layer);
     return layer;
   };
   const slide = (origin, destination) => {
-    squares.get(destination).classList.add("chess-motion-destination");
+    const target = squares.get(destination);
+    target.classList.add("chess-motion-destination");
+    destinations.push(target);
     const animation = overlay(origin).animate([coordinates(origin), coordinates(destination)], {
       duration: moveAnimationMs, fill: "both",
     });
     animation.currentTime = elapsed;
+    return animation;
   };
   if (move.captured) {
     const captured = move.isEnPassant() ? to[0] + from[1] : to;
@@ -151,7 +160,13 @@ function animateMove(grid, squares, files, ranks, recent, transition, element) {
   }
   if (move.isKingsideCastle()) slide("h" + from[1], "f" + from[1]);
   if (move.isQueensideCastle()) slide("a" + from[1], "d" + from[1]);
-  slide(from, to);
+  return {
+    animation: slide(from, to),
+    cleanup() {
+      for (const layer of layers) layer.remove();
+      for (const target of destinations) target.classList.remove("chess-motion-destination");
+    },
+  };
 }
 
 function render(state, { seat, starter, canPlay, players, lastMove, transition }, play, element) {
@@ -229,9 +244,9 @@ function render(state, { seat, starter, canPlay, players, lastMove, transition }
     }
   }
 
-  function submit(move) {
+  function submit(move, previewed = false) {
     const command = notation(move);
-    play(claiming ? claimPrefix + command : command);
+    play(claiming ? claimPrefix + command : command, previewed && !claiming);
   }
 
   function selectSquare(square) {
@@ -268,14 +283,22 @@ function render(state, { seat, starter, canPlay, players, lastMove, transition }
         button.append(chessPiece(move.promotion, engine.turn()));
         button.onclick = () => {
           choice.close();
-          submit(move);
+          submit(move, true);
         };
         pieces.append(button);
       }
       choice.replaceChildren(element("h2", "Promote pawn"), pieces,
         controlButton("Cancel", "cancel", cancelPromotion));
       chooseMoves();
-      choice.showModal();
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        choice.showModal();
+      } else {
+        const { animation, cleanup } = animatePieces(grid, squares, files, ranks, engine, matches[0], element);
+        animation.onfinish = () => {
+          cleanup();
+          if (choice.isConnected) choice.showModal();
+        };
+      }
     } else if (matches.length === 1) submit(matches[0]);
     else {
       selected = selected === square ? null : square;
