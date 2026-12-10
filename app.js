@@ -221,7 +221,7 @@ function render() {
         }
       }
     }
-    actions.append(button("Leave table", leaveRoom));
+    actions.append(button("Leave table", leaveRoom, false, "leave-table"));
   }
   screen.append(actions);
 }

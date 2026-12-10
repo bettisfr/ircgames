@@ -213,6 +213,14 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .table-layout:has(.chat[hidden]) { max-width: 43rem; }
 #screen h2 { margin-top: 1rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.2rem; }
+.leave-table { display: inline-flex; align-items: center; gap: .45rem; }
+.leave-table::before {
+  content: "";
+  width: 1.05rem;
+  height: 1.05rem;
+  background: currentColor;
+  mask: url("./exit.svg") center / contain no-repeat;
+}
 .rooms li {
   border-top: 1px solid var(--border);
   display: flex;
