@@ -29,4 +29,9 @@ The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and 
 4. Verify that Othello, chess, Italian checkers, Go and Connect Four reuse the lobby and table with their own rules and interfaces. Recover large board states after a browser reload.
 5. Verify the four card games use the shared table, including four-seat seating, team scoring, private hand delivery and reconnecting to a deal.
 
+## Partnership calls in Tressette
+
+- Record the table's agreed calling convention. **Busso** commonly asks the partner to play their highest card of the led suit and return that suit if they win. One convention uses **Ribusso** to announce the second-highest outstanding card and **La meglio** to ask who holds the highest outstanding card. These conventions vary by table. [Tressette rules and variations](https://www.pagat.com/tressette/tressette.html#variations)
+- Players can type calls in table chat today. Dedicated controls and bot interpretation are future work.
+
 See the [README](README.md) for the local setup and acceptance test.
