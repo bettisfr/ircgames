@@ -1,5 +1,6 @@
 import { Irc } from "./irc.js";
 import { games } from "./games/index.js?v=artwork";
+import { gamePreview } from "./game-art.js";
 import { configuredEndpoint, nicknamePattern } from "./session.js?v=turns";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
   SNAPSHOT_CHUNK_SIZE, topicFor } from "./wire.js";
@@ -128,6 +129,9 @@ function render() {
   chatInput.disabled = !peer;
   chatForm.querySelector("button").disabled = !peer;
   if (page === "home") {
+    const artwork = gamePreview(gameId, game);
+    artwork.classList.add("game-entry-art");
+    screen.append(artwork);
     actions.append(button("Create", createRoom, !ready, "primary"),
       button("Join", () => { page = "list"; refresh(); render(); }, !ready));
     if (nicknameRejected) {

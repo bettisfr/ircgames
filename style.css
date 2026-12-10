@@ -15,6 +15,7 @@
   --focus: #ffc285;
   --accent-ink: #222039;
   --turn-bg: #33304e;
+  --hourglass: #c4ccd8;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -32,6 +33,7 @@
   --focus: #6945ae;
   --accent-ink: #fff;
   --turn-bg: #eee8ff;
+  --hourglass: #556270;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -124,6 +126,13 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   gap: 1rem;
   aspect-ratio: 5 / 3;
   overflow: hidden;
+}
+.game-entry-art {
+  width: min(100%, 30rem);
+  margin-top: 1.15rem;
+  aspect-ratio: 2 / 1;
+  min-height: 9.5rem;
+  border-radius: .75rem;
 }
 .preview-tris { background: radial-gradient(circle at 50% 30%, #685584, #3c3258); }
 .preview-othello { background: radial-gradient(circle at 52% 25%, #52669a, #2c3b66); }
@@ -239,7 +248,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .hourglass {
   flex: 0 0 .85rem;
   height: 1.05rem;
-  background: var(--o);
+  background: var(--hourglass);
   clip-path: polygon(0 0, 100% 0, 100% 15%, 89% 15%, 67% 49%, 89% 85%, 100% 85%, 100% 100%,
     0 100%, 0 85%, 11% 85%, 33% 49%, 11% 15%, 0 15%);
   animation: turn-hourglass 1.8s ease-in-out infinite;
