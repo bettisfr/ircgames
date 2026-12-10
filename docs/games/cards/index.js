@@ -84,6 +84,15 @@ function trickLeaderFlag(element) {
   return flag;
 }
 
+function labeledCard(face, owner, element, leader = false) {
+  const item = element("figure", "", "card-played");
+  const caption = element("figcaption", "", "muted");
+  if (leader) caption.append(trickLeaderFlag(element));
+  caption.append(element("span", owner));
+  item.append(caption, face);
+  return item;
+}
+
 function trickLength(board) {
   return Array.isArray(board) ? board[5].length : board.table.length;
 }
@@ -217,13 +226,8 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
   function playedCard(card, index) {
     if (lead === null) return cardFace(card);
     const owner = players[(lead + index) % players.length];
-    const item = element("figure", "", "card-played");
     const face = card === undefined ? element("span", "", "card-trick-empty") : cardFace(card);
-    const caption = element("figcaption", "", "muted");
-    if (index === 0) caption.append(trickLeaderFlag(element));
-    caption.append(element("span", owner));
-    item.append(caption, face);
-    return item;
+    return labeledCard(face, owner, element, index === 0);
   }
   function showTable() {
     tableCards.replaceChildren();
@@ -285,7 +289,8 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
     body.append(summary);
     if (kind === "tressette" && revealed.length) {
       const reveals = element("div", "", "card-fan");
-      reveals.append(...revealed.map(cardFace));
+      reveals.append(...revealed.map((card, index) =>
+        labeledCard(cardFace(card), players[(last[0] + index) % players.length], element)));
       const draws = element("div", "", "card-draws");
       draws.append(element("p", "Revealed draws", "muted"), reveals);
       body.append(draws);
