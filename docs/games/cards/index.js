@@ -1,7 +1,7 @@
 import { createCardBack, createCardFace, suits } from "../../js/cards/piacentine.js?v=card-games";
 import { button } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
-import { applyCardMove, captureOptions, finished, fishing, orderedHand, playableCards, rank, startDeal, suit, targets } from "./rules.js?v=team-switch";
+import { applyCardMove, captureOptions, finished, fishing, orderedHand, playableCards, rank, startDeal, suit, targets } from "./rules.js?v=tressette-order";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };

@@ -24,6 +24,11 @@ test("Briscola displays trump cards first and both groups from strongest to weak
   assert.deepEqual(hand, [1, 21, 12, 9, 20, 10, 22, 38]);
 });
 
+test("Tressette groups cards by suit and displays each suit in trick strength order", () => {
+  const hand = [32, 13, 16, 11, 19, 10, 14, 17, 18, 12, 15, 2];
+  assert.deepEqual(orderedHand("tressette", hand), [2, 12, 11, 10, 19, 18, 17, 16, 15, 14, 13, 32]);
+});
+
 test("A trump wins at Briscola, while a three beats an ace of the led suit at Tressette", () => {
   const trump = { ...briscola.initial(2, 0), trump: 12, hands: [[0], [11]], stock: [] };
   const trumpTrick = briscola.action(briscola.action(trump, 0, 0), 1, 11);

@@ -68,6 +68,10 @@ export function playableCards(kind, hand, table) {
 }
 
 export function orderedHand(kind, hand, trump) {
+  if (kind === "tressette") {
+    return [...hand].sort((a, b) => suit(a) - suit(b)
+      || tressetteOrder.indexOf(rank(b)) - tressetteOrder.indexOf(rank(a)));
+  }
   if (kind !== "briscola") return [...hand].sort((a, b) => a - b);
   const trumpSuit = suit(trump);
   return [...hand].sort((a, b) =>

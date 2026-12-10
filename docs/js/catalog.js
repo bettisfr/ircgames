@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=final-card-scores";
+import { games } from "../games/index.js?v=tressette-order";
 import { gamePreview } from "./game-art.js?v=connect-four-playable";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
