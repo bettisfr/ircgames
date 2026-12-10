@@ -44,6 +44,12 @@ test("Scopa counts a sweep during a deal but not on the final card", () => {
   assert.equal(scopa.action(earlier, 0, [6, [16]]).sweeps[0], 3);
 });
 
+test("The host can deal again after changing seats", () => {
+  const end = { ...scopone.initial(4, 1), turn: null, breakdown: [[0], [1]], scores: [0, 1] };
+  assert.equal(scopone.action(end, 0, "deal", 1, 1), null);
+  assert.equal(scopone.action(end, 1, "deal", 1, 1).turn, 2);
+});
+
 for (const [kind, game] of Object.entries(games)) {
   for (const { seats } of Object.values(game.modes)) {
     test(`${game.title} with ${seats} seats deals, plays and scores complete hands`, () => {

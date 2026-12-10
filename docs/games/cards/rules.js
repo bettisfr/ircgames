@@ -152,9 +152,9 @@ export function finished(kind, scores, breakdown) {
   return Boolean(breakdown) && (kind === "briscola" || (Math.max(...scores) >= targets[kind] && scores[0] !== scores[1]));
 }
 
-export function applyCardMove(kind, board, seat, move) {
+export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
   if (board.breakdown) {
-    if (move !== "deal" || seat !== 0 || finished(kind, board.scores, board.breakdown)) return null;
+    if (move !== "deal" || seat !== hostSeat || finished(kind, board.scores, board.breakdown)) return null;
     return startDeal(kind, board.hands.length, (board.opening + 1) % board.hands.length, board.scores, board.number + 1);
   }
   if (board.turn !== seat) return null;

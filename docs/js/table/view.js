@@ -123,6 +123,14 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   } else if (seat < 0 && state.teamChoice && !full) {
     screen.append(teamButtons(state.players, commands.joinTeam, ready && joined));
   }
+  if (seat >= 0 && state.teamMove) {
+    const otherTeam = 1 - seat % 2;
+    const available = openTeamSeats(state.players, otherTeam);
+    const control = button(`Switch to ${teamNames[otherTeam]}`, "people",
+      () => commands.joinTeam(otherTeam), { disabled: !ready || !joined || !available });
+    if (!available) control.title = `${teamNames[otherTeam]} is full`;
+    actions.append(control);
+  }
 }
 
 function boardView(screen, actions, context, seat) {
@@ -143,7 +151,8 @@ function boardView(screen, actions, context, seat) {
     screen.append(players);
   }
   screen.append(...game.render(view, {
-    seat, starter, canPlay, players: state.players, lastMove: state.lastMove, notice: state.gameNotice, transition,
+    seat, starter, canPlay, players: state.players, hostSeat: state.players.indexOf(state.host),
+    lastMove: state.lastMove, notice: state.gameNotice, transition,
   }, commands.play, element));
   if (game.finished(state.board) && seat >= 0) {
     const accepted = Boolean((state.rematch ?? 0) & (1 << seat));

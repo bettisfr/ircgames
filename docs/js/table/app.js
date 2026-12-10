@@ -1,7 +1,7 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=capture-colors";
+import { games } from "../../games/index.js?v=team-switch";
 import { tableChat } from "./chat.js?v=card-games";
-import { renderTable, seatArrivalMs } from "./view.js?v=team-choice";
+import { renderTable, seatArrivalMs } from "./view.js?v=team-switch";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
@@ -54,7 +54,8 @@ function readState(value, audience = null) {
     const mode = game && Object.hasOwn(game.modes, item.mode) && game.modes[item.mode];
     if (item.v === 1 && mode && validNick(item.host) && Array.isArray(item.players)
         && (item.teamChoice === undefined || (item.teamChoice === true && mode.seats === 4))
-        && item.players.length === mode.seats && item.players[0] === item.host
+        && (item.teamMove === undefined || (item.teamMove === true && item.teamChoice))
+        && item.players.length === mode.seats && (item.teamMove ? item.players.includes(item.host) : item.players[0] === item.host)
         && item.players.every(player => player === null || validNick(player))
         && Number.isSafeInteger(item.rev) && item.rev >= 0
         && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
@@ -166,9 +167,11 @@ const commands = {
   list() { page = "list"; refresh(); render(); },
   enter(channel, team) { openRoom(channel, null, team); },
   joinTeam(team) {
-    if (!ready || !joined || !state?.teamChoice || state.board !== null || state.players.includes(nick)) return;
+    if (!ready || !joined || !state?.teamChoice || state.board !== null) return;
+    if (state.players.includes(nick) && !state.teamMove) return;
     requestedTeam = team;
-    irc.send(`PRIVMSG ${room} :ig1 seat ${team}`);
+    if (state.host === nick) assignSeat(nick, String(team));
+    else irc.send(`PRIVMSG ${room} :ig1 seat ${team}`);
     render();
   },
   refresh,
@@ -198,7 +201,21 @@ function createRoom(mode) {
   const players = Array(config.seats).fill(null);
   players[0] = nick;
   const teamChoice = config.seats === 4 ? true : undefined;
-  openRoom(prefix + hex(), { v: 1, game: gameId, mode, host: nick, players, rev: 0, board: null, teamChoice });
+  openRoom(prefix + hex(), { v: 1, game: gameId, mode, host: nick, players, rev: 0, board: null, teamChoice, teamMove: teamChoice });
+}
+
+function assignSeat(player, team) {
+  if (state.board !== null || (team !== undefined && (!state.teamChoice || !/^[01]$/.test(team)))) return;
+  const current = state.players.indexOf(player);
+  if (current >= 0 && (!state.teamMove || team === undefined || current % 2 === Number(team))) return;
+  const free = state.players.findIndex((occupant, index) => occupant === null
+    && (team === undefined || index % 2 === Number(team)));
+  if (free < 0) return;
+  const players = [...state.players];
+  if (current >= 0) players[current] = null;
+  players[free] = player;
+  const starter = current === (state.starter ?? 0) ? free : state.starter;
+  publish({ players, starter });
 }
 
 function openRoom(channel, initial, team) {
@@ -332,7 +349,8 @@ function publish(changes, step) {
 
 function moveChanges(sender, action) {
   const game = games[gameId];
-  const board = game.action(state.board, state.players.indexOf(sender), action, state.starter ?? 0);
+  const board = game.action(state.board, state.players.indexOf(sender), action,
+    state.starter ?? 0, state.players.indexOf(state.host));
   if (board === null) return null;
   const changes = { board, lastMove: action };
   if (game.moveNotice) changes.gameNotice = game.moveNotice(state.board, board, state.gameNotice);
@@ -538,7 +556,7 @@ function receive(command, sender, params) {
     if (state?.host === nick) {
       hostOnline = true;
       irc.send(`MODE ${room} -t`);
-      publish(state.players.length === 4 ? { teamChoice: true } : {});
+      publish(state.players.length === 4 ? { teamChoice: true, teamMove: true } : {});
     } else if (state) {
       hostOnline = occupants.has(state.host);
       if (!hostOnline) say("The host has disconnected.");
@@ -572,15 +590,8 @@ function receive(command, sender, params) {
   } else if (command === "PRIVMSG" && params[0] === room && state?.host === nick && validNick(sender)) {
     const [protocol, type, rev] = params[1].split(" ");
     if (protocol !== "ig1") return;
-    if (type === "seat" && state.board === null && !state.players.includes(sender)) {
-      if (rev !== undefined && (!state.teamChoice || !/^[01]$/.test(rev))) return;
-      const free = state.players.findIndex((player, index) => player === null
-        && (rev === undefined || index % 2 === Number(rev)));
-      if (free < 0) return;
-      const players = [...state.players];
-      players[free] = sender;
-      publish({ players });
-    } else if (type === "move" && rev === String(state.rev)) {
+    if (type === "seat") assignSeat(sender, rev);
+    else if (type === "move" && rev === String(state.rev)) {
       const action = actionFrom(params[1].slice(`ig1 move ${rev} `.length));
       if (action !== undefined) applyMove(sender, action);
     } else if (type === "again" && /^\d+$/.test(rev)) {

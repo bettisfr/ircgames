@@ -1,7 +1,7 @@
 import { createCardBack, createCardFace, suits } from "../../js/cards/piacentine.js?v=card-games";
 import { button } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
-import { applyCardMove, captureOptions, finished, fishing, orderedHand, playableCards, rank, startDeal, suit, targets } from "./rules.js?v=trick-collection";
+import { applyCardMove, captureOptions, finished, fishing, orderedHand, playableCards, rank, startDeal, suit, targets } from "./rules.js?v=team-switch";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
@@ -102,7 +102,7 @@ function collectTrick(cards, target, started) {
   });
 }
 
-function renderTable(kind, view, { seat, canPlay, players, transition }, play, element) {
+function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transition }, play, element) {
   const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, shown] = view;
   const teamsMode = players.length === 4;
   const label = side => teamsMode ? `Team ${side ? "B" : "A"}` : players[side];
@@ -268,7 +268,7 @@ function renderTable(kind, view, { seat, canPlay, players, transition }, play, e
     body.append(results);
     if (!over) {
       body.append(element("p", `Target: ${targets[kind]} points`, "muted"));
-      if (seat === 0) body.append(button("Next deal", "again", () => play("deal"), { disabled: !canPlay, primary: true }));
+      if (seat === hostSeat) body.append(button("Next deal", "again", () => play("deal"), { disabled: !canPlay, primary: true }));
       else body.append(element("p", "Waiting for the host to deal.", "muted"));
     }
   }
@@ -286,7 +286,7 @@ function cardGame(kind, title, modes) {
     view: (board, seat) => Array.isArray(board) ? board : privateView(board, seat),
     turn: board => Array.isArray(board) ? board[0] : board.turn,
     render: (view, options, play, element) => renderTable(kind, view, options, play, element),
-    action: (board, seat, move) => applyCardMove(kind, board, seat, move),
+    action: (board, seat, move, _starter, hostSeat) => applyCardMove(kind, board, seat, move, hostSeat),
   };
 }
 

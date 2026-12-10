@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=capture-colors";
+import { games } from "../games/index.js?v=team-switch";
 import { chessPiece } from "../games/chess/piece.js";
 import { cardFace, createCardBack, suits } from "./cards/piacentine.js?v=card-games";
 import { element } from "./ui/controls.js";
