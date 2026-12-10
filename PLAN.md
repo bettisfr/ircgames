@@ -27,3 +27,7 @@ Piattaforma web per giochi multiplayer a turni. Il catalogo può includere scacc
 4. Completare il Tris e verificare mosse, turni, vittoria, pareggio e recupero della partita dopo una ricarica.
 5. Aggiungere Otello per verificare che un secondo gioco riusi lobby e tavolo con le proprie regole e interfaccia.
 6. Aggiungere Briscola 2vs2 per verificare quattro posti, squadre e mani private.
+
+## Prototipo del Tris
+
+La prova locale usa Ergo via WebSocket diretto. Per trovare i tavoli su questa rete dedicata, il frontend filtra i risultati di `LIST` e legge i topic, così la prima prova può usare un solo canale per tavolo. La lobby condivisa resta un'opzione per una rete con altri canali. Il topic conserva la griglia e chi partecipa la recupera da IRC dopo una ricarica. Configurazione e test sono nel [README](README.md).
