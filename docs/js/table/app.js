@@ -1,5 +1,5 @@
 import { Irc } from "../transport/irc.js";
-import { games } from "../../games/index.js?v=trick-collection";
+import { games } from "../../games/index.js?v=capture-colors";
 import { tableChat } from "./chat.js?v=card-games";
 import { renderTable, seatArrivalMs } from "./view.js?v=card-header";
 import { configuredEndpoint, nicknamePattern } from "../session.js";

@@ -36,7 +36,10 @@
   overflow-wrap: anywhere;
 }
 .card-seats li.card-seat-active { border-color: var(--o); }
-.card-seats li.card-seat-taker, .card-trick-result { border-color: var(--x); background: var(--turn-bg); }
+.card-seat-taker:not(.game-won, .game-lost),
+.card-trick-result:not(.game-won, .game-lost) { border-color: var(--x); background: var(--turn-bg); }
+.card-seats .card-seat-taker.game-won { background: var(--win-bg); border-color: var(--win-border); }
+.card-seats .card-seat-taker.game-lost { background: var(--loss-bg); border-color: var(--loss-border); }
 .card-seats .muted { font-size: .79rem; }
 .card-score {
   display: grid;
@@ -92,6 +95,8 @@
 .card-trump-label { display: grid; line-height: 1.25; }
 .card-trump-label .muted { font-size: .75rem; }
 .card-last { background: var(--field); border-radius: .55rem; padding: .6rem .75rem; }
+.card-last.game-won { background: var(--win-bg); }
+.card-last.game-lost { background: var(--loss-bg); }
 .card-last summary { cursor: pointer; }
 .card-last .card-fan { margin-top: .5rem; }
 .card-draws { display: grid; gap: .35rem; }

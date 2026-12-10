@@ -76,6 +76,12 @@ function trickPauseDuration(_action, previous, next) {
   return trickLength(previous) === seats - 1 && trickLength(next) === 0 ? trickPause : 0;
 }
 
+function capturePauseDuration(_action, previous, next) {
+  const before = Array.isArray(previous) ? previous[8] : previous.last;
+  const after = Array.isArray(next) ? next[8] : next.last;
+  return after?.length > 2 && before?.[1] !== after[1] ? trickPause : 0;
+}
+
 function collectTrick(cards, target, started) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   requestAnimationFrame(() => {
@@ -107,13 +113,15 @@ function renderTable(kind, view, { seat, canPlay, players, transition }, play, e
   const waiting = !taking && turn !== null && turn !== seat;
   const active = canPlay && turn === seat;
   const isFishing = fishing(kind);
-  const statusText = taking ? (taker === seat ? "You take the trick" : `${players[taker]} takes the trick`)
+  const takingText = taker === seat ? "You take" : `${players[taker]} takes`;
+  const statusText = taking ? `${takingText} ${isFishing ? "the cards" : "the trick"}`
     : over ? (winner === null ? "Draw" : `${label(winner)} wins`)
     : turn === null ? "Deal complete" : waiting ? `${players[turn]}’s turn` : "Your turn";
   const status = element("p", statusText,
     `game-status${taking ? " card-trick-result" : waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
   status.setAttribute("role", "status");
-  if (!taking) colorResult(status, seat < 0 ? seat : seat % 2, winner);
+  const ownSide = seat < 0 ? seat : seat % 2;
+  colorResult(status, ownSide, taking ? taker % 2 : winner);
   if (waiting) {
     const hourglass = element("span", "", "hourglass");
     hourglass.setAttribute("aria-hidden", "true");
@@ -125,8 +133,10 @@ function renderTable(kind, view, { seat, canPlay, players, transition }, play, e
   const seats = element("ul", "", "card-seats");
   sizes.forEach((size, index) => {
     const item = element("li");
-    if (index === taker) item.classList.add("card-seat-taker");
-    else if (!taking && index === turn) item.classList.add("card-seat-active");
+    if (index === taker) {
+      item.classList.add("card-seat-taker");
+      colorResult(item, ownSide, taker % 2);
+    } else if (!taking && index === turn) item.classList.add("card-seat-active");
     const player = players[index];
     const name = element("strong", index === seat ? `${player} (you)` : player);
     const detail = `${size} ${size === 1 ? "card" : "cards"}`;
@@ -193,17 +203,24 @@ function renderTable(kind, view, { seat, canPlay, players, transition }, play, e
     for (const [card, control] of handControls) control.setAttribute("aria-pressed", String(card === selected));
   }
   surface.append(element("h2", isFishing ? "Table" : "Trick"), tableCards, note, capture);
+  if (table.length) showTable();
+  else if (!taking) tableCards.append(element("span", "No cards on the table.", "muted"));
   if (taking) {
-    tableCards.classList.add("card-trick-taking");
-    tableCards.append(...last.slice(1).map(cardFace));
-    collectTrick(tableCards, seats.children[taker], transition.started);
-  } else if (!table.length) tableCards.append(element("span", "No cards on the table.", "muted"));
-  else showTable();
+    const collected = isFishing && table.length ? element("div", "", "card-fan") : tableCards;
+    if (collected !== tableCards) {
+      collected.setAttribute("aria-label", "Captured cards");
+      tableCards.after(collected);
+    }
+    collected.classList.add("card-trick-taking");
+    collected.append(...last.slice(1).map(cardFace));
+    collectTrick(collected, seats.children[taker], transition.started);
+  }
 
   body.append(surface);
   if (last && !taking) {
     const summary = element("details", "", "card-last");
     const text = isFishing ? (last.length > 2 ? `${players[last[0]]} captured` : `${players[last[0]]} played`) : `${players[last[0]]} took the last trick`;
+    if (!isFishing || last.length > 2) colorResult(summary, ownSide, last[0] % 2);
     const recent = element("div", "", "card-fan");
     recent.append(...last.slice(1).map(cardFace));
     summary.append(element("summary", text), recent);
@@ -261,7 +278,7 @@ function renderTable(kind, view, { seat, canPlay, players, transition }, play, e
 function cardGame(kind, title, modes) {
   return {
     title, category: "card", modes, privateHands: true,
-    moveAnimationMs: fishing(kind) ? undefined : trickPauseDuration,
+    moveAnimationMs: fishing(kind) ? capturePauseDuration : trickPauseDuration,
     initial: (count, starter) => startDeal(kind, count, starter),
     restart: (board, starter) => startDeal(kind, board.hands.length, starter),
     validState: validBoard, validView, privateView,
