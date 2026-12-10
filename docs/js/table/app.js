@@ -1,7 +1,7 @@
 import { Irc } from "../transport/irc.js";
 import { games } from "../../games/index.js?v=connect-four-playable";
 import { tableChat } from "./chat.js";
-import { renderTable } from "./view.js?v=connect-four-playable";
+import { renderTable } from "./view.js?v=waiting-seats";
 import { configuredEndpoint, nicknamePattern } from "../session.js";
 import { actionFrom, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS,
   SNAPSHOT_CHUNK_SIZE, topicFor } from "../transport/wire.js";

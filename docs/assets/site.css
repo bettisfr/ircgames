@@ -264,6 +264,35 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .room-details { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .room-details .muted { font-size: .88rem; }
 .rooms button { flex-shrink: 0; }
+.waiting-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .6rem;
+  margin: .75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.waiting-seats li {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 0;
+  padding: .65rem .75rem;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+}
+.waiting-seat-token {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.2rem;
+  height: 2.2rem;
+  border-radius: .5rem;
+  background: var(--surface);
+}
+.waiting-seat-token > * { width: 1.35rem; }
+.waiting-seat-details { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.waiting-seat-label { color: var(--muted); font-size: .82rem; }
 .players { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem .75rem; }
 .players li {
   display: flex;

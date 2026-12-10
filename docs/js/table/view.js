@@ -42,11 +42,20 @@ function lobbyView(screen, actions, context) {
 function waitingRoom(screen, actions, context, seat, hosting) {
   const { game, state, nick, ready, joined, commands } = context;
   screen.append(element("h2", "Waiting room"));
+  const seats = element("ul", "", "waiting-seats");
+  const starter = state.starter ?? 0;
   state.players.forEach((player, index) => {
-    screen.append(element("p", `Seat ${index + 1} · ${player === nick ? "You" : player || "Open"}`));
+    const item = element("li");
+    const token = element("span", "", "waiting-seat-token");
+    if (game.mark && game.markForSeat) token.append(game.mark(game.markForSeat(index, starter)));
+    const label = element("span", `Seat ${index + 1}`, "waiting-seat-label");
+    if (index === starter) label.textContent += ` · Starts as ${game.firstMark ?? "X"}`;
+    const details = element("div", "", "waiting-seat-details");
+    details.append(label, element("strong", player === nick ? `${player} (you)` : player || "Open seat"));
+    item.append(token, details);
+    seats.append(item);
   });
-  const mark = game.firstMark ?? "X";
-  screen.append(element("p", hosting ? `You start as ${mark}.` : `${state.host} starts as ${mark}.`, "muted"));
+  screen.append(seats);
   if (hosting) {
     actions.append(button("Start", "play", commands.start, {
       disabled: !ready || !joined || !state.players.every(Boolean), primary: true,
