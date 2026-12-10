@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRC Games</title>
   <meta name="description" content="Play turn-based multiplayer games in your browser.">
-  <link rel="stylesheet" href="./style.css?v=turns">
+  <link rel="stylesheet" href="./style.css?v=sections">
   <script src="./theme.js" defer></script>
-  <script type="module" src="./catalog.js?v=turns"></script>
+  <script type="module" src="./catalog.js?v=sections"></script>
 </head>
 <body>
   <main class="catalog">
@@ -27,7 +27,14 @@
       <h1>Game library</h1>
       <p class="muted">Pick a game and invite a friend to the table.</p>
     </div>
-    <ul class="game-list" aria-label="Games" id="games"></ul>
+    <section class="game-category" aria-labelledby="board-title">
+      <h2 id="board-title">Board games</h2>
+      <ul class="game-list" id="board-games"></ul>
+    </section>
+    <section class="game-category" aria-labelledby="cards-title">
+      <h2 id="cards-title">Card games</h2>
+      <ul class="game-list" id="card-games"></ul>
+    </section>
   </main>
 </body>
 </html>

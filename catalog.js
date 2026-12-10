@@ -1,7 +1,10 @@
-import { games } from "./games/index.js?v=turns";
+import { games } from "./games/index.js?v=sections";
 import { nicknamePattern } from "./session.js?v=turns";
 
-const list = document.querySelector("#games");
+const lists = {
+  board: document.querySelector("#board-games"),
+  card: document.querySelector("#card-games"),
+};
 const profile = document.querySelector("#profile");
 const input = document.querySelector("#nickname");
 const status = document.querySelector("#profile-status");
@@ -83,14 +86,14 @@ const cardPreviews = {
 };
 
 const planned = [
-  { id: "briscola", title: "Briscola", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
-  { id: "tressette", title: "Tressette", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
-  { id: "scopa", title: "Scopa", modes: { duel: { label: "1vs1" } } },
-  { id: "scopone", title: "Scopone scientifico", modes: { teams: { label: "2vs2" } } },
-  { id: "chess", title: "Chess", modes: { duel: { label: "1vs1" } } },
-  { id: "checkers", title: "Italian checkers", modes: { duel: { label: "1vs1" } } },
-  { id: "othello", title: "Othello", modes: { duel: { label: "1vs1" } } },
-  { id: "go", title: "Go", modes: { duel: { label: "1vs1" } } },
+  { id: "chess", title: "Chess", category: "board", modes: { duel: { label: "1vs1" } } },
+  { id: "checkers", title: "Italian checkers", category: "board", modes: { duel: { label: "1vs1" } } },
+  { id: "othello", title: "Othello", category: "board", modes: { duel: { label: "1vs1" } } },
+  { id: "go", title: "Go", category: "board", modes: { duel: { label: "1vs1" } } },
+  { id: "briscola", title: "Briscola", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
+  { id: "tressette", title: "Tressette", category: "card", modes: { duel: { label: "1vs1" }, teams: { label: "2vs2" } } },
+  { id: "scopa", title: "Scopa", category: "card", modes: { duel: { label: "1vs1" } } },
+  { id: "scopone", title: "Scopone scientifico", category: "card", modes: { teams: { label: "2vs2" } } },
 ];
 
 const upcoming = planned.filter(game => !Object.hasOwn(games, game.id));
@@ -123,5 +126,5 @@ for (const [id, game] of [...Object.entries(games), ...upcoming.map(game => [gam
   details.append(title, meta);
   card.append(details);
   item.append(card);
-  list.append(item);
+  lists[game.category].append(item);
 }

@@ -1,3 +1,3 @@
-import { tris } from "./tris.js?v=turns";
+import { tris } from "./tris.js?v=sections";
 
 export const games = { tris };

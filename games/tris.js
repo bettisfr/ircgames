@@ -32,6 +32,7 @@ function turn(board, starter) {
 
 export const tris = {
   title: "Tic-tac-toe",
+  category: "board",
   modes: { duel: { label: "1vs1", seats: 2 } },
   mark,
   markForSeat,
