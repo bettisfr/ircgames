@@ -189,9 +189,8 @@ function render(state, { seat, starter, canPlay, players, lastMove, transition }
   const canClaimWithMove = halfMoves(state.fen) >= 99 || Object.values(state.positions).some(count => count >= 2);
   const claims = canClaimWithMove ? legal.filter(move => claimReason(nextState(state, move))) : [];
   const immediateClaim = claimReason(state);
-  const choice = element("div", "", "chess-promotion");
-  choice.hidden = true;
-  controls.append(choice);
+  const choice = element("dialog", "", "chess-promotion");
+  choice.setAttribute("aria-label", "Pawn promotion");
   const squares = new Map();
   let selected = null;
   let claiming = false;
@@ -217,11 +216,11 @@ function render(state, { seat, starter, canPlay, players, lastMove, transition }
   function chooseMoves() {
     const available = claiming ? claims : legal;
     const sources = new Set(available.map(move => move.from));
-    const targets = new Map(available.filter(move => move.from === selected).map(move => [move.to, move]));
+    const targets = new Map(choosing ? [] : available.filter(move => move.from === selected).map(move => [move.to, move]));
     for (const [square, button] of squares) {
       const target = targets.get(square);
       button.disabled = !interact || choosing || (!sources.has(square) && !targets.has(square));
-      button.classList.toggle("chess-selected", square === selected);
+      button.classList.toggle("chess-selected", !choosing && square === selected);
       button.classList.toggle("chess-target", Boolean(target));
       button.classList.toggle("chess-target-capture", Boolean(target?.captured));
       if (target) button.setAttribute("aria-description", target.captured ? "Legal capture" : "Legal destination");
@@ -238,26 +237,45 @@ function render(state, { seat, starter, canPlay, players, lastMove, transition }
   function selectSquare(square) {
     const available = claiming ? claims : legal;
     const matches = available.filter(move => move.from === selected && move.to === square);
-    if (matches.length > 1) {
+    if (matches.length && matches[0].promotion) {
       choosing = true;
-      choice.hidden = false;
-      choice.replaceChildren(element("p", "Choose a promotion piece"));
-      for (const move of matches) {
-        const button = element("button", "", "chess-promotion-piece");
-        button.setAttribute("aria-label", `Promote to ${pieceNames[move.promotion]}`);
-        button.append(chessPiece(move.promotion, engine.turn()));
-        button.onclick = () => submit(move);
-        choice.append(button);
-      }
-      const cancel = controlButton("Cancel", "cancel", () => {
+      const source = squares.get(selected);
+      const destination = squares.get(square);
+      const pawn = source.querySelector(".chess-piece");
+      const captured = destination.querySelector(".chess-piece");
+      captured?.remove();
+      destination.append(pawn);
+      destination.classList.add("chess-promotion-preview");
+      const cancelPromotion = () => {
+        choice.close();
         choosing = false;
-        choice.hidden = true;
+        source.append(pawn);
+        if (captured) destination.append(captured);
+        destination.classList.remove("chess-promotion-preview");
         chooseMoves();
-        squares.get(selected)?.focus();
-      });
-      choice.append(cancel);
+        source.focus();
+      };
+      choice.oncancel = event => {
+        event.preventDefault();
+        cancelPromotion();
+      };
+      const pieces = element("div", "", "chess-promotion-options");
+      for (const move of [...matches].reverse()) {
+        const button = element("button", "", "chess-promotion-piece");
+        button.type = "button";
+        button.setAttribute("aria-label", `Promote to ${pieceNames[move.promotion]}`);
+        button.title = pieceNames[move.promotion];
+        button.append(chessPiece(move.promotion, engine.turn()));
+        button.onclick = () => {
+          choice.close();
+          submit(move);
+        };
+        pieces.append(button);
+      }
+      choice.replaceChildren(element("h2", "Promote pawn"), pieces,
+        controlButton("Cancel", "cancel", cancelPromotion));
       chooseMoves();
-      choice.querySelector("button").focus();
+      choice.showModal();
     } else if (matches.length === 1) submit(matches[0]);
     else {
       selected = selected === square ? null : square;
@@ -292,7 +310,7 @@ function render(state, { seat, starter, canPlay, players, lastMove, transition }
   }
   chooseMoves();
   animateMove(grid, squares, files, ranks, recent, transition, element);
-  return [status, grid, controls];
+  return [status, grid, controls, choice];
 }
 
 export const chess = {
