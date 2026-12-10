@@ -53,6 +53,7 @@
 .card-seats .card-seat-taker.game-won { background: var(--win-bg); border-color: var(--win-border); }
 .card-seats .card-seat-taker.game-lost { background: var(--loss-bg); border-color: var(--loss-border); }
 .card-seats .muted { font-size: .79rem; }
+.card-scoreboard { display: grid; gap: .45rem; }
 .card-score {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

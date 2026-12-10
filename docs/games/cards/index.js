@@ -185,14 +185,16 @@ function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transit
   });
   matchHeader.append(seats, status);
   body.append(matchHeader);
-  if (over && !taking) {
+  if (breakdown && !taking) {
+    const scoreboard = element("section", "", "card-scoreboard");
     const score = element("ul", "", "card-score");
     totals.forEach((value, side) => {
       const item = element("li");
       item.append(element("span", label(side)), element("strong", String(value)));
       score.append(item);
     });
-    body.append(score);
+    scoreboard.append(element("h2", "Total score"), score);
+    body.append(scoreboard);
   }
   const stockCount = element("div", "", "card-stock");
   if (stock) stockCount.append(createCardBack());
