@@ -35,18 +35,18 @@
   background: var(--panel);
   overflow-wrap: anywhere;
 }
-.card-seats li.card-seat-active { border-color: var(--o); background: var(--turn-bg); }
-.card-seat-next {
+.card-seats li.card-seat-active { border-color: var(--win-border); }
+.card-seat-heading { display: flex; align-items: baseline; gap: .35rem; min-width: 0; }
+.card-turn-dot {
   visibility: hidden;
-  justify-self: start;
-  border-radius: .3rem;
-  padding: .08rem .35rem;
-  background: var(--o);
-  color: var(--accent-ink);
-  font-size: .73rem;
-  font-weight: 700;
+  flex: 0 0 .58rem;
+  height: .58rem;
+  align-self: center;
+  border-radius: 50%;
+  background: #23804e;
+  box-shadow: 0 0 0 2px var(--win-bg);
 }
-.card-seat-active .card-seat-next { visibility: visible; }
+.card-seat-active .card-turn-dot { visibility: visible; }
 .card-seat-taker:not(.game-won, .game-lost),
 .card-trick-result:not(.game-won, .game-lost) { border-color: var(--x); background: var(--turn-bg); }
 .card-seats .card-seat-taker.game-won { background: var(--win-bg); border-color: var(--win-border); }
@@ -88,10 +88,34 @@
 .card-surface-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; }
 .card-trick-lead { font-size: .86rem; }
 .card-fan { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .45rem; }
+.card-trick-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--trick-seats), minmax(0, 1fr));
+  gap: clamp(.25rem, 2vw, .65rem);
+}
 .card-trick-taking > * { position: relative; z-index: 2; }
-.card-fan > .card-face, .card-action, .card-played { width: clamp(2.6rem, 9vw, 4rem); }
-.card-played { margin: 0; }
-.card-played figcaption { margin-top: .2rem; font-size: .7rem; overflow-wrap: anywhere; }
+.card-fan > .card-face, .card-action { width: clamp(2.6rem, 9vw, 4rem); }
+.card-played { display: grid; justify-items: center; gap: .25rem; min-width: 0; margin: 0; text-align: center; }
+.card-played figcaption {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: .22rem;
+  min-width: 0;
+  min-height: 2lh;
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.card-lead-flag {
+  flex: 0 0 .58rem;
+  height: .64rem;
+  background: var(--x);
+  clip-path: polygon(0 0, 100% 0, 74% 28%, 100% 57%, 18% 57%, 18% 100%, 0 100%);
+}
+.card-trick-empty, .card-played .card-face { width: min(100%, 4rem); }
+.card-trick-empty { aspect-ratio: 76 / 126; border: 1px dashed var(--border); border-radius: .45rem; }
 .card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
 .card-action .card-face { pointer-events: none; }
 .card-action:not(:disabled):hover, .card-action[aria-pressed="true"] { outline: 2px solid var(--o); outline-offset: 2px; }
