@@ -94,7 +94,14 @@
 .chess-captures { display: grid; gap: .3rem; width: var(--board); margin-top: .55rem; font-size: .84rem; }
 .chess-captures-row { display: flex; align-items: center; gap: .5rem; min-height: 1.5rem; }
 .chess-captures-row > .muted { flex: 0 0 auto; min-width: 7.5rem; }
-.chess-captures-pieces { display: flex; flex-wrap: wrap; }
-.chess-captures-pieces .chess-piece { width: 1.15rem; margin-inline-end: -.2rem; }
+/* A tray in the light-square colour, so that both colours of piece read as they do on the board. */
+.chess-captures-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  padding: .15rem .45rem .15rem .3rem;
+  border-radius: .4rem;
+  background: #eadfcf;
+}
+.chess-captures-pieces .chess-piece { width: 1.2rem; margin-inline-end: -.15rem; filter: drop-shadow(0 1px 1px #16233440); }
 .chess-captures-lead { color: var(--muted); font-size: .8rem; }
 .chess-captures:empty { display: none; }
