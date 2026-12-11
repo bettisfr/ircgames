@@ -122,7 +122,7 @@
 .card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
 .card-hand-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 4rem));
+  grid-template-columns: repeat(auto-fill, minmax(2.6rem, 4rem));
 }
 .card-hand-grid .card-action { width: 100%; min-width: 0; }
 .card-action .card-face { pointer-events: none; }
@@ -141,12 +141,29 @@
 .card-trump .card-face { width: 1.8rem; }
 .card-trump-label { display: grid; line-height: 1.25; }
 .card-trump-label .muted { font-size: .75rem; }
-.card-last { background: var(--field); border-radius: .55rem; padding: .6rem .75rem; }
-.card-last.game-won { background: var(--win-bg); }
-.card-last.game-lost { background: var(--loss-bg); }
+.card-last {
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-left: .3rem solid var(--border);
+  border-radius: .55rem;
+  padding: .45rem .75rem;
+  font-size: .9rem;
+}
+.card-last-ours { border-left-color: var(--win-border); }
+.card-last-theirs { border-left-color: var(--loss-border); }
 .card-last summary { cursor: pointer; }
 .card-last .card-fan { margin-top: .5rem; }
 .card-draws { display: grid; gap: .35rem; }
 .card-draws .card-played { width: clamp(3.35rem, 11vw, 4.6rem); }
 .card-draws .card-face { width: 100%; }
 .card-breakdown { margin: 0; padding-inline-start: 1.15rem; }
+.card-score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .3rem .85rem;
+  padding-inline: .2rem;
+  font-size: .86rem;
+}
+.card-score-entry { display: inline-flex; gap: .35rem; }
+.card-score-entry strong { font-variant-numeric: tabular-nums; }

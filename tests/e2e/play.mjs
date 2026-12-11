@@ -34,12 +34,12 @@ const ircUrl = `ws://127.0.0.1:${irc.port}/`;
 const errors = [];
 const results = [];
 
-async function openPlayer(game, label) {
-  const context = await browser.newContext();
+async function openPlayer(game, label, url = `${base}/play.html?irc=${encodeURIComponent(ircUrl)}#${game}`) {
+  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(`${game}/${label}: ${error.message}`));
   page.on("console", message => { if (message.type() === "error") errors.push(`${game}/${label} console: ${message.text()}`); });
-  await page.goto(`${base}/play.html?irc=${encodeURIComponent(ircUrl)}#${game}`);
+  await page.goto(url);
   await page.getByText("Connected", { exact: true }).waitFor();
   return page;
 }
@@ -90,6 +90,23 @@ async function run(game, mode, seats) {
   await Promise.all(pages.map(page => page.context().close()));
 }
 
+// The host copies the invitation link; whoever opens it sits straight at the table,
+// and the tab title tells the host that it is their move.
+async function invite() {
+  const host = await openPlayer("chess", "invite-host");
+  await host.getByRole("button", { name: "Create", exact: true }).click();
+  await host.getByRole("button", { name: "Copy invite link" }).click();
+  const field = host.locator(".table-invite-link");
+  const link = await field.count() ? await field.inputValue() : await host.evaluate(() => navigator.clipboard.readText());
+  const guest = await openPlayer("chess", "invite-guest", link);
+  await host.getByText("2/2 players").waitFor({ timeout: 15000 });
+  await host.getByRole("button", { name: "Start" }).click();
+  await host.waitForFunction(() => document.title.startsWith("● Your turn"), null, { timeout: 10000 });
+  const guestTitle = await guest.title();
+  results.push(`invite: guest seated from the link, host title "${await host.title()}", guest title "${guestTitle}"`);
+  await Promise.all([host, guest].map(page => page.context().close()));
+}
+
 const plan = [
   ["tris"], ["connect-four"], ["othello"], ["checkers"], ["chess"], ["go"],
   ["briscola", "1vs1", 2], ["briscola", "2vs2", 4], ["tressette", "1vs1", 2], ["tressette", "2vs2", 4],
@@ -101,6 +118,14 @@ for (const [game, mode = null, seats = 2] of plan) {
     await run(game, mode, seats);
   } catch (error) {
     results.push(`${game} ${seats}p: FAILED ${error.message.split("\n")[0]}`);
+  }
+}
+
+if (!only.length || only.includes("invite")) {
+  try {
+    await invite();
+  } catch (error) {
+    results.push(`invite: FAILED ${error.message.split("\n")[0]}`);
   }
 }
 

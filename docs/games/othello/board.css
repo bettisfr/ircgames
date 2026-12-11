@@ -1,5 +1,5 @@
 .othello-board {
-  width: min(100%, 28rem);
+  width: var(--board);
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -73,7 +73,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .55rem;
-  width: min(100%, 28rem);
+  width: var(--board);
   margin-top: .75rem;
 }
 .othello-score-side {
@@ -90,7 +90,7 @@
 .othello-score-side .othello-disc { width: .9rem; }
 .othello-score-count { font-size: 1.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .othello-passed {
-  width: min(100%, 28rem);
+  width: var(--board);
   padding: .5rem .65rem;
   border-inline-start: .2rem solid var(--o);
   border-radius: .25rem;

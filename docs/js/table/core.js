@@ -540,7 +540,7 @@ export function createTable({
     // What the screen shows; renderTable adds the commands.
     view() {
       return {
-        game: games[gameId], gameId, page, ready, listing, rooms, state, nick, joined,
+        game: games[gameId], gameId, page, room, ready, listing, rooms, state, nick, joined,
         hostOnline, pending, nicknameRejected, transition, seatArrivals, requestedTeam,
       };
     },

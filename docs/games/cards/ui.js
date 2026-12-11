@@ -139,6 +139,19 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     seats.append(item);
   });
   matchHeader.append(seats, status);
+  // Games of several deals keep the running score in sight; between deals the full
+  // scoreboard below takes over.
+  if (kind !== "briscola" && !breakdown) {
+    const line = element("p", "", "card-score-line");
+    line.append(element("span", t("cards.score"), "muted"));
+    totals.forEach((value, side) => {
+      const entry = element("span", "", "card-score-entry");
+      entry.append(element("span", label(side)), element("strong", String(value)));
+      line.append(entry);
+    });
+    line.append(element("span", t("cards.scoreTarget", { points: targets[kind] }), "muted"));
+    matchHeader.append(line);
+  }
   body.append(matchHeader);
   if (breakdown && !taking) {
     const scoreboard = element("section", "", "card-scoreboard");
@@ -238,24 +251,7 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
   }
 
   body.append(surface);
-  if (last && !taking) {
-    const summary = element("details", "", "card-last");
-    const lastKey = isFishing ? (last.length > 2 ? "cards.theyCaptured" : "cards.theyPlayed") : "cards.lastTrick";
-    const text = t(lastKey, { name: players[last[0]] });
-    if (!isFishing || last.length > 2) colorResult(summary, ownSide, last[0] % 2);
-    const recent = element("div", "", "card-fan");
-    recent.append(...last.slice(1).map(cardFace));
-    summary.append(element("summary", text), recent);
-    body.append(summary);
-    if (kind === "tressette" && revealed.length) {
-      const reveals = element("div", "", "card-fan");
-      reveals.append(...revealed.map((card, index) =>
-        labeledCard(cardFace(card), players[(last[0] + index) % players.length], element)));
-      const draws = element("div", "", "card-draws");
-      draws.append(element("p", t("cards.revealed"), "muted"), reveals);
-      body.append(draws);
-    }
-  }
+  // The own hand sits right under the table, where the cards go.
   if (hand.length) {
     const own = element("section", "", "card-hand");
     const handCards = element("div", "", "card-fan card-hand-grid");
@@ -282,6 +278,24 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     }
     own.append(element("h2", t("cards.hand")), handCards);
     body.append(own);
+  }
+  if (last && !taking) {
+    const summary = element("details", "", "card-last");
+    const lastKey = isFishing ? (last.length > 2 ? "cards.theyCaptured" : "cards.theyPlayed") : "cards.lastTrick";
+    const text = t(lastKey, { name: players[last[0]] });
+    if ((!isFishing || last.length > 2) && ownSide >= 0) summary.classList.add(last[0] % 2 === ownSide ? "card-last-ours" : "card-last-theirs");
+    const recent = element("div", "", "card-fan");
+    recent.append(...last.slice(1).map(cardFace));
+    summary.append(element("summary", text), recent);
+    body.append(summary);
+    if (kind === "tressette" && revealed.length) {
+      const reveals = element("div", "", "card-fan");
+      reveals.append(...revealed.map((card, index) =>
+        labeledCard(cardFace(card), players[(last[0] + index) % players.length], element)));
+      const draws = element("div", "", "card-draws");
+      draws.append(element("p", t("cards.revealed"), "muted"), reveals);
+      body.append(draws);
+    }
   }
   if (partner?.length) {
     const openHand = element("section", "", "card-hand card-partner-hand");

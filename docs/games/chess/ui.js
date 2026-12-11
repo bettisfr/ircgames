@@ -9,6 +9,37 @@ import { claimPrefix, claimReason, halfMoves, movePattern, nextState, notation, 
 
 const animationMs = 1000;
 const pieceName = type => t(`chess.piece.${type}`);
+const startingSet = { q: 1, r: 2, b: 2, n: 2, p: 8 };
+const pieceValues = { q: 9, r: 5, b: 3, n: 3, p: 1, k: 0 };
+
+// What each side has taken, read from the position: the pieces missing from the
+// opponent's starting set (a promoted pawn counts as its new piece), and the
+// material lead.
+function captures(engine, element) {
+  const counts = { w: {}, b: {} };
+  const material = { w: 0, b: 0 };
+  for (const piece of engine.board().flat()) {
+    if (!piece) continue;
+    counts[piece.color][piece.type] = (counts[piece.color][piece.type] ?? 0) + 1;
+    material[piece.color] += pieceValues[piece.type];
+  }
+  const panel = element("div", "", "chess-captures");
+  for (const color of ["w", "b"]) {
+    const opponent = color === "w" ? "b" : "w";
+    const row = element("div", "", "chess-captures-row");
+    const pieces = element("span", "", "chess-captures-pieces");
+    for (const [type, start] of Object.entries(startingSet)) {
+      for (let index = counts[opponent][type] ?? 0; index < start; index++) pieces.append(chessPiece(type, opponent));
+    }
+    const lead = material[color] - material[opponent];
+    row.append(element("span", t("chess.captures", { color: colorName(color) }), "muted"), pieces);
+    if (lead > 0) row.append(element("strong", `+${lead}`, "chess-captures-lead"));
+    row.setAttribute("aria-label", `${t("chess.captures", { color: colorName(color) })}: ${
+      [...pieces.children].length}${lead > 0 ? `, +${lead}` : ""}`);
+    if (pieces.children.length) panel.append(row);
+  }
+  return panel;
+}
 const colorName = color => t(color === "w" ? "color.white" : "color.black");
 
 export const moveAnimationMs = move => typeof move === "string" && movePattern.test(move) ? animationMs : 0;
@@ -212,6 +243,11 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     }
   }
 
+  const coordinate = (text, kind) => {
+    const label = element("span", text, `chess-coord ${kind}`);
+    label.setAttribute("aria-hidden", "true");
+    return label;
+  };
   const recent = typeof lastMove === "string" ? movePattern.exec(lastMove) : null;
   const reversed = seat >= 0 && seatColor(seat, starter) === "b";
   const files = reversed ? "hgfedcba" : "abcdefgh";
@@ -225,6 +261,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       button.dataset.square = square;
       button.setAttribute("aria-label", label);
       if (piece) button.append(chessPiece(piece.type, piece.color));
+      if (column === 0) button.append(coordinate(rank, "chess-coord-rank"));
+      if (row === 7) button.append(coordinate(file, "chess-coord-file"));
       if (recent?.[1] === square) button.classList.add("chess-last-from");
       if (recent?.[2] === square) {
         button.classList.add("chess-last-to");
@@ -239,5 +277,5 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   }
   chooseMoves();
   animateMove(grid, squares, files, ranks, recent, transition, element);
-  return [status, grid, controls, choice];
+  return [status, grid, captures(engine, element), controls, choice];
 }

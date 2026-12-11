@@ -1,8 +1,9 @@
-import { games } from "../games/index.js?v=language";
+import { games } from "../games/index.js?v=layout";
 import { gamePreview } from "./game-art.js?v=modular";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
 import { onLanguageChange, t } from "./i18n.js";
+import { readableName } from "./names.js";
 
 const lists = {
   board: document.querySelector("#board-games"),
@@ -11,7 +12,9 @@ const lists = {
 const profile = document.querySelector("#profile");
 const input = document.querySelector("#nickname");
 const status = document.querySelector("#profile-status");
-input.value = sessionStorage.getItem("nick") || "";
+// A new player gets a readable name to keep or change; it is saved on the way to a game.
+let suggested = sessionStorage.getItem("nick") ? null : readableName();
+input.value = sessionStorage.getItem("nick") || suggested;
 let profileMessage = "";
 
 function saveNickname() {
@@ -41,6 +44,7 @@ function showStatus(key) {
 }
 
 function listGames() {
+  if (suggested !== null && input.value === suggested) input.value = suggested = readableName();
   labelWithIcon(profile.querySelector("button"), t("profile.save"), "save");
   showStatus(profileMessage);
   for (const list of Object.values(lists)) list.replaceChildren();

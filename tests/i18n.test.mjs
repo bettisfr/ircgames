@@ -35,7 +35,7 @@ test("every key used in the interface exists, and every game has a title", () =>
 test("texts fill in parameters, plurals and agreement", () => {
   const previous = language();
   setLanguage("it", { store: false });
-  assert.equal(t("play.theirTurn", { name: "anna", mark: t("color.white") }), "Tocca a anna (Bianco)");
+  assert.equal(t("play.theirTurn", { name: "anna", mark: t("color.white") }), "Tocca ad anna (Bianco)");
   assert.equal(t("table.seatsOpen", { count: 1 }), "1 posto libero");
   assert.equal(t("cards.card", { rank: t("cards.rank", { rank: 1 }), suit: "Denari" }), "Asso di denari");
   assert.equal(t("chess.square", { square: "d1", white: true, piece: t("chess.piece.q"), type: "q" }), "d1, donna bianca");
@@ -44,4 +44,22 @@ test("texts fill in parameters, plurals and agreement", () => {
   assert.equal(t("chess.square", { square: "d1", color: t("color.white"), piece: t("chess.piece.q") }), "d1, white queen");
   assert.equal(t("missing.key"), "missing.key");
   setLanguage(previous, { store: false });
+});
+
+test("suggested nicknames are readable and always valid", async () => {
+  const { readableName, testing: names } = await import("../docs/js/names.js");
+  const { nicknamePattern } = await import("../docs/js/protocol/messages.js");
+  const valid = new RegExp(`^${nicknamePattern}$`);
+  // The longest words with the largest number still fit.
+  for (const lang of ["it", "en"]) {
+    for (let index = 0; index < 400; index++) {
+      const name = readableName(Math.random, lang);
+      assert.match(name, valid, name);
+    }
+  }
+  const longest = list => Math.max(...list.map(word => (Array.isArray(word) ? word[0] : word).length));
+  assert.ok(longest(names.italian.animals) + Math.max(...names.italian.adjectives.flat().map(word => word.length)) + 3 <= 16);
+  assert.ok(longest(names.english.animals) + longest(names.english.adjectives) + 3 <= 16);
+  assert.equal(readableName(() => 0, "it"), "volpe-astuta10");
+  assert.equal(readableName(() => 0, "en"), "clever-fox10");
 });

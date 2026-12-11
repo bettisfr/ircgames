@@ -6,35 +6,48 @@
   <title>IRC Games</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
   <meta name="description" content="Play turn-based multiplayer games in your browser.">
-  <link rel="stylesheet" href="./assets/site.css?v=experimental-heading">
+  <link rel="stylesheet" href="./assets/site.css?v=layout">
   <link rel="stylesheet" href="./assets/cards.css?v=brown-bastoni">
   <link rel="stylesheet" href="./games/chess/piece.css">
-  <link rel="stylesheet" href="./games/go/board.css?v=go-preview-stones">
+  <link rel="stylesheet" href="./games/go/board.css?v=layout">
   <script type="module" src="./js/theme.js?v=language"></script>
   <script type="module" src="./js/language.js"></script>
-  <script type="module" src="./js/catalog.js?v=language"></script>
+  <script type="module" src="./js/masthead.js"></script>
+  <script type="module" src="./js/catalog.js?v=layout"></script>
 </head>
 <body>
   <main class="catalog">
     <header class="masthead">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
-      <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
-      <div class="language-switch" role="group" data-i18n-label="language.label" aria-label="Language">
-        <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
-        <button type="button" data-language="it" lang="it" aria-label="Italiano">IT</button>
-      </div>
-      <form class="profile" id="profile">
-        <label for="nickname" data-i18n="profile.nickname">Nickname</label>
-        <input id="nickname" name="nickname" placeholder="Choose a name" data-i18n-placeholder="profile.placeholder" maxlength="16"
-               autocomplete="off" autocapitalize="off" spellcheck="false"
-               aria-describedby="profile-status">
-        <button type="submit">Save</button>
-        <span class="profile-status" id="profile-status" role="status"></span>
-      </form>
+      <details class="settings" id="settings">
+        <summary class="settings-toggle" data-i18n-label="settings.label" aria-label="Settings">
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4"/></svg>
+        </summary>
+        <div class="settings-panel">
+          <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
+          <div class="language-switch" role="group" data-i18n-label="language.label" aria-label="Language">
+            <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+            <button type="button" data-language="it" lang="it" aria-label="Italiano">IT</button>
+          </div>
+        </div>
+      </details>
     </header>
     <div class="catalog-intro">
-      <h1><span data-i18n="catalog.title">Game library</span> <small data-i18n="catalog.experimental">(experimental)</small></h1>
-      <p class="muted" data-i18n="catalog.intro">Pick a game and invite a friend to the table.</p>
+      <div>
+        <h1><span data-i18n="catalog.title">Game library</span> <small data-i18n="catalog.experimental">(experimental)</small></h1>
+        <p class="muted" data-i18n="catalog.intro">Pick a game and invite a friend to the table.</p>
+      </div>
+      <form class="profile" id="profile">
+        <label for="nickname" data-i18n="profile.title">Your name at the table</label>
+        <div class="profile-row">
+          <input id="nickname" name="nickname" placeholder="Choose a name" data-i18n-placeholder="profile.placeholder" maxlength="16"
+                 autocomplete="off" autocapitalize="off" spellcheck="false"
+                 aria-describedby="profile-hint profile-status">
+          <button type="submit">Save</button>
+        </div>
+        <p class="profile-hint muted" id="profile-hint" data-i18n="profile.hint">Other players see this name.</p>
+        <span class="profile-status" id="profile-status" role="status"></span>
+      </form>
     </div>
     <section class="game-category" aria-labelledby="board-title">
       <h2 id="board-title" data-i18n="catalog.board">Board games</h2>

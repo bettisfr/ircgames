@@ -1,5 +1,5 @@
 .go-board {
-  width: min(100%, 29rem);
+  width: var(--board);
   margin-top: 1rem;
   padding: clamp(.6rem, 3.3vw, 1.55rem);
   border-radius: .65rem;

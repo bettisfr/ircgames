@@ -5,21 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRC Games</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./assets/site.css?v=chat-line">
+  <link rel="stylesheet" href="./assets/site.css?v=layout">
   <link rel="stylesheet" href="./assets/cards.css?v=brown-bastoni">
-  <link rel="stylesheet" href="./games/cards/board.css?v=deal-totals">
+  <link rel="stylesheet" href="./games/cards/board.css?v=layout">
   <link rel="stylesheet" href="./games/chess/piece.css">
-  <link rel="stylesheet" href="./games/chess/board.css?v=chess-promotion">
-  <link rel="stylesheet" href="./games/checkers/board.css?v=checkers-stable">
-  <link rel="stylesheet" href="./games/othello/board.css?v=flip">
-  <link rel="stylesheet" href="./games/go/board.css?v=go-preview-stones">
-  <link rel="stylesheet" href="./games/connect-four/board.css?v=landing">
+  <link rel="stylesheet" href="./games/chess/board.css?v=layout">
+  <link rel="stylesheet" href="./games/checkers/board.css?v=layout">
+  <link rel="stylesheet" href="./games/othello/board.css?v=layout">
+  <link rel="stylesheet" href="./games/go/board.css?v=layout">
+  <link rel="stylesheet" href="./games/connect-four/board.css?v=layout">
   <script type="module" src="./js/theme.js?v=language"></script>
   <script type="module" src="./js/language.js"></script>
-  <script type="module" src="./js/table/app.js?v=language"></script>
+  <script type="module" src="./js/masthead.js"></script>
+  <script type="module" src="./js/table/app.js?v=layout"></script>
 </head>
 <body>
-  <main>
+  <main class="table-page">
     <header class="masthead">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
       <div class="identity">
@@ -27,24 +28,39 @@
           <a href="./#nickname" id="identity"></a>
           <span id="connection" role="status"><span class="connection-text"></span></span>
         </div>
-        <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
-        <div class="language-switch" role="group" data-i18n-label="language.label" aria-label="Language">
-          <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
-          <button type="button" data-language="it" lang="it" aria-label="Italiano">IT</button>
-        </div>
       </div>
+      <details class="settings" id="settings">
+        <summary class="settings-toggle" data-i18n-label="settings.label" aria-label="Settings">
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4"/></svg>
+        </summary>
+        <div class="settings-panel">
+          <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
+          <div class="language-switch" role="group" data-i18n-label="language.label" aria-label="Language">
+            <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+            <button type="button" data-language="it" lang="it" aria-label="Italiano">IT</button>
+          </div>
+        </div>
+      </details>
     </header>
     <p id="notice" role="status" hidden></p>
     <div class="table-layout">
       <section id="screen" class="panel" aria-label="Game area"></section>
       <aside class="panel chat" id="chat" aria-labelledby="chat-title" hidden>
-        <h2 id="chat-title" data-i18n="chat.title">Table chat</h2>
-        <ol id="messages" role="log" aria-label="Messages" data-i18n-label="chat.messages"></ol>
-        <form id="chat-form">
-          <label class="sr-only" for="chat-message" data-i18n="chat.message">Message</label>
-          <input id="chat-message" placeholder="Write a message" data-i18n-placeholder="chat.placeholder" maxlength="180" required autocomplete="off">
-          <button type="submit">Send</button>
-        </form>
+        <div class="chat-heading">
+          <h2 id="chat-title" data-i18n="chat.title">Table chat</h2>
+          <button type="button" id="chat-toggle" class="chat-toggle" aria-controls="chat-body" aria-expanded="true">
+            <span class="chat-toggle-label">Hide chat</span>
+            <span class="chat-unread" hidden></span>
+          </button>
+        </div>
+        <div id="chat-body" class="chat-body">
+          <ol id="messages" role="log" aria-label="Messages" data-i18n-label="chat.messages"></ol>
+          <form id="chat-form">
+            <label class="sr-only" for="chat-message" data-i18n="chat.message">Message</label>
+            <input id="chat-message" placeholder="Write a message" data-i18n-placeholder="chat.placeholder" maxlength="180" required autocomplete="off">
+            <button type="submit">Send</button>
+          </form>
+        </div>
       </aside>
     </div>
   </main>

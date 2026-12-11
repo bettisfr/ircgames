@@ -1,6 +1,6 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four. Choose a nickname and a game, then select **Create** in one browser and **Join** in another browser or private window. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four. Keep the suggested nickname or choose your own, pick a game, then select **Create** in one browser and **Join** in another browser or private window, or send the link from **Copy invite link**, which seats a friend directly at the table. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
 The catalog also offers Briscola and Tressette in 1vs1 and 2vs2, Scopa in 1vs1, and Scopone scientifico in 2vs2. When joining a four-player table, choose **Join Team A** or **Join Team B**. Seats 1 and 3 form Team A, and seats 2 and 4 form Team B. Before the game starts, any seated player can switch teams if the other side has an open seat.
 
@@ -8,7 +8,7 @@ The catalog also offers Briscola and Tressette in 1vs1 and 2vs2, Scopa in 1vs1, 
 
 For a short end-to-end test, open the catalog in both browsers and select the game. GitHub Pages serves the frontend and the [Ergo testnet](https://testnet.ergo.chat/) automatically carries the game and chat traffic. The testnet logs traffic and is intended for testing. A production IRC network is still to be selected.
 
-The host starts the first game as X in tic-tac-toe, White in chess and Italian checkers, Black in Othello and Go, and Red in Connect Four. The starting seat alternates in each rematch. Both browsers show the active player and highlight the latest move. The theme can be changed from the catalog or game page and is stored in the browser.
+The host starts the first game as X in tic-tac-toe, White in chess and Italian checkers, Black in Othello and Go, and Red in Connect Four. The starting seat alternates in each rematch. Both browsers show the active player and highlight the latest move. The theme and the language (English or Italian) can be changed from the settings in the page header and are stored in the browser. The tab title shows when it is your move.
 
 ## Board-game rules
 

@@ -5,13 +5,62 @@ const chatClock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 
+const storageKey = "ircgames-chat";
+
+// The chat starts folded on narrow screens, where it sits below the game,
+// unless the player opened or closed it before.
+function startsCollapsed() {
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored) return stored === "collapsed";
+  } catch {
+    // Storage can be refused; fall back to the screen size.
+  }
+  return !matchMedia("(min-width: 47rem)").matches;
+}
+
 export function tableChat(nick, peers, send) {
   const panel = document.querySelector("#chat");
   const messages = document.querySelector("#messages");
   const form = document.querySelector("#chat-form");
   const input = document.querySelector("#chat-message");
   const submit = form.querySelector("button");
-  const relabel = () => labelWithIcon(submit, t("chat.send"), "send");
+  const toggle = document.querySelector("#chat-toggle");
+  const toggleLabel = toggle.querySelector(".chat-toggle-label");
+  const badge = toggle.querySelector(".chat-unread");
+  let collapsed = startsCollapsed();
+  let unread = 0;
+
+  function show() {
+    panel.classList.toggle("chat-collapsed", collapsed);
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggleLabel.textContent = t(collapsed ? "chat.show" : "chat.hide");
+    badge.hidden = !collapsed || !unread;
+    badge.textContent = String(unread);
+    badge.title = t("chat.unread", { count: unread });
+    const action = `${toggleLabel.textContent}: ${t("chat.title")}`;
+    toggle.setAttribute("aria-label", collapsed && unread ? `${action}, ${t("chat.unread", { count: unread })}` : action);
+  }
+
+  toggle.onclick = () => {
+    collapsed = !collapsed;
+    if (!collapsed) unread = 0;
+    try {
+      localStorage.setItem(storageKey, collapsed ? "collapsed" : "open");
+    } catch {
+      // The choice then lasts for this page.
+    }
+    show();
+    if (!collapsed) {
+      messages.scrollTop = messages.scrollHeight;
+      input.focus();
+    }
+  };
+
+  const relabel = () => {
+    labelWithIcon(submit, t("chat.send"), "send");
+    show();
+  };
   relabel();
 
   function add(sender, text) {
@@ -25,6 +74,10 @@ export function tableChat(nick, peers, send) {
     messages.append(message);
     if (messages.children.length > 50) messages.firstChild.remove();
     messages.scrollTop = messages.scrollHeight;
+    if (collapsed && sender !== nick) {
+      unread++;
+      show();
+    }
   }
 
   input.oninput = () => input.setCustomValidity("");
@@ -49,6 +102,8 @@ export function tableChat(nick, peers, send) {
     clear() {
       messages.replaceChildren();
       input.value = "";
+      unread = 0;
+      show();
     },
     update(visible) {
       panel.hidden = !visible;

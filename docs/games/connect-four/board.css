@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(.2rem, 1vw, .4rem);
-  width: min(100%, 30rem);
+  width: var(--board);
   margin-top: .75rem;
   padding: clamp(.25rem, 1.5vw, .55rem);
   border: 1px solid #536cb2;

@@ -1,13 +1,15 @@
 // The game page: connects the table workflow (core.js) to the DOM, the browser's
 // storage and WebSocket, and the confirmations before leaving a match.
 import { Irc } from "../transport/irc.js?v=modular";
-import { games } from "../../games/index.js?v=language";
-import { tableChat } from "./chat.js?v=language";
-import { renderTable, seatArrivalMs } from "./view.js?v=language";
+import { games } from "../../games/index.js?v=layout";
+import { tableChat } from "./chat.js?v=layout";
+import { myTurn, renderTable, seatArrivalMs } from "./view.js?v=layout";
 import { configuredEndpoint } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
-import { createTable, randomHex } from "./core.js?v=language";
+import { createTable } from "./core.js?v=layout";
 import { onLanguageChange, t } from "../i18n.js";
+import { readableName } from "../names.js";
+import { TABLE_PREFIX, validRoom } from "../protocol/messages.js";
 
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");
@@ -36,15 +38,31 @@ function labelDialog() {
 }
 labelDialog();
 
-const nick = sessionStorage.nick ||= `ig${randomHex().slice(0, 7)}`;
+const nick = sessionStorage.nick ||= readableName();
 identity.textContent = nick;
+
+// An invitation link (?table=<id>#game) seats the player straight at that table.
+let saved = JSON.parse(sessionStorage.getItem("room") || "null");
+{
+  const url = new URL(location.href);
+  const invited = url.searchParams.get("table");
+  if (invited !== null) {
+    const channel = TABLE_PREFIX + invited;
+    if (validRoom(channel) && saved?.channel !== channel) {
+      saved = { channel, game: decodeURIComponent(location.hash.slice(1)) || "tris", state: null };
+    }
+    url.searchParams.delete("table");
+    history.replaceState(history.state, "", url);
+  }
+}
+let invite = { status: "" };
 
 const table = createTable({
   games,
   nick,
   endpoint: configuredEndpoint,
   requestedGame: location.hash.slice(1),
-  saved: JSON.parse(sessionStorage.getItem("room") || "null"),
+  saved,
   connect: (url, name, receive, disconnected) => new Irc(url, name, receive, disconnected),
   storage: {
     save: entry => sessionStorage.setItem("room", JSON.stringify(entry)),
@@ -68,7 +86,34 @@ const table = createTable({
 });
 
 const chat = tableChat(nick, table.chatPeers, table.sendChat);
-const commands = { ...table.commands, leave: () => confirmLeave(table.commands.leave) };
+const commands = { ...table.commands, leave: () => confirmLeave(table.commands.leave), invite: copyInvite };
+
+function inviteUrl() {
+  const url = new URL(location.pathname, location.origin);
+  url.searchParams.set("table", table.view().room.slice(TABLE_PREFIX.length));
+  const endpoint = sessionStorage.getItem("ircEndpoint");
+  if (endpoint) url.searchParams.set("irc", endpoint);
+  url.hash = table.gameId;
+  return url.href;
+}
+
+async function copyInvite() {
+  const url = inviteUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    invite = { status: "copied", url };
+  } catch {
+    invite = { status: "manual", url };
+  }
+  render();
+  if (invite.status === "manual") screen.querySelector(".table-invite-link")?.focus();
+}
+
+// The tab's title says when it is the player's move, for players in another tab.
+function showTitle(view) {
+  const game = t(`game.${view.gameId}`);
+  document.title = myTurn(view) ? `● ${t("turn.title", { game })}` : `${game} · IRC Games`;
+}
 
 function confirmPageExit(event) {
   event.preventDefault();
@@ -116,8 +161,10 @@ function render() {
   if (table.matchInProgress()) addEventListener("beforeunload", confirmPageExit);
   else removeEventListener("beforeunload", confirmPageExit);
   const view = table.view();
+  if (view.page !== "room" || view.state?.board !== null) invite = { status: "" };
   chat.update(Boolean(view.state?.players.includes(nick)));
-  renderTable(screen, { ...view, commands });
+  showTitle(view);
+  renderTable(screen, { ...view, commands, invite });
 }
 
 render();

@@ -6,6 +6,8 @@ const storageKey = "ircgames-language";
 export const languages = { en: "English", it: "Italiano" };
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+// Italian writes "ad" before a word that starts with a: "tocca ad anna".
+const to = name => `${/^a/i.test(name) ? "ad" : "a"} ${name}`;
 
 const en = {
   "language.label": "Language",
@@ -211,6 +213,32 @@ const en = {
   "cards.target": "Target: {points} points",
   "cards.nextDeal": "Next deal",
   "cards.waitingForDeal": "Waiting for the host to deal.",
+  "settings.label": "Settings",
+  "profile.title": "Your name at the table",
+  "profile.hint": "Other players see this name. Keep the suggested one or pick your own.",
+  "chat.show": "Show",
+  "chat.hide": "Hide",
+  "chat.unread": ({ count }) => plural(count, "new message", "new messages"),
+  "turn.title": "Your turn · {game}",
+  "table.invite": "Copy invite link",
+  "table.inviteCopied": "Link copied: send it to a friend.",
+  "table.inviteManual": "Copy this link and send it to a friend:",
+  "table.inviteHint": "Whoever opens the link sits straight down at this table.",
+  "table.rules": "How to play",
+  "rules.tris": "Take turns marking a square. Three in a row, column or diagonal wins.",
+  "rules.connect-four": "Take turns dropping a disc into a column. Four in a row in any direction wins.",
+  "rules.othello": "Place a disc so that it traps your opponent’s discs in a line: they flip to your colour. Most discs at the end wins.",
+  "rules.checkers": "Italian rules: men move diagonally forward, capturing is compulsory and men cannot capture kings. Capture or block every enemy piece to win.",
+  "rules.chess": "Standard rules: checkmate the opposing king. White moves first.",
+  "rules.go": "Place stones to surround territory; stones without liberties are captured. Two passes in a row end the game, and area scoring decides.",
+  "rules.briscola": "Three cards each; the trump suit beats the others. Take tricks to collect points: 61 of 120 wins.",
+  "rules.tressette": "Follow suit when you can; the highest card of the suit led takes the trick. The first to 21 points wins.",
+  "rules.scopa": "Capture a table card of the same value as yours, or cards that add up to it. Clearing the table is a scopa. The first to 11 points wins.",
+  "rules.scopone": "Scopa in teams of two, with every card dealt at the start. The first team to 11 points wins.",
+  "chess.captures": "{color}’s captures",
+  "chess.coordinates": "Board coordinates",
+  "cards.score": "Score",
+  "cards.scoreTarget": "first to {points}",
 };
 
 const it = {
@@ -309,7 +337,7 @@ const it = {
   "color.red": "Rosso",
   "color.yellow": "Giallo",
   "play.yourTurn": "Tocca a te ({mark})",
-  "play.theirTurn": "Tocca a {name} ({mark})",
+  "play.theirTurn": ({ name, mark }) => `Tocca ${to(name)} (${mark})`,
   "play.youStart": "Inizi tu ({mark})",
   "play.theyStart": "Inizia {name} ({mark})",
   "play.wins": "Vince {name} ({mark})",
@@ -391,7 +419,7 @@ const it = {
   "cards.theyTakeCards": "{name} prende le carte",
   "cards.wins": "Vince {name}",
   "cards.dealComplete": "Smazzata conclusa",
-  "cards.theirTurn": "Tocca a {name}",
+  "cards.theirTurn": ({ name }) => `Tocca ${to(name)}`,
   "cards.yourTurn": "Tocca a te",
   "cards.count": ({ count }) => `${count} ${count === 1 ? "carta" : "carte"}`,
   "cards.totalScore": "Punteggio totale",
@@ -420,6 +448,32 @@ const it = {
   "cards.target": "Obiettivo: {points} punti",
   "cards.nextDeal": "Prossima smazzata",
   "cards.waitingForDeal": "In attesa che l’host distribuisca le carte.",
+  "settings.label": "Impostazioni",
+  "profile.title": "Il tuo nome al tavolo",
+  "profile.hint": "Gli altri giocatori vedono questo nome. Tieni quello proposto o scegline uno tuo.",
+  "chat.show": "Mostra",
+  "chat.hide": "Nascondi",
+  "chat.unread": ({ count }) => plural(count, "nuovo messaggio", "nuovi messaggi"),
+  "turn.title": "Tocca a te · {game}",
+  "table.invite": "Copia link d’invito",
+  "table.inviteCopied": "Link copiato: mandalo a un amico.",
+  "table.inviteManual": "Copia questo link e mandalo a un amico:",
+  "table.inviteHint": "Chi apre il link si siede direttamente a questo tavolo.",
+  "table.rules": "Come si gioca",
+  "rules.tris": "A turno segnate una casella: vince chi allinea tre simboli in riga, colonna o diagonale.",
+  "rules.connect-four": "A turno fate cadere un disco in una colonna: vince chi ne allinea quattro in qualsiasi direzione.",
+  "rules.othello": "Posa un disco in modo da chiudere in linea quelli avversari, che passano al tuo colore. Vince chi ha più dischi alla fine.",
+  "rules.checkers": "Regole italiane: le pedine avanzano in diagonale, la presa è obbligatoria e le pedine non mangiano la dama. Vince chi cattura o blocca tutti i pezzi avversari.",
+  "rules.chess": "Regole standard: vince chi dà scacco matto al re avversario. Muove per primo il Bianco.",
+  "rules.go": "Posa le pietre per circondare territorio; le pietre senza libertà vengono catturate. Due passaggi di fila chiudono la partita e conta l’area.",
+  "rules.briscola": "Tre carte a testa; la briscola batte gli altri semi. Con le prese si fanno punti: ne servono 61 su 120.",
+  "rules.tressette": "Si risponde al seme quando si può; prende la carta più alta del seme di uscita. Vince chi arriva per primo a 21 punti.",
+  "rules.scopa": "Prendi dal tavolo la carta di pari valore o più carte che lo sommano. Se svuoti il tavolo fai scopa. Vince chi arriva per primo a 11 punti.",
+  "rules.scopone": "La scopa a coppie, con tutte le carte distribuite all’inizio. Vince la prima coppia che arriva a 11 punti.",
+  "chess.captures": "Prese del {color}",
+  "chess.coordinates": "Coordinate della scacchiera",
+  "cards.score": "Punteggio",
+  "cards.scoreTarget": "si vince a {points}",
 };
 
 const dictionaries = { en, it };

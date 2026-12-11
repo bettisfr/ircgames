@@ -15,6 +15,7 @@ const paths = {
   pass: "M7 5v14l9-7Zm12 0v14",
   draw: "M5 8h14M5 16h14",
   cancel: "m6 6 12 12M6 18 18 6",
+  link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1m2 5a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
 };
 
 const svgNamespace = "http://www.w3.org/2000/svg";

@@ -30,6 +30,41 @@ function teamButtons(players, choose, ready, host) {
   return controls;
 }
 
+function rulesSummary(gameId) {
+  const rules = element("section", "", "table-rules");
+  rules.append(element("h2", t("table.rules")), element("p", t(`rules.${gameId}`), "muted"));
+  return rules;
+}
+
+// The invitation to a table with open seats: a link that seats a friend directly.
+function inviteBox(invite, commands) {
+  const box = element("section", "", "table-invite");
+  const copy = button(t("table.invite"), "link", commands.invite, { primary: true });
+  box.append(copy);
+  if (invite.status === "manual") {
+    const field = element("input", "", "table-invite-link");
+    field.readOnly = true;
+    field.value = invite.url;
+    field.setAttribute("aria-label", t("table.inviteManual"));
+    field.onfocus = () => field.select();
+    box.append(element("p", t("table.inviteManual"), "muted"), field);
+  } else {
+    const hint = element("p", t(invite.status === "copied" ? "table.inviteCopied" : "table.inviteHint"), "muted");
+    hint.setAttribute("role", "status");
+    box.append(hint);
+  }
+  return box;
+}
+
+// Whether the player at this screen has to move now.
+export function myTurn({ page, state, nick, game }) {
+  if (page !== "room" || !state?.board || state.remote) return false;
+  const seat = state.players.indexOf(nick);
+  if (seat < 0) return false;
+  const view = game.view(state.board, seat);
+  return !game.finished(view) && game.turn(view, state.starter ?? 0) === seat;
+}
+
 function lobbyView(screen, actions, context) {
   const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands } = context;
   const artwork = gamePreview(gameId, game);
@@ -47,6 +82,7 @@ function lobbyView(screen, actions, context) {
       change.href = "./#nickname";
       screen.append(change);
     }
+    screen.append(rulesSummary(gameId));
     return;
   }
   const list = element("ul", "", "rooms");
@@ -78,7 +114,7 @@ function lobbyView(screen, actions, context) {
 }
 
 function waitingRoom(screen, title, actions, context, seat, hosting) {
-  const { game, gameId, state, nick, ready, joined, commands, seatArrivals, requestedTeam } = context;
+  const { game, gameId, state, nick, ready, joined, commands, seatArrivals, requestedTeam, invite } = context;
   const summary = element("div", "", "waiting-summary");
   const heading = element("div", "", "waiting-summary-heading");
   const playerCount = state.players.filter(Boolean).length;
@@ -123,6 +159,8 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   const status = element("p", message, "waiting-status muted");
   status.setAttribute("role", "status");
   screen.append(status);
+  if (seat >= 0 && !full && invite) screen.append(inviteBox(invite, commands));
+  screen.append(rulesSummary(gameId));
   if (hosting) {
     actions.append(button(t("table.start"), "play", commands.start, {
       disabled: !ready || !joined || !full, primary: true,
