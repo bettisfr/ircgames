@@ -220,3 +220,37 @@ test("a dropped connection reconnects with backoff and rejoins the table", () =>
   playTurn(world, [host, guest], () => 4);
   sameState(guest.state, host.state);
 });
+
+test("a new table carries its name and opening time to the lobby list", async () => {
+  const { tableName } = await import("../docs/js/table/core.js");
+  const world = createWorld();
+  const host = world.player("hostess");
+  const guest = world.player("visitor");
+  world.run(100);
+  host.table.commands.create("duel", "  Partita\tcon   Marco  ");
+  world.run(3 * 60_000);
+  guest.table.commands.list();
+  world.run(500);
+  const [table] = guest.view.rooms.values();
+  assert.equal(table.name, "Partita con Marco");
+  assert.equal(table.created, Math.floor((Date.UTC(2026, 0, 1) + 100) / 1000));
+  assert.equal(tableName("x".repeat(40)).length, 32);
+  assert.equal(tableName("\u0000\u0001"), "");
+  // Seated, the guest ignores a topic whose name was not cleaned up.
+  guest.table.commands.enter(host.view.room);
+  world.run(500);
+  const rev = guest.state.rev;
+  host.sendRaw(`TOPIC ${host.view.room} :${JSON.stringify({ ...host.state, name: "bad\u0007name", rev: rev + 1 })}`);
+  world.run(100);
+  assert.equal(guest.state.rev, rev);
+  assert.equal(guest.state.name, "Partita con Marco");
+});
+
+test("tables without a name still work, as older pages create them", () => {
+  const world = createWorld();
+  const host = world.player("hostess");
+  const guest = world.player("visitor");
+  seat(world, [host, guest]);
+  assert.equal(host.state.name, undefined);
+  assert.ok(Number.isSafeInteger(host.state.created));
+});

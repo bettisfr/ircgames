@@ -14,6 +14,16 @@ const browserTimers = {
   clearInterval: id => clearInterval(id),
 };
 
+// A table's optional name: printable text, at most 32 characters and 64 bytes, so the
+// topic stays well within IRC's limits.
+const nameBytes = new TextEncoder();
+export function tableName(value) {
+  const name = String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
+  const short = [...name].slice(0, 32).join("");
+  return nameBytes.encode(short).length <= 64 ? short : [...short].slice(0, 16).join("");
+}
+const validName = name => name === undefined || (typeof name === "string" && name !== "" && tableName(name) === name);
+
 export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
   .map(byte => byte.toString(16).padStart(2, "0")).join("");
 
@@ -24,10 +34,11 @@ export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
 //       notice and connection get language-neutral codes, such as "hostDisconnected"
 //       or "connected"; an empty notice clears it. The page translates them.
 //   saved: what storage last saved, or null
+//   clock: wall-clock milliseconds, for when a table was opened (now() is monotonic)
 export function createTable({
   games, nick, endpoint, requestedGame = "", saved = null, connect, storage, ui,
   timers = browserTimers, now = () => performance.now(), random = randomHex,
-  reducedMotion = () => false, seatArrivalMs = 1800,
+  reducedMotion = () => false, seatArrivalMs = 1800, clock = () => Date.now(),
 }) {
   const defaultGame = "tris";
   let room = saved && validRoom(saved.channel) && (saved.game ?? defaultGame) === (requestedGame || defaultGame)
@@ -60,6 +71,8 @@ export function createTable({
           && item.players.length === mode.seats && (item.teamMove ? item.players.includes(item.host) : item.players[0] === item.host)
           && item.players.every(player => player === null || validNick(player))
           && Number.isSafeInteger(item.rev) && item.rev >= 0
+          && validName(item.name)
+          && (item.created === undefined || (Number.isSafeInteger(item.created) && item.created > 0))
           && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
           && (item.starter === undefined || (Number.isInteger(item.starter) && item.starter >= 0 && item.starter < mode.seats))
           && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < (1 << mode.seats) - 1))
@@ -168,14 +181,17 @@ export function createTable({
     });
   }
 
-  function createRoom(mode) {
+  function createRoom(mode, name) {
     const game = games[gameId];
     const config = game.modes[mode];
     if (!config) return;
     const players = Array(config.seats).fill(null);
     players[0] = nick;
     const teamChoice = config.seats === 4 ? true : undefined;
-    openRoom(TABLE_PREFIX + random(), { v: 1, game: gameId, mode, host: nick, players, rev: 0, board: null, teamChoice, teamMove: teamChoice });
+    openRoom(TABLE_PREFIX + random(), {
+      v: 1, game: gameId, mode, host: nick, name: tableName(name) || undefined,
+      created: Math.floor(clock() / 1000), players, rev: 0, board: null, teamChoice, teamMove: teamChoice,
+    });
   }
 
   function assignSeat(player, team) {

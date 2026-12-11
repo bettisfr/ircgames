@@ -3,10 +3,10 @@
 import { Irc } from "../transport/irc.js?v=modular";
 import { games } from "../../games/index.js?v=trump-pile";
 import { tableChat } from "./chat.js?v=layout";
-import { myTurn, renderTable, seatArrivalMs } from "./view.js?v=layout";
+import { myTurn, renderTable, seatArrivalMs } from "./view.js?v=table-name";
 import { configuredEndpoint } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
-import { createTable } from "./core.js?v=layout";
+import { createTable } from "./core.js?v=table-name";
 import { onLanguageChange, t } from "../i18n.js";
 import { readableName } from "../names.js";
 import { TABLE_PREFIX, validRoom } from "../protocol/messages.js";
@@ -56,6 +56,7 @@ let saved = JSON.parse(sessionStorage.getItem("room") || "null");
   }
 }
 let invite = { status: "" };
+let tableName = null; // The name typed for a new table; null keeps the default.
 
 const table = createTable({
   games,
@@ -86,7 +87,12 @@ const table = createTable({
 });
 
 const chat = tableChat(nick, table.chatPeers, table.sendChat);
-const commands = { ...table.commands, leave: () => confirmLeave(table.commands.leave), invite: copyInvite };
+const commands = {
+  ...table.commands,
+  leave: () => confirmLeave(table.commands.leave),
+  invite: copyInvite,
+  nameTable(value) { tableName = value; },
+};
 
 function inviteUrl() {
   const url = new URL(location.pathname, location.origin);
@@ -164,7 +170,15 @@ function render() {
   if (view.page !== "room" || view.state?.board !== null) invite = { status: "" };
   chat.update(Boolean(view.state?.players.includes(nick)));
   showTitle(view);
-  renderTable(screen, { ...view, commands, invite });
+  // Redrawing replaces the name field: keep the typing position if it had the focus.
+  const typing = document.activeElement?.id === "table-name"
+    ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+  renderTable(screen, { ...view, commands, invite, tableName, now: Date.now() });
+  if (typing) {
+    const field = screen.querySelector("#table-name");
+    field?.focus();
+    field?.setSelectionRange(...typing);
+  }
 }
 
 render();

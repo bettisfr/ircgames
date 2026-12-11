@@ -65,16 +65,36 @@ export function myTurn({ page, state, nick, game }) {
   return !game.finished(view) && game.turn(view, state.starter ?? 0) === seat;
 }
 
+// How long ago a table was opened, from its creation time in seconds.
+function openedAgo(created, now) {
+  const minutes = Math.max(0, Math.floor((now / 1000 - created) / 60));
+  if (minutes < 1) return t("table.openedNow");
+  return minutes < 60 ? t("table.openedMinutes", { count: minutes }) : t("table.openedHours", { count: Math.floor(minutes / 60) });
+}
+
 function lobbyView(screen, actions, context) {
-  const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands } = context;
+  const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands, nick, tableName, now } = context;
   const artwork = gamePreview(gameId, game);
   artwork.classList.add("game-entry-art");
   screen.append(artwork);
   if (page === "home") {
+    // The new table's name, prefilled with a default the player can keep.
+    const label = element("label", t("table.name"), "table-name-label");
+    label.htmlFor = "table-name";
+    const field = element("input", "", "table-name-field");
+    field.id = "table-name";
+    field.maxLength = 32;
+    field.autocomplete = "off";
+    field.value = tableName ?? t("table.defaultName", { name: nick });
+    field.oninput = () => commands.nameTable(field.value);
+    const naming = element("div", "", "table-name");
+    naming.append(label, field);
+    screen.append(naming);
+    const chosenName = () => field.value.trim() || t("table.defaultName", { name: nick });
     const modes = Object.entries(game.modes);
     for (const [mode, config] of modes) {
       actions.append(button(modes.length === 1 ? t("table.create") : t("table.createMode", { mode: config.label }), "create",
-        () => commands.create(mode), { disabled: !ready, primary: true }));
+        () => commands.create(mode, chosenName()), { disabled: !ready, primary: true }));
     }
     actions.append(button(t("table.join"), "people", commands.list, { disabled: !ready }));
     if (nicknameRejected) {
@@ -92,8 +112,11 @@ function lobbyView(screen, actions, context) {
     const vacancies = candidate.players.length - seats;
     const row = element("li");
     const details = element("div", "", "room-details");
-    details.append(element("strong", candidate.host),
-      element("span", `${game.modes[candidate.mode].label} · ${t("table.seatsOpen", { count: vacancies })}`, "muted"));
+    const facts = [game.modes[candidate.mode].label, t("table.seatsOpen", { count: vacancies })];
+    // The host is named unless the table's name already says it, as the default one does.
+    if (candidate.name && !candidate.name.includes(candidate.host)) facts.unshift(t("table.hostedBy", { host: candidate.host }));
+    if (candidate.created) facts.push(openedAgo(candidate.created, now));
+    details.append(element("strong", candidate.name ?? candidate.host), element("span", facts.join(" · "), "muted"));
     row.append(details);
     if (candidate.teamChoice) {
       row.append(teamButtons(candidate.players, team => commands.enter(channel, team), ready, candidate.host));
@@ -118,7 +141,9 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   const summary = element("div", "", "waiting-summary");
   const heading = element("div", "", "waiting-summary-heading");
   const playerCount = state.players.filter(Boolean).length;
-  heading.append(title, element("p",
+  heading.append(title);
+  if (state.name) heading.append(element("p", state.name, "waiting-name"));
+  heading.append(element("p",
     t("table.players", { mode: game.modes[state.mode].label, count: playerCount, seats: state.players.length }), "waiting-count"));
   const artwork = gamePreview(gameId, game);
   artwork.classList.add("waiting-art");
