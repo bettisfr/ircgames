@@ -167,3 +167,24 @@
 }
 .card-score-entry { display: inline-flex; gap: .35rem; }
 .card-score-entry strong { font-variant-numeric: tabular-nums; }
+.card-deck-info { flex-wrap: nowrap; gap: 1rem; }
+/* Back card 3rem wide (about 5rem tall); the trump turned sideways, sticking out
+   to the right of it by most of its length. */
+.card-pile { position: relative; flex: none; width: 7.4rem; height: 5rem; }
+.card-pile .card-back { position: absolute; left: 0; top: 0; z-index: 1; width: 3rem; }
+.card-pile .card-pile-trump {
+  position: absolute;
+  left: 3.2rem;
+  top: 0;
+  width: 3rem;
+  transform: rotate(90deg);
+  box-shadow: 0 .2rem .5rem #10122255;
+}
+.card-pile:not(:has(.card-back)) { width: 5.2rem; }
+.card-pile:not(:has(.card-back)) .card-pile-trump { left: 1.1rem; }
+.card-pile .card-pile-drawn { opacity: .45; }
+.card-deck-text { display: grid; gap: .15rem; min-width: 0; }
+.card-deck-text p { margin: 0; }
+.card-trump-line { display: flex; align-items: baseline; gap: .4rem; font-size: 1.05rem; }
+.card-trump-line span { color: var(--muted); font-size: .9rem; }
+.card-trump-line strong { color: var(--x); font-size: 1.15rem; }

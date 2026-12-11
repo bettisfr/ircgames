@@ -1,7 +1,7 @@
 // The game page: connects the table workflow (core.js) to the DOM, the browser's
 // storage and WebSocket, and the confirmations before leaving a match.
 import { Irc } from "../transport/irc.js?v=modular";
-import { games } from "../../games/index.js?v=territory";
+import { games } from "../../games/index.js?v=trump-pile";
 import { tableChat } from "./chat.js?v=layout";
 import { myTurn, renderTable, seatArrivalMs } from "./view.js?v=layout";
 import { configuredEndpoint } from "../session.js";

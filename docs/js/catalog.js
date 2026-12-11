@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=territory";
+import { games } from "../games/index.js?v=trump-pile";
 import { gamePreview } from "./game-art.js?v=modular";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";

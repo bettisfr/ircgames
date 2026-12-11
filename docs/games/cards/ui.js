@@ -164,18 +164,28 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     scoreboard.append(element("h2", t("cards.totalScore")), score);
     body.append(scoreboard);
   }
-  const stockCount = element("div", "", "card-stock");
-  if (stock) stockCount.append(createCardBack());
-  stockCount.append(element("p", t("cards.stock", { number, stock }), "muted"));
+  // The deck as it lies on a real table: in briscola the trump card face up and
+  // sideways under the stock, until it is drawn as the last card.
   const deckInfo = element("div", "", "card-deck-info");
-  deckInfo.append(stockCount);
+  const pile = element("div", "", "card-pile");
+  pile.setAttribute("aria-hidden", "true");
   if (trump !== null) {
-    const trumpPanel = element("div", "", "card-trump");
-    const trumpLabel = element("div", "", "card-trump-label");
-    trumpLabel.append(element("span", t("cards.trump"), "muted"), element("strong", suits[suit(trump)].name));
-    trumpPanel.append(cardFace(trump), trumpLabel);
-    deckInfo.append(trumpPanel);
+    const face = cardFace(trump);
+    face.classList.add("card-pile-trump");
+    if (!stock) face.classList.add("card-pile-drawn");
+    pile.append(face);
   }
+  if (stock) pile.append(createCardBack());
+  if (pile.children.length) deckInfo.append(pile);
+  const deckText = element("div", "", "card-deck-text");
+  if (trump !== null) {
+    const trumpLine = element("p", "", "card-trump-line");
+    trumpLine.append(element("span", t("cards.trump")), element("strong", suits[suit(trump)].name));
+    trumpLine.setAttribute("aria-label", `${t("cards.trump")}: ${cardLabel(trump)}`);
+    deckText.append(trumpLine);
+  }
+  deckText.append(element("p", t("cards.stock", { number, stock }), "muted"));
+  deckInfo.append(deckText);
   body.append(deckInfo);
 
   const surface = element("div", "", "card-surface");
