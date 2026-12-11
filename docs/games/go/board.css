@@ -8,6 +8,7 @@
 }
 .go-intersections {
   position: relative;
+  container-type: inline-size;
   display: grid;
   aspect-ratio: 1;
   grid-template-columns: repeat(var(--go-size), minmax(0, 1fr));
@@ -67,9 +68,14 @@
   100% { opacity: 0; transform: scale(.55); filter: blur(2px); }
 }
 /* Territory after the game: a small square of the owner's colour on each empty point. */
+/* One size for every square, from the board's width and rounded to whole pixels:
+   a share of each grid cell would vary by a pixel from cell to cell. */
 .go-territory {
-  width: 34%;
-  aspect-ratio: 1;
+  --territory-size: calc(100cqi / var(--go-size) * .34);
+  width: var(--territory-size);
+  height: var(--territory-size);
+  width: round(var(--territory-size), 1px);
+  height: round(var(--territory-size), 1px);
   border-radius: 2px;
   pointer-events: none;
 }
