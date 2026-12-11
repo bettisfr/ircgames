@@ -2,7 +2,6 @@
 import { Chess } from "./vendor/chess.js/engine.mjs";
 
 export const movePattern = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
-export const colorNames = { w: "White", b: "Black" };
 export const startingColors = ["w", "b"];
 export const claimPrefix = "claim:";
 const positionKey = fen => fen.split(" ").slice(0, 4).join(" ");
@@ -46,16 +45,15 @@ export function turn(state, starter) {
   return state.fen.split(" ")[1] === "w" ? starter : 1 - starter;
 }
 
+// The reason the game is over, or null: checkmate (the side not to move wins),
+// stalemate, insufficient, threefold, fifty, fivefold or seventyFive.
 export function outcome(state, engine) {
-  if (engine.isCheckmate()) {
-    const winner = engine.turn() === "w" ? "b" : "w";
-    return `${colorNames[winner]} wins by checkmate`;
-  }
-  if (engine.isStalemate()) return "Draw by stalemate";
-  if (engine.isInsufficientMaterial()) return "Draw by insufficient material";
-  if (state.claimedDraw) return `Draw by ${state.claimedDraw.toLowerCase()}`;
-  if (state.positions[positionKey(state.fen)] >= 5) return "Draw by fivefold repetition";
-  if (halfMoves(state.fen) >= 150) return "Draw by the seventy-five-move rule";
+  if (engine.isCheckmate()) return "checkmate";
+  if (engine.isStalemate()) return "stalemate";
+  if (engine.isInsufficientMaterial()) return "insufficient";
+  if (state.claimedDraw) return state.claimedDraw === "Threefold repetition" ? "threefold" : "fifty";
+  if (state.positions[positionKey(state.fen)] >= 5) return "fivefold";
+  if (halfMoves(state.fen) >= 150) return "seventyFive";
   return null;
 }
 

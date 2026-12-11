@@ -1,6 +1,6 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
-import { mark, preview, render } from "./ui.js";
+import { mark, preview, render } from "./ui.js?v=language";
 
 export const tris = defineGame({
   title: "Tic-tac-toe",

@@ -1,11 +1,11 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
-import { mark, preview, render } from "./ui.js";
+import { mark, preview, render } from "./ui.js?v=language";
 
 export const go = defineGame({
   title: "Go",
   category: "board",
-  firstMark: "Black",
+  firstMark: "black",
   modes: { duel: { label: "1vs1 · 19×19", seats: 2 } },
   initial: () => rules.initial(),
   restart: board => rules.restart(board),

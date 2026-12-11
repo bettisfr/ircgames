@@ -1,7 +1,8 @@
-import { games } from "../games/index.js?v=modular";
+import { games } from "../games/index.js?v=language";
 import { gamePreview } from "./game-art.js?v=modular";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
+import { onLanguageChange, t } from "./i18n.js";
 
 const lists = {
   board: document.querySelector("#board-games"),
@@ -11,12 +12,12 @@ const profile = document.querySelector("#profile");
 const input = document.querySelector("#nickname");
 const status = document.querySelector("#profile-status");
 input.value = sessionStorage.getItem("nick") || "";
-labelWithIcon(profile.querySelector("button"), "Save", "save");
+let profileMessage = "";
 
 function saveNickname() {
   const name = input.value.trim().toLowerCase();
   if (name && !new RegExp(`^${nicknamePattern}$`).test(name)) {
-    status.textContent = "Use 3–16 letters, numbers or hyphens, starting with a letter.";
+    showStatus("profile.invalid");
     input.focus();
     return false;
   }
@@ -31,10 +32,22 @@ function saveNickname() {
 
 profile.onsubmit = event => {
   event.preventDefault();
-  if (saveNickname()) status.textContent = "Nickname saved for this tab.";
+  if (saveNickname()) showStatus("profile.saved");
 };
 
-for (const [id, game] of Object.entries(games)) {
+function showStatus(key) {
+  profileMessage = key;
+  status.textContent = key ? t(key) : "";
+}
+
+function listGames() {
+  labelWithIcon(profile.querySelector("button"), t("profile.save"), "save");
+  showStatus(profileMessage);
+  for (const list of Object.values(lists)) list.replaceChildren();
+  for (const [id, game] of Object.entries(games)) addGame(id, game);
+}
+
+function addGame(id, game) {
   const item = document.createElement("li");
   const card = document.createElement("a");
   card.className = "game-card";
@@ -47,13 +60,13 @@ for (const [id, game] of Object.entries(games)) {
   const details = document.createElement("div");
   details.className = "game-card-details";
   const title = document.createElement("h2");
-  title.textContent = game.title;
+  title.textContent = t(`game.${id}`);
   const modes = document.createElement("span");
   modes.className = "game-mode";
   modes.textContent = Object.values(game.modes).map(mode => mode.label).join(" · ");
   const action = document.createElement("span");
   action.className = "game-play";
-  labelWithIcon(action, "Play", "play");
+  labelWithIcon(action, t("catalog.play"), "play");
   const meta = document.createElement("div");
   meta.className = "game-meta";
   meta.append(modes, action);
@@ -62,3 +75,6 @@ for (const [id, game] of Object.entries(games)) {
   item.append(card);
   lists[game.category].append(item);
 }
+
+listGames();
+onLanguageChange(listGames);

@@ -14,8 +14,9 @@
   <link rel="stylesheet" href="./games/othello/board.css?v=flip">
   <link rel="stylesheet" href="./games/go/board.css?v=go-preview-stones">
   <link rel="stylesheet" href="./games/connect-four/board.css?v=landing">
-  <script type="module" src="./js/theme.js"></script>
-  <script type="module" src="./js/table/app.js?v=modular"></script>
+  <script type="module" src="./js/theme.js?v=language"></script>
+  <script type="module" src="./js/language.js"></script>
+  <script type="module" src="./js/table/app.js?v=language"></script>
 </head>
 <body>
   <main>
@@ -27,25 +28,29 @@
           <span id="connection" role="status"><span class="connection-text"></span></span>
         </div>
         <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
+        <div class="language-switch" role="group" data-i18n-label="language.label" aria-label="Language">
+          <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+          <button type="button" data-language="it" lang="it" aria-label="Italiano">IT</button>
+        </div>
       </div>
     </header>
     <p id="notice" role="status" hidden></p>
     <div class="table-layout">
       <section id="screen" class="panel" aria-label="Game area"></section>
       <aside class="panel chat" id="chat" aria-labelledby="chat-title" hidden>
-        <h2 id="chat-title">Table chat</h2>
-        <ol id="messages" role="log" aria-label="Messages"></ol>
+        <h2 id="chat-title" data-i18n="chat.title">Table chat</h2>
+        <ol id="messages" role="log" aria-label="Messages" data-i18n-label="chat.messages"></ol>
         <form id="chat-form">
-          <label class="sr-only" for="chat-message">Message</label>
-          <input id="chat-message" placeholder="Write a message" maxlength="180" required autocomplete="off">
+          <label class="sr-only" for="chat-message" data-i18n="chat.message">Message</label>
+          <input id="chat-message" placeholder="Write a message" data-i18n-placeholder="chat.placeholder" maxlength="180" required autocomplete="off">
           <button type="submit">Send</button>
         </form>
       </aside>
     </div>
   </main>
   <dialog id="leave-confirmation" class="leave-confirmation" aria-labelledby="leave-title" aria-describedby="leave-description">
-    <h2 id="leave-title">Leave this game?</h2>
-    <p id="leave-description">The match is still in progress.</p>
+    <h2 id="leave-title" data-i18n="leave.title">Leave this game?</h2>
+    <p id="leave-description" data-i18n="leave.description">The match is still in progress.</p>
     <form method="dialog" class="actions">
       <button value="stay" autofocus>Stay</button>
       <button value="leave" class="primary">Leave table</button>

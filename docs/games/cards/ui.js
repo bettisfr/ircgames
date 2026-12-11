@@ -4,13 +4,12 @@ import { button } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
 import { captureOptions, finished, fishing, orderedHand, playableCards, rank, suit, targets } from "./rules.js?v=tressette-order";
 import { canSeePartner } from "./views.js";
+import { t } from "../../js/i18n.js";
 
 const trickPause = 1700;
 const trickHold = 1050 / trickPause;
-const names = ["Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Fante", "Cavallo", "Re"];
-
 function cardLabel(card) {
-  return `${names[rank(card) - 1]} of ${suits[suit(card)].name}`;
+  return t("cards.card", { rank: t("cards.rank", { rank: rank(card) }), suit: suits[suit(card)].name });
 }
 
 function cardFace(card) {
@@ -32,8 +31,8 @@ function cardButton(card, onClick, element) {
 function trickLeaderFlag(element) {
   const flag = element("span", "", "card-lead-flag");
   flag.setAttribute("role", "img");
-  flag.setAttribute("aria-label", "Trick leader");
-  flag.title = "Trick leader";
+  flag.setAttribute("aria-label", t("cards.trickLeader"));
+  flag.title = t("cards.trickLeader");
   return flag;
 }
 
@@ -88,7 +87,7 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
   const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed] = view;
   const partner = canSeePartner(kind, players.length, seat, stock) ? revealed : [];
   const teamsMode = players.length === 4;
-  const label = side => teamsMode ? `Team ${side ? "B" : "A"}` : players[side];
+  const label = side => teamsMode ? t("table.team", { team: side }) : players[side];
   const over = finished(kind, totals, breakdown);
   const winner = over && totals[0] !== totals[1] ? Number(totals[1] > totals[0]) : null;
   const taking = transition && last;
@@ -101,10 +100,10 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
   const playedCount = taking && previous ? trickLength(previous) : table.length;
   const lead = !isFishing && Number.isInteger(leadTurn)
     ? (leadTurn - playedCount + players.length) % players.length : null;
-  const takingText = taker === seat ? "You take" : `${players[taker]} takes`;
-  const statusText = taking ? `${takingText} ${isFishing ? "the cards" : "the trick"}`
-    : over ? (winner === null ? "Draw" : `${label(winner)} wins`)
-    : turn === null ? "Deal complete" : waiting ? `${players[turn]}’s turn` : "Your turn";
+  const takeKey = `cards.${taker === seat ? "you" : "they"}Take${isFishing ? "Cards" : "Trick"}`;
+  const statusText = taking ? t(takeKey, { name: players[taker] })
+    : over ? (winner === null ? t("play.tie") : t("cards.wins", { name: label(winner) }))
+    : turn === null ? t("cards.dealComplete") : waiting ? t("cards.theirTurn", { name: players[turn] }) : t("cards.yourTurn");
   const status = element("p", statusText,
     `game-status${taking ? " card-trick-result" : waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
   status.setAttribute("role", "status");
@@ -129,14 +128,14 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
       item.setAttribute("aria-current", "true");
     }
     const player = players[index];
-    const name = element("strong", index === seat ? `${player} (you)` : player);
+    const name = element("strong", index === seat ? t("table.you", { name: player }) : player);
     const heading = element("div", "", "card-seat-heading");
     const dot = element("span", "", "card-turn-dot");
     dot.setAttribute("aria-hidden", "true");
     heading.append(dot, name);
     if (index === lead) heading.append(trickLeaderFlag(element));
-    const detail = `${size} ${size === 1 ? "card" : "cards"}`;
-    item.append(heading, element("span", teamsMode ? `Team ${index % 2 ? "B" : "A"} · ${detail}` : detail, "muted"));
+    const detail = t("cards.count", { count: size });
+    item.append(heading, element("span", teamsMode ? `${t("table.team", { team: index % 2 })} · ${detail}` : detail, "muted"));
     seats.append(item);
   });
   matchHeader.append(seats, status);
@@ -149,18 +148,18 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
       item.append(element("span", label(side)), element("strong", String(value)));
       score.append(item);
     });
-    scoreboard.append(element("h2", "Total score"), score);
+    scoreboard.append(element("h2", t("cards.totalScore")), score);
     body.append(scoreboard);
   }
   const stockCount = element("div", "", "card-stock");
   if (stock) stockCount.append(createCardBack());
-  stockCount.append(element("p", `Deal ${number} · ${stock} in stock`, "muted"));
+  stockCount.append(element("p", t("cards.stock", { number, stock }), "muted"));
   const deckInfo = element("div", "", "card-deck-info");
   deckInfo.append(stockCount);
   if (trump !== null) {
     const trumpPanel = element("div", "", "card-trump");
     const trumpLabel = element("div", "", "card-trump-label");
-    trumpLabel.append(element("span", "Trump suit", "muted"), element("strong", suits[suit(trump)].name));
+    trumpLabel.append(element("span", t("cards.trump"), "muted"), element("strong", suits[suit(trump)].name));
     trumpPanel.append(cardFace(trump), trumpLabel);
     deckInfo.append(trumpPanel);
   }
@@ -168,14 +167,14 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
 
   const surface = element("div", "", "card-surface");
   const tableCards = element("div", "", "card-fan");
-  tableCards.setAttribute("aria-label", isFishing ? "Table cards" : "Current trick");
+  tableCards.setAttribute("aria-label", t(isFishing ? "cards.tableCards" : "cards.currentTrick"));
   if (lead !== null) {
     tableCards.classList.add("card-trick-grid");
     tableCards.style.setProperty("--trick-seats", players.length);
   }
   const note = element("p", "", "card-capture-note");
   note.setAttribute("aria-live", "polite");
-  const capture = button("Capture", "play", () => play([selected, [...chosen]]), { primary: true });
+  const capture = button(t("cards.capture"), "play", () => play([selected, [...chosen]]), { primary: true });
   capture.hidden = true;
   let selected = null;
   let choices = [];
@@ -211,24 +210,26 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     }
     capture.hidden = !choices.length;
     capture.disabled = !choices.some(option => option.length === chosen.size && option.every(card => chosen.has(card)));
-    note.textContent = choices.length ? "Choose which cards to capture." : "";
+    note.textContent = choices.length ? t("cards.chooseCapture") : "";
     for (const [card, control] of handControls) control.setAttribute("aria-pressed", String(card === selected));
   }
   const surfaceHeader = element("div", "", "card-surface-heading");
-  surfaceHeader.append(element("h2", isFishing ? "Table" : "Trick"));
+  surfaceHeader.append(element("h2", t(isFishing ? "cards.table" : "cards.trick")));
   if (lead !== null) {
-    const leader = lead === seat ? "You" : players[lead];
-    surfaceHeader.append(element("span", playedCount || taking ? `Led by ${lead === seat ? "you" : leader}`
-      : `${leader} ${lead === seat ? "lead" : "leads"}`, "card-trick-lead muted"));
+    const mine = lead === seat;
+    const leadText = playedCount || taking
+      ? (mine ? t("cards.ledByYou") : t("cards.ledBy", { name: players[lead] }))
+      : (mine ? t("cards.youLead") : t("cards.theyLead", { name: players[lead] }));
+    surfaceHeader.append(element("span", leadText, "card-trick-lead muted"));
   }
   surface.append(surfaceHeader, tableCards, note, capture);
   if (!taking && (table.length || lead !== null)) showTable();
   else if (taking && isFishing && table.length) showTable();
-  else if (!taking) tableCards.append(element("span", "No cards on the table.", "muted"));
+  else if (!taking) tableCards.append(element("span", t("cards.empty"), "muted"));
   if (taking) {
     const collected = isFishing && table.length ? element("div", "", "card-fan") : tableCards;
     if (collected !== tableCards) {
-      collected.setAttribute("aria-label", "Captured cards");
+      collected.setAttribute("aria-label", t("cards.captured"));
       tableCards.after(collected);
     }
     collected.classList.add("card-trick-taking");
@@ -239,7 +240,8 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
   body.append(surface);
   if (last && !taking) {
     const summary = element("details", "", "card-last");
-    const text = isFishing ? (last.length > 2 ? `${players[last[0]]} captured` : `${players[last[0]]} played`) : `${players[last[0]]} took the last trick`;
+    const lastKey = isFishing ? (last.length > 2 ? "cards.theyCaptured" : "cards.theyPlayed") : "cards.lastTrick";
+    const text = t(lastKey, { name: players[last[0]] });
     if (!isFishing || last.length > 2) colorResult(summary, ownSide, last[0] % 2);
     const recent = element("div", "", "card-fan");
     recent.append(...last.slice(1).map(cardFace));
@@ -250,7 +252,7 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
       reveals.append(...revealed.map((card, index) =>
         labeledCard(cardFace(card), players[(last[0] + index) % players.length], element)));
       const draws = element("div", "", "card-draws");
-      draws.append(element("p", "Revealed draws", "muted"), reveals);
+      draws.append(element("p", t("cards.revealed"), "muted"), reveals);
       body.append(draws);
     }
   }
@@ -278,28 +280,28 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
       if (isFishing) handControls.set(card, control);
       handCards.append(control);
     }
-    own.append(element("h2", "Your hand"), handCards);
+    own.append(element("h2", t("cards.hand")), handCards);
     body.append(own);
   }
   if (partner?.length) {
     const openHand = element("section", "", "card-hand card-partner-hand");
     const partnerCards = element("div", "", "card-fan");
     partnerCards.append(...orderedHand(kind, partner, trump).map(cardFace));
-    openHand.append(element("h2", `Partner’s hand · ${players[(seat + 2) % 4]}`), partnerCards);
+    openHand.append(element("h2", t("cards.partnerHand", { name: players[(seat + 2) % 4] })), partnerCards);
     body.append(openHand);
   }
   if (breakdown && kind !== "briscola" && !taking) {
     if (over && isFishing) {
       const results = element("ul", "", "card-breakdown");
       breakdown.forEach((line, side) => results.append(element("li",
-        `${label(side)} · Cards ${line[0]} · Denari ${line[1]} · Settebello ${line[2]} · Primiera ${line[3]} · Scope ${line[4]}`)));
+        t("cards.breakdown", { side: label(side), cards: line[0], coins: line[1], settebello: line[2], primiera: line[3], sweeps: line[4] }))));
       const detail = element("details", "", "card-last");
-      detail.append(element("summary", "Final deal breakdown"), results);
+      detail.append(element("summary", t("cards.finalBreakdown")), results);
       body.append(detail);
     } else if (!over) {
-      body.append(element("p", `Target: ${targets[kind]} points`, "muted"));
-      if (seat === hostSeat) body.append(button("Next deal", "again", () => play("deal"), { disabled: !canPlay, primary: true }));
-      else body.append(element("p", "Waiting for the host to deal.", "muted"));
+      body.append(element("p", t("cards.target", { points: targets[kind] }), "muted"));
+      if (seat === hostSeat) body.append(button(t("cards.nextDeal"), "again", () => play("deal"), { disabled: !canPlay, primary: true }));
+      else body.append(element("p", t("cards.waitingForDeal"), "muted"));
     }
   }
   return [body];

@@ -1,16 +1,19 @@
 // Italian checkers interface: board, pieces, captures, draw controls and hop animation.
 import { button as controlButton } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
-import { canRequestCount, checkersMoves, colorNames, colorOf, king, pieceColors, position,
+import { t } from "../../js/i18n.js";
+import { canRequestCount, checkersMoves, colorOf, king, pieceColors, position,
   finished, result, samePath, seatForColor, squareAt, start, turn } from "./rules.js";
 
 const hopAnimationMs = 1000;
+const colorKeys = ["white", "black"];
+const colorName = color => t(`color.${colorKeys[color]}`);
 
 export const moveAnimationMs = move => Array.isArray(move) ? hopAnimationMs * (move.length - 1) : 0;
 
 function pieceNode(piece) {
   const element = document.createElement("span");
-  element.className = `checkers-piece checkers-piece-${colorNames[colorOf(piece)].toLowerCase()}`;
+  element.className = `checkers-piece checkers-piece-${colorKeys[colorOf(piece)]}`;
   if (king(piece)) element.classList.add("checkers-king");
   element.setAttribute("aria-hidden", "true");
   return element;
@@ -58,10 +61,10 @@ function statusNode(state, seat, starter, players, element) {
   const waiting = winner === null && active !== seat;
   const opening = state.squares === start && state.color === 0;
   let message;
-  if (winner === "draw") message = "Draw";
-  else if (winner !== null) message = `${players[seatForColor(winner, starter)]} wins (${colorNames[winner]})`;
-  else if (active === seat) message = opening ? "You start (White)" : `Your turn (${colorNames[state.color]})`;
-  else message = opening ? `${players[active]} starts (White)` : `${players[active]}’s turn (${colorNames[state.color]})`;
+  if (winner === "draw") message = t("play.draw");
+  else if (winner !== null) message = t("play.wins", { name: players[seatForColor(winner, starter)], mark: colorName(winner) });
+  else if (active === seat) message = t(opening ? "play.youStart" : "play.yourTurn", { mark: colorName(state.color) });
+  else message = t(opening ? "play.theyStart" : "play.theirTurn", { name: players[active], mark: colorName(state.color) });
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : winner === null ? " your-turn" : ""}`);
   colorResult(status, seat, typeof winner === "number" ? seatForColor(winner, starter) : null);
   status.setAttribute("role", "status");
@@ -82,19 +85,19 @@ export const mark = color => pieceNode(pieceColors[color]);
 export function render(state, { seat, starter, canPlay, players, lastMove, transition }, play, element) {
   const status = statusNode(state, seat, starter, players, element);
   const captures = element("ul", "", "checkers-captures");
-  captures.setAttribute("aria-label", "Captured pieces");
-  colorNames.forEach((name, color) => {
+  captures.setAttribute("aria-label", t("checkers.captured"));
+  [0, 1].forEach(color => {
     const opponent = pieceColors[1 - color];
     const initialCount = start.split(opponent).length - 1;
     const visibleBoard = transition?.board ?? state;
     const remaining = visibleBoard.squares.toLowerCase().split(opponent).length - 1;
     const item = element("li");
-    item.append(pieceNode(pieceColors[color]), element("span", `${name} captured`),
+    item.append(pieceNode(pieceColors[color]), element("span", t("checkers.capturedBy", { color: colorName(color) })),
       element("strong", String(initialCount - remaining)));
     captures.append(item);
   });
   const board = element("div", "", "checkers-board");
-  board.setAttribute("aria-label", "Italian checkers board");
+  board.setAttribute("aria-label", t("checkers.board"));
   const enabled = canPlay && turn(state, starter) === seat && !finished(state);
   const moves = enabled ? checkersMoves(state.squares, state.color).map(move => move.path) : [];
   const buttons = new Map();
@@ -127,16 +130,16 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       button.classList.toggle("checkers-option", isOption);
       button.classList.toggle("checkers-option-capture", options.get(square) === true);
       button.classList.toggle("checkers-selected", selected);
-      const name = piece === "." ? "" : `, ${colorNames[colorOf(piece)]} ${king(piece) ? "king" : "man"}`;
-      button.setAttribute("aria-label", `Square ${square}${name}`);
-      if (isOption) button.setAttribute("aria-description", options.get(square) ? "Legal capture" : "Legal destination");
+      const name = piece === "." ? "" : `, ${t("checkers.piece", { color: colorName(colorOf(piece)), white: colorOf(piece) === 0, king: king(piece) })}`;
+      button.setAttribute("aria-label", `${t("play.square", { square })}${name}`);
+      if (isOption) button.setAttribute("aria-description", t(options.get(square) ? "play.legalCapture" : "play.legalDestination"));
       else button.removeAttribute("aria-description");
     }
     if (!enabled) rules.textContent = "";
-    else if (selectingCapture) rules.textContent = "Continue the capture.";
-    else if (path.length) rules.textContent = "Choose a destination.";
+    else if (selectingCapture) rules.textContent = t("checkers.continue");
+    else if (path.length) rules.textContent = t("checkers.destination");
     else rules.textContent = moves.some(move => Math.abs(position(move[1])[0] - position(move[0])[0]) > 1)
-      ? "Capture required."
+      ? t("checkers.captureRequired")
       : "";
   }
 
@@ -154,7 +157,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     if (square === lastPath.at(-1)) {
       button.classList.add("checkers-last-to");
       button.setAttribute("aria-current", "true");
-      button.title = "Last move";
+      button.title = t("play.lastMove");
     }
     button.onclick = () => {
       if (path.at(-1) === square) path = [];
@@ -176,11 +179,11 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   animateMove(board, buttons, lastMove, transition, blackAtBottom);
 
   const controls = element("div", "", "checkers-controls");
-  if (state.counter !== undefined) controls.append(element("p", `Move count: ${state.quiet}/40`, "muted"));
+  if (state.counter !== undefined) controls.append(element("p", t("checkers.moveCount", { count: state.quiet }), "muted"));
   if (enabled) {
-    if (canRequestCount(state)) controls.append(actionButton("Request move count", "wait", "count", play));
-    if (state.offer === undefined) controls.append(actionButton("Offer draw", "draw", "offer", play));
-    else if (state.offer !== state.color) controls.append(actionButton("Accept draw", "save", "accept", play));
+    if (canRequestCount(state)) controls.append(actionButton(t("checkers.requestCount"), "wait", "count", play));
+    if (state.offer === undefined) controls.append(actionButton(t("checkers.offerDraw"), "draw", "offer", play));
+    else if (state.offer !== state.color) controls.append(actionButton(t("checkers.acceptDraw"), "save", "accept", play));
   }
   return [status, captures, board, rules, controls];
 }

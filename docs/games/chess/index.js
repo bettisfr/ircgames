@@ -1,11 +1,11 @@
 import { defineGame } from "../define.js";
-import * as rules from "./rules.js";
-import { mark, moveAnimationMs, render } from "./ui.js";
+import * as rules from "./rules.js?v=language";
+import { mark, moveAnimationMs, render } from "./ui.js?v=language";
 
 export const chess = defineGame({
   title: "Chess",
   category: "board",
-  firstMark: "White",
+  firstMark: "white",
   modes: { duel: { label: "1vs1", seats: 2 } },
   initial: () => rules.initial(),
   action: (board, move, { seat, starter }) => rules.action(board, seat, move, starter),

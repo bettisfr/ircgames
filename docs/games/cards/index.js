@@ -1,6 +1,6 @@
 import { defineGame } from "../define.js";
 import { applyCardMove, finished, startDeal } from "./rules.js?v=tressette-order";
-import { moveAnimationMs, renderTable } from "./ui.js";
+import { moveAnimationMs, renderTable } from "./ui.js?v=language";
 import { privateView, validBoard, validView } from "./views.js";
 
 const duel = { label: "1vs1", seats: 2 };

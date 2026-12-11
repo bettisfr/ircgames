@@ -1,9 +1,10 @@
 // Connect Four interface: discs, columns and the drop animation.
 import { connectFourDisc } from "./piece.js";
 import { colorResult } from "../../js/ui/result.js";
+import { t } from "../../js/i18n.js";
 import { columns, dropCell, marks, markForSeat, rows, start, topDisc, turn, winningLines } from "./rules.js";
 
-const colorNames = ["Red", "Yellow"];
+const colorName = index => t(["color.red", "color.yellow"][index]);
 export const moveAnimationMs = 500;
 
 export function mark(color) {
@@ -16,12 +17,12 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
   const finished = winner !== null || !board.includes(".");
   const active = turn(board, starter);
   const waiting = !finished && active !== seat;
-  const color = colorNames[markForSeat(active, starter)];
+  const color = colorName(markForSeat(active, starter));
   let message;
-  if (winner !== null) message = `${players[winner]} wins (${colorNames[markForSeat(winner, starter)]})`;
-  else if (finished) message = "Draw";
-  else if (board === start) message = waiting ? `${players[active]} starts (Red)` : "You start (Red)";
-  else message = waiting ? `${players[active]}’s turn (${color})` : `Your turn (${color})`;
+  if (winner !== null) message = t("play.wins", { name: players[winner], mark: colorName(markForSeat(winner, starter)) });
+  else if (finished) message = t("play.tie");
+  else if (board === start) message = waiting ? t("play.theyStart", { name: players[active], mark: colorName(0) }) : t("play.youStart", { mark: colorName(0) });
+  else message = waiting ? t("play.theirTurn", { name: players[active], mark: color }) : t("play.yourTurn", { mark: color });
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : finished ? "" : " your-turn"}`);
   colorResult(status, seat, winner);
   status.setAttribute("role", "status");
@@ -33,7 +34,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
 
   const grid = element("div", "", "connect-four-board");
   grid.setAttribute("role", "group");
-  grid.setAttribute("aria-label", "Connect Four board");
+  grid.setAttribute("aria-label", t("connectFour.board"));
   const latest = topDisc(board, lastMove);
   const winningCells = new Set(won.flat());
   const elapsed = transition ? performance.now() - transition.started : moveAnimationMs;
@@ -41,7 +42,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
     const control = element("button", "", "connect-four-column");
     control.type = "button";
     control.disabled = !canPlay || finished || active !== seat || board[column] !== ".";
-    control.setAttribute("aria-label", `Drop in column ${column + 1}`);
+    control.setAttribute("aria-label", t("connectFour.drop", { column: column + 1 }));
     control.onclick = () => play(column);
     const contents = [];
     const landing = control.disabled ? -1 : dropCell(board, column);
@@ -51,7 +52,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
       if (index === landing) cell.classList.add("connect-four-landing");
       cell.setAttribute("aria-hidden", "true");
       const discColor = marks.indexOf(board[index]);
-      contents.push(colorNames[discColor] ?? "Empty");
+      contents.push(discColor >= 0 ? colorName(discColor) : t("connectFour.empty"));
       if (discColor >= 0) {
         const disc = mark(discColor);
         cell.append(disc);
@@ -66,7 +67,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
       if (winningCells.has(index)) cell.classList.add("connect-four-winning");
       control.append(cell);
     }
-    control.setAttribute("aria-description", `Top to bottom: ${contents.join(", ")}`);
+    control.setAttribute("aria-description", t("connectFour.column", { cells: contents.join(", ") }));
     grid.append(control);
   }
   return [status, grid];

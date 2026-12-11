@@ -20,7 +20,9 @@ export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
 // Ports
 //   connect(endpoint, nick, receive, disconnected) → { send(line), close(), dispose() }
 //   storage: { save({ channel, game, state }), clear() }   the table to rejoin after a reload
-//   ui: { changed(), notice(text), connection(label, state), chat(sender, text), chatCleared() }
+//   ui: { changed(), notice(code), connection(code, state), chat(sender, text), chatCleared() }
+//       notice and connection get language-neutral codes, such as "hostDisconnected"
+//       or "connected"; an empty notice clears it. The page translates them.
 //   saved: what storage last saved, or null
 export function createTable({
   games, nick, endpoint, requestedGame = "", saved = null, connect, storage, ui,
@@ -404,10 +406,10 @@ export function createTable({
   function receive(command, sender, params) {
     if (command === "ERROR" && /connect too many times/i.test(params[0] ?? "")) {
       throttledUntil = now() + 120_000;
-      say("The IRC server is limiting new connections. Retrying in two minutes.");
+      say("throttled");
     } else if (command === "433" || command === "432" || command === "437") {
       nicknameRejected = true;
-      say(command === "433" ? "This nickname is already in use." : "This nickname is unavailable.");
+      say(command === "433" ? "nicknameInUse" : "nicknameUnavailable");
       irc.close();
     } else if (command === "001") {
       irc.send(`JOIN ${LOBBY}`);
@@ -416,7 +418,7 @@ export function createTable({
       attempts = 0;
       throttledUntil = 0;
       say("");
-      ui.connection("Connected", "online");
+      ui.connection("connected", "online");
       if (room) irc.send(`JOIN ${room}`);
       if (page === "list") refresh();
       changed();
@@ -444,14 +446,14 @@ export function createTable({
         publish(state.players.length === 4 ? { teamChoice: true, teamMove: true } : {});
       } else if (state) {
         hostOnline = occupants.has(state.host);
-        if (!hostOnline) say("The host has disconnected.");
+        if (!hostOnline) say("hostDisconnected");
         if (state.board === null && !state.players.includes(nick)) {
           if (state.teamChoice && requestedTeam !== undefined) commands.joinTeam(requestedTeam);
           else if (!state.teamChoice) message(room, format.seat());
         }
         else requestSnapshot();
       } else {
-        say("The table has expired.");
+        say("tableExpired");
       }
       changed();
     } else if (command === "TOPIC" && params[0] === room) {
@@ -465,7 +467,7 @@ export function createTable({
       if (sender === state.host) {
         hostOnline = false;
         snapshotRequest = undefined;
-        say("The host has disconnected.");
+        say("hostDisconnected");
         changed();
       } else if (state.host === nick && state.board === null && state.players.includes(sender)) {
         publish({ players: state.players.map(player => player === sender ? null : player) });
@@ -509,7 +511,7 @@ export function createTable({
   }
 
   function connectIrc() {
-    ui.connection("Connecting…", "pending");
+    ui.connection("connecting", "pending");
     try {
       irc = connect(endpoint, nick, receive, () => {
         ready = joined = hostOnline = listing = false;
@@ -517,14 +519,14 @@ export function createTable({
         resetSync();
         occupants = new Set();
         const delay = Math.max(0, throttledUntil - now());
-        ui.connection(delay ? "Waiting to reconnect" : "Disconnected", delay ? "pending" : "offline");
+        ui.connection(delay ? "waiting" : "disconnected", delay ? "pending" : "offline");
         changed();
         timers.clearTimeout(reconnect);
         if (!nicknameRejected) reconnect = timers.setTimeout(connectIrc,
           Math.max(delay, Math.min(8000, 1000 * (2 ** attempts++))));
       });
     } catch {
-      ui.connection("Invalid IRC address", "offline");
+      ui.connection("invalid", "offline");
     }
   }
 

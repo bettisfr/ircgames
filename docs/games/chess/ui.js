@@ -2,12 +2,14 @@
 import { Chess, DEFAULT_POSITION } from "./vendor/chess.js/engine.mjs";
 import { chessPiece } from "./piece.js";
 import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js";
+import { t } from "../../js/i18n.js";
 import { colorResult } from "../../js/ui/result.js";
-import { claimPrefix, claimReason, colorNames, halfMoves, movePattern, nextState, notation, outcome,
-  seatColor, startingColors, turn } from "./rules.js";
+import { claimPrefix, claimReason, halfMoves, movePattern, nextState, notation, outcome,
+  seatColor, startingColors, turn } from "./rules.js?v=language";
 
 const animationMs = 1000;
-const pieceNames = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+const pieceName = type => t(`chess.piece.${type}`);
+const colorName = color => t(color === "w" ? "color.white" : "color.black");
 
 export const moveAnimationMs = move => typeof move === "string" && movePattern.test(move) ? animationMs : 0;
 
@@ -75,15 +77,16 @@ function animatePieces(grid, squares, files, ranks, previous, move, element, ela
 export function render(state, { seat, starter, canPlay, players, lastMove, transition }, play, element) {
   const engine = new Chess(state.fen);
   const active = turn(state, starter);
-  const result = outcome(state, engine);
+  const reason = outcome(state, engine);
+  const result = reason && t(`chess.outcome.${reason}`, { winner: colorName(engine.turn() === "w" ? "b" : "w") });
   const watching = result === null && active !== seat;
-  const color = colorNames[engine.turn()];
+  const color = colorName(engine.turn());
   const inCheck = engine.isCheck();
-  const check = inCheck ? " · Check" : "";
+  const check = inCheck ? ` · ${t("chess.check")}` : "";
   const opening = state.fen === DEFAULT_POSITION;
   const turnText = opening
-    ? (watching ? `${players[active]} starts as White` : "You start as White")
-    : (watching ? `${players[active]}’s turn (${color})` : `Your turn (${color})`);
+    ? (watching ? t("chess.theyStart", { name: players[active] }) : t("chess.youStart"))
+    : (watching ? t("play.theirTurn", { name: players[active], mark: color }) : t("play.yourTurn", { mark: color }));
   const status = element("p", result || (turnText + check), "game-status");
   colorResult(status, seat, result !== null && engine.isCheckmate() ? 1 - active : null);
   status.classList.toggle("waiting-turn", watching);
@@ -96,7 +99,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   }
 
   const grid = element("div", "", "chess-board");
-  grid.setAttribute("aria-label", "Chessboard");
+  grid.setAttribute("aria-label", t("chess.board"));
   const controls = element("div", "", "chess-controls");
   const notice = element("p", "", "muted");
   notice.setAttribute("role", "status");
@@ -108,14 +111,14 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   const claims = canClaimWithMove ? legal.filter(move => claimReason(nextState(state, move))) : [];
   const immediateClaim = claimReason(state);
   const choice = element("dialog", "", "chess-promotion");
-  choice.setAttribute("aria-label", "Pawn promotion");
+  choice.setAttribute("aria-label", t("chess.promotion"));
   const squares = new Map();
   let selected = null;
   let claiming = false;
   let choosing = false;
 
   if (legal.length && (immediateClaim || claims.length)) {
-    const claim = controlButton(immediateClaim ? "Claim draw" : "Claim draw with a move", "draw", () => {
+    const claim = controlButton(t(immediateClaim ? "chess.claimDraw" : "chess.claimWithMove"), "draw", () => {
       if (choosing) return;
       if (immediateClaim) {
         play("claim");
@@ -123,8 +126,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       }
       claiming = !claiming;
       selected = null;
-      labelWithIcon(claim, claiming ? "Cancel draw claim" : "Claim draw with a move", claiming ? "cancel" : "draw");
-      notice.textContent = "Choose a highlighted move to claim the draw.";
+      labelWithIcon(claim, t(claiming ? "chess.cancelClaim" : "chess.claimWithMove"), claiming ? "cancel" : "draw");
+      notice.textContent = t("chess.chooseClaimMove");
       notice.hidden = !claiming;
       chooseMoves();
     });
@@ -141,7 +144,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       button.classList.toggle("chess-selected", !choosing && square === selected);
       button.classList.toggle("chess-target", Boolean(target));
       button.classList.toggle("chess-target-capture", Boolean(target?.captured));
-      if (target) button.setAttribute("aria-description", target.captured ? "Legal capture" : "Legal destination");
+      if (target) button.setAttribute("aria-description", t(target.captured ? "play.legalCapture" : "play.legalDestination"));
       else button.removeAttribute("aria-description");
       button.setAttribute("aria-pressed", String(square === selected));
     }
@@ -181,8 +184,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       for (const move of [...matches].reverse()) {
         const button = element("button", "", "chess-promotion-piece");
         button.type = "button";
-        button.setAttribute("aria-label", `Promote to ${pieceNames[move.promotion]}`);
-        button.title = pieceNames[move.promotion];
+        button.setAttribute("aria-label", t("chess.promoteTo", { piece: pieceName(move.promotion) }));
+        button.title = pieceName(move.promotion);
         button.append(chessPiece(move.promotion, engine.turn()));
         button.onclick = () => {
           choice.close();
@@ -190,8 +193,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
         };
         pieces.append(button);
       }
-      choice.replaceChildren(element("h2", "Promote pawn"), pieces,
-        controlButton("Cancel", "cancel", cancelPromotion));
+      choice.replaceChildren(element("h2", t("chess.promote")), pieces,
+        controlButton(t("chess.cancel"), "cancel", cancelPromotion));
       chooseMoves();
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
         choice.showModal();
@@ -218,7 +221,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       const square = file + rank;
       const piece = engine.get(square);
       const button = element("button", "", `chess-square ${(row + column) % 2 ? "chess-dark" : "chess-light"}`);
-      const label = piece ? `${square}, ${colorNames[piece.color].toLowerCase()} ${pieceNames[piece.type]}` : square;
+      const label = piece ? t("chess.square", { square, color: colorName(piece.color), white: piece.color === "w", piece: pieceName(piece.type), type: piece.type }) : square;
       button.dataset.square = square;
       button.setAttribute("aria-label", label);
       if (piece) button.append(chessPiece(piece.type, piece.color));
@@ -226,7 +229,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       if (recent?.[2] === square) {
         button.classList.add("chess-last-to");
         button.setAttribute("aria-current", "true");
-        button.title = "Last move";
+        button.title = t("play.lastMove");
       }
       if (inCheck && piece?.type === "k" && piece.color === engine.turn()) button.classList.add("chess-in-check");
       button.onclick = () => selectSquare(square);

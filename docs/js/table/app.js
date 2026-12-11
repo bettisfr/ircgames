@@ -1,12 +1,13 @@
 // The game page: connects the table workflow (core.js) to the DOM, the browser's
 // storage and WebSocket, and the confirmations before leaving a match.
 import { Irc } from "../transport/irc.js?v=modular";
-import { games } from "../../games/index.js?v=modular";
-import { tableChat } from "./chat.js?v=chat-line";
-import { renderTable, seatArrivalMs } from "./view.js?v=modular";
+import { games } from "../../games/index.js?v=language";
+import { tableChat } from "./chat.js?v=language";
+import { renderTable, seatArrivalMs } from "./view.js?v=language";
 import { configuredEndpoint } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
-import { createTable, randomHex } from "./core.js";
+import { createTable, randomHex } from "./core.js?v=language";
+import { onLanguageChange, t } from "../i18n.js";
 
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");
@@ -14,8 +15,26 @@ const connectionText = connection.querySelector(".connection-text");
 const notice = document.querySelector("#notice");
 const identity = document.querySelector("#identity");
 const leaveConfirmation = document.querySelector("#leave-confirmation");
-labelWithIcon(leaveConfirmation.querySelector('[value="stay"]'), "Stay", "back");
-labelWithIcon(leaveConfirmation.querySelector('[value="leave"]'), "Leave table", "exit");
+let noticeCode = "";
+let connectionCode = { code: "connecting", state: "pending" };
+
+function showNotice() {
+  notice.textContent = noticeCode ? t(`notice.${noticeCode}`) : "";
+  notice.hidden = !noticeCode;
+}
+
+function showConnection() {
+  const label = t(`connection.${connectionCode.code}`);
+  connection.dataset.state = connectionCode.state;
+  connection.title = label;
+  connectionText.textContent = label;
+}
+
+function labelDialog() {
+  labelWithIcon(leaveConfirmation.querySelector('[value="stay"]'), t("leave.stay"), "back");
+  labelWithIcon(leaveConfirmation.querySelector('[value="leave"]'), t("table.leave"), "exit");
+}
+labelDialog();
 
 const nick = sessionStorage.nick ||= `ig${randomHex().slice(0, 7)}`;
 identity.textContent = nick;
@@ -33,14 +52,13 @@ const table = createTable({
   },
   ui: {
     changed: render,
-    notice(text) {
-      notice.textContent = text;
-      notice.hidden = !text;
+    notice(code) {
+      noticeCode = code;
+      showNotice();
     },
-    connection(label, state) {
-      connection.dataset.state = state;
-      connection.title = label;
-      connectionText.textContent = label;
+    connection(code, state) {
+      connectionCode = { code, state };
+      showConnection();
     },
     chat: (sender, text) => chat.add(sender, text),
     chatCleared: () => chat.clear(),
@@ -103,6 +121,13 @@ function render() {
 }
 
 render();
+onLanguageChange(() => {
+  labelDialog();
+  showNotice();
+  showConnection();
+  chat.relabel();
+  render();
+});
 addEventListener("hashchange", changeGame);
 document.addEventListener("click", confirmLinkExit);
 addEventListener("pagehide", () => table.dispose());

@@ -2,7 +2,6 @@
 // compulsory capture with capture priority, draw offers and the king-move count.
 export const start = "b".repeat(12) + ".".repeat(8) + "w".repeat(12);
 export const pieceColors = ["w", "b"];
-export const colorNames = ["White", "Black"];
 const diagonalColumns = [-1, 1];
 
 export function squareAt(row, column) {

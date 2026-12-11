@@ -152,7 +152,7 @@ test("guests wait while the host is away and continue once the host reloads", ()
   host.table.dispose();
   world.run(10_000);
   assert.equal(guest.view.hostOnline, false);
-  assert.equal(guest.notice, "The host has disconnected.");
+  assert.equal(guest.notice, "hostDisconnected");
   host = world.player("hostess", { saved: host.saved });
   world.run(2000);
   assert.equal(guest.view.hostOnline, true);
@@ -200,7 +200,7 @@ test("a nickname already in use stops reconnecting", () => {
   const twin = world.player("hostess");
   world.run(30_000);
   assert.equal(twin.view.nicknameRejected, true);
-  assert.equal(twin.notice, "This nickname is already in use.");
+  assert.equal(twin.notice, "nicknameInUse");
   assert.equal(twin.connection.state, "offline");
 });
 
@@ -213,9 +213,9 @@ test("a dropped connection reconnects with backoff and rejoins the table", () =>
   world.run(100);
   guest.drop();
   world.run(10);
-  assert.equal(guest.connection.label, "Disconnected");
+  assert.equal(guest.connection.label, "disconnected");
   world.run(5000);
-  assert.equal(guest.connection.label, "Connected");
+  assert.equal(guest.connection.label, "connected");
   assert.equal(guest.view.joined, true);
   playTurn(world, [host, guest], () => 4);
   sameState(guest.state, host.state);

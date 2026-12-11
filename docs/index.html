@@ -10,17 +10,22 @@
   <link rel="stylesheet" href="./assets/cards.css?v=brown-bastoni">
   <link rel="stylesheet" href="./games/chess/piece.css">
   <link rel="stylesheet" href="./games/go/board.css?v=go-preview-stones">
-  <script type="module" src="./js/theme.js"></script>
-  <script type="module" src="./js/catalog.js?v=modular"></script>
+  <script type="module" src="./js/theme.js?v=language"></script>
+  <script type="module" src="./js/language.js"></script>
+  <script type="module" src="./js/catalog.js?v=language"></script>
 </head>
 <body>
   <main class="catalog">
     <header class="masthead">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>IRC Games</a>
       <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
+      <div class="language-switch" role="group" data-i18n-label="language.label" aria-label="Language">
+        <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+        <button type="button" data-language="it" lang="it" aria-label="Italiano">IT</button>
+      </div>
       <form class="profile" id="profile">
-        <label for="nickname">Nickname</label>
-        <input id="nickname" name="nickname" placeholder="Choose a name" maxlength="16"
+        <label for="nickname" data-i18n="profile.nickname">Nickname</label>
+        <input id="nickname" name="nickname" placeholder="Choose a name" data-i18n-placeholder="profile.placeholder" maxlength="16"
                autocomplete="off" autocapitalize="off" spellcheck="false"
                aria-describedby="profile-status">
         <button type="submit">Save</button>
@@ -28,15 +33,15 @@
       </form>
     </header>
     <div class="catalog-intro">
-      <h1>Game library <small>(experimental)</small></h1>
-      <p class="muted">Pick a game and invite a friend to the table.</p>
+      <h1><span data-i18n="catalog.title">Game library</span> <small data-i18n="catalog.experimental">(experimental)</small></h1>
+      <p class="muted" data-i18n="catalog.intro">Pick a game and invite a friend to the table.</p>
     </div>
     <section class="game-category" aria-labelledby="board-title">
-      <h2 id="board-title">Board games</h2>
+      <h2 id="board-title" data-i18n="catalog.board">Board games</h2>
       <ul class="game-list" id="board-games"></ul>
     </section>
     <section class="game-category" aria-labelledby="cards-title">
-      <h2 id="cards-title">Card games</h2>
+      <h2 id="cards-title" data-i18n="catalog.cards">Card games</h2>
       <ul class="game-list" id="card-games"></ul>
     </section>
   </main>

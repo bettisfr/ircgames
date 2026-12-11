@@ -2,9 +2,10 @@
 import { button, element } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
 import { areaScore, placement, standardSize, turn } from "./rules.js";
+import { t } from "../../js/i18n.js";
 
 const coordinates = "ABCDEFGHJKLMNOPQRST";
-const colors = ["Black", "White"];
+const colorName = index => t(index === 0 ? "color.black" : "color.white");
 
 export function mark(index) {
   const stone = document.createElement("span");
@@ -62,18 +63,18 @@ export function preview() {
 export function render(board, { seat, starter, canPlay, players, lastMove }, play, element) {
   const active = turn(board, starter);
   const waiting = active !== null && active !== seat;
-  const color = colors[board.next];
+  const color = colorName(board.next);
   let winnerSeat = null;
   let message;
   if (active === null) {
     const score = areaScore(board.grid);
-    const winner = score.B > score.W ? "Black" : "White";
-    winnerSeat = winner === "Black" ? starter : 1 - starter;
-    message = `${winner} wins · Black ${score.B} – White ${score.W}`;
+    const winner = score.B > score.W ? 0 : 1;
+    winnerSeat = winner === 0 ? starter : 1 - starter;
+    message = t("go.result", { winner: colorName(winner), black: score.B, white: score.W });
   } else if (board.history.length === 1 && board.passes === 0) {
-    message = waiting ? `${players[active]} starts (Black)` : "You start (Black)";
+    message = waiting ? t("play.theyStart", { name: players[active], mark: colorName(0) }) : t("play.youStart", { mark: colorName(0) });
   } else {
-    message = waiting ? `${players[active]}’s turn (${color})` : `Your turn (${color})`;
+    message = waiting ? t("play.theirTurn", { name: players[active], mark: color }) : t("play.yourTurn", { mark: color });
   }
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : active !== null ? " your-turn" : ""}`);
   colorResult(status, seat, winnerSeat);
@@ -86,7 +87,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove }, pla
 
   const size = Math.sqrt(board.grid.length);
   const surface = goban(size);
-  surface.board.setAttribute("aria-label", `Go board, ${size} by ${size}`);
+  surface.board.setAttribute("aria-label", t("go.board", { size }));
   const enabled = canPlay && active === seat;
   const priorPositions = new Set(board.history);
   for (let index = 0; index < board.grid.length; index++) {
@@ -95,19 +96,19 @@ export function render(board, { seat, starter, canPlay, players, lastMove }, pla
     const y = Math.floor(index / size);
     const stone = board.grid[index];
     const coordinate = `${coordinates[x]}${size - y}`;
-    cell.setAttribute("aria-label", `Point ${coordinate}${stone === "." ? "" : `, ${stone === "B" ? "Black" : "White"}`}`);
+    cell.setAttribute("aria-label", `${t("go.point", { point: coordinate })}${stone === "." ? "" : `, ${colorName(stone === "B" ? 0 : 1)}`}`);
     if (stone !== ".") cell.append(mark(stone === "B" ? 0 : 1));
     if (lastMove === index) {
       cell.classList.add("go-last");
       cell.setAttribute("aria-current", "true");
-      cell.title = "Last move";
+      cell.title = t("play.lastMove");
     }
     cell.disabled = !enabled || !placement(board, index, priorPositions);
     cell.onclick = () => play(index);
     surface.grid.append(cell);
   }
   const controls = element("div", "", "actions");
-  controls.append(button("Pass", "pass", () => play("pass"), { disabled: !enabled }));
-  if (lastMove === "pass" && active !== null) controls.append(element("p", "One pass. Another pass ends the game.", "muted"));
+  controls.append(button(t("go.pass"), "pass", () => play("pass"), { disabled: !enabled }));
+  if (lastMove === "pass" && active !== null) controls.append(element("p", t("go.onePass"), "muted"));
   return [status, surface.board, controls];
 }

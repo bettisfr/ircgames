@@ -5,7 +5,6 @@ export const black = "B";
 export const white = "W";
 export const empty = ".";
 export const over = "-";
-export const colors = { [black]: "Black", [white]: "White" };
 const directions = [
   [-1, -1], [0, -1], [1, -1], [-1, 0],
   [1, 0], [-1, 1], [0, 1], [1, 1],
