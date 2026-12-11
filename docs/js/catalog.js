@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=layout";
+import { games } from "../games/index.js?v=stroke";
 import { gamePreview } from "./game-art.js?v=modular";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";

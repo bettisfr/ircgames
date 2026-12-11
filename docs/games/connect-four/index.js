@@ -1,6 +1,6 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
-import { mark, moveAnimationMs, render } from "./ui.js?v=language";
+import { mark, moveAnimationMs, render } from "./ui.js?v=stroke";
 
 export const connectFour = defineGame({
   title: "Connect Four",

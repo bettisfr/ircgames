@@ -38,6 +38,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
   const latest = topDisc(board, lastMove);
   const winningCells = new Set(won.flat());
   const elapsed = transition ? performance.now() - transition.started : moveAnimationMs;
+  const slots = new Map();
   for (let column = 0; column < columns; column++) {
     const control = element("button", "", "connect-four-column");
     control.type = "button";
@@ -51,6 +52,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
       const cell = element("span", "", "connect-four-slot");
       if (index === landing) cell.classList.add("connect-four-landing");
       cell.setAttribute("aria-hidden", "true");
+      slots.set(index, cell);
       const discColor = marks.indexOf(board[index]);
       contents.push(discColor >= 0 ? colorName(discColor) : t("connectFour.empty"));
       if (discColor >= 0) {
@@ -70,5 +72,36 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
     control.setAttribute("aria-description", t("connectFour.column", { cells: contents.join(", ") }));
     grid.append(control);
   }
+  for (const line of won) grid.append(winningStroke(grid, line.map(index => slots.get(index)),
+    Math.max(0, moveAnimationMs - elapsed), element));
   return [status, grid];
+}
+
+// The stroke across four winning discs, as in tic-tac-toe. Its ends are measured once
+// the board is on screen and kept in percentages, so it follows the board's size.
+// It is drawn once the last disc has landed.
+function winningStroke(grid, cells, delay, element) {
+  const stroke = element("span", "", "winning-line connect-four-stroke");
+  stroke.setAttribute("aria-hidden", "true");
+  stroke.style.animationDelay = `${delay}ms`;
+  requestAnimationFrame(() => {
+    if (!grid.isConnected) return;
+    const box = grid.getBoundingClientRect();
+    const centres = cells.map(cell => {
+      const rect = cell.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2 - box.x - grid.clientLeft, y: rect.y + rect.height / 2 - box.y - grid.clientTop };
+    });
+    // The two discs furthest apart are the ends of the line.
+    let [start, end] = [centres[0], centres[1]];
+    for (const a of centres) for (const b of centres) {
+      if (Math.hypot(b.x - a.x, b.y - a.y) > Math.hypot(end.x - start.x, end.y - start.y)) [start, end] = [a, b];
+    }
+    const width = grid.clientWidth, height = grid.clientHeight;
+    const dx = end.x - start.x, dy = end.y - start.y;
+    stroke.style.left = `${start.x / width * 100}%`;
+    stroke.style.top = `${start.y / height * 100}%`;
+    stroke.style.width = `${Math.hypot(dx, dy) / width * 100}%`;
+    stroke.style.setProperty("--angle", `${Math.atan2(dy, dx)}rad`);
+  });
+  return stroke;
 }

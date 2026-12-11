@@ -9,6 +9,7 @@
   border-radius: .65rem;
   background: #283f81;
   overflow: hidden;
+  position: relative;
 }
 .connect-four-board .connect-four-column {
   display: grid;
@@ -35,3 +36,4 @@
 .connect-four-slot.connect-four-last-move { box-shadow: inset 0 0 0 2px #ffd098; }
 .connect-four-slot.connect-four-winning { box-shadow: inset 0 0 0 3px #fff3cc; }
 .players .connect-four-disc { width: .9rem; flex: none; }
+.connect-four-board .connect-four-stroke { z-index: 2; }
