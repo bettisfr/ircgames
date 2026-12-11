@@ -1,0 +1,13 @@
+{
+  "name": "ircgames",
+  "private": true,
+  "description": "Turn-based multiplayer games in the browser, played over IRC.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "node tests/e2e/play.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "ws": "^8.23.2"
+  }
+}

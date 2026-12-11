@@ -49,7 +49,9 @@ The host's browser deals the deck and validates moves. The IRC channel topic car
 
 The frontend is static. To test a different IRC network, open the catalog once with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin. The frontend stores that endpoint for the browser tab and removes the parameter from the address.
 
-Run `node --test tests/*.test.mjs` for the rules, protocol, transport and table workflow tests.
+Run `npm test` (or `node --test tests/*.test.mjs`) for the rules, protocol, transport and table workflow tests.
+
+For browser tests without a public IRC network, run `npm install`, `npx playwright-core install chromium-headless-shell` and `npm run test:e2e`. The script serves `docs/`, starts a minimal IRC server on a free local port, and plays every game in Chromium pages, including a guest reload during a match. Add game ids to test only those, for example `npm run test:e2e -- go scopone`, and set `IRCGAMES_CHROMIUM` to use another Chromium executable. Run `python tests/board_multiplayer.py` for two-browser checks of chess, Italian checkers, Othello, Go and Connect Four on the Ergo testnet. Set `IRCGAMES_TEST_CHECKOUT=1` to load the checkout in the test browser while keeping the real IRC connection.
 
 ## Prototype design
 
