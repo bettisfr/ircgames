@@ -1,4 +1,4 @@
-import { gamePreview } from "../game-art.js?v=connect-four-playable";
+import { gamePreview } from "../game-art.js?v=modular";
 import { button, element } from "../ui/controls.js";
 
 export const seatArrivalMs = 1800;

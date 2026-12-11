@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { connectFour } from "../docs/games/connect-four/index.js";
+import * as connectFour from "../docs/games/connect-four/rules.js";
 
 function playColumns(sequence, starter = 0) {
   let board = connectFour.initial();

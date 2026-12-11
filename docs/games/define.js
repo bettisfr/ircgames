@@ -1,0 +1,53 @@
+// The contract between the platform and a game. Rules keep their own
+// signatures in each game's rules.js; a game's index.js adapts them here.
+//
+// Required
+//   title, category ("board" | "card"), modes: { [mode]: { label, seats: 2 | 4 } }
+//   initial({ seats, starter })              → board
+//   action(board, move, { seat, starter, hostSeat }) → next board, or null if illegal
+//   finished(board)                          → boolean (also called with a player's view)
+//   validState(board, seats)                 → boolean, for boards received over IRC
+//   turn(view, starter)                      → seat to play, or null
+//   render(view, options, play, element)     → DOM nodes
+// Required when privateHands is true
+//   privateView(board, seat)                 → what one player may see
+//   validView(view, seat, seats)             → boolean, for views received over IRC
+// Optional, with defaults
+//   privateHands       false: the whole board is public and travels in the topic
+//   restart(board, { seats, starter }) → initial({ seats, starter })
+//   view(board, seat)  → board
+//   validLastMove(board, move) → true
+//   moveNotice(before, after, notice) → notice
+//   moveAnimationMs    a number or (move, before, after) → milliseconds; 0
+//   mark(index), markForSeat(seat, starter), firstMark, preview()  for seat tokens and artwork
+
+const required = ["initial", "action", "finished", "validState", "turn", "render"];
+const requiredForPrivateHands = ["privateView", "validView"];
+
+export function defineGame(spec) {
+  const fail = reason => {
+    throw new TypeError(`Game ${JSON.stringify(spec.title ?? "")}: ${reason}`);
+  };
+  if (typeof spec.title !== "string" || !spec.title) fail("title is required");
+  if (spec.category !== "board" && spec.category !== "card") fail("category must be board or card");
+  const modes = Object.values(spec.modes ?? {});
+  if (!modes.length || !modes.every(mode => typeof mode.label === "string" && (mode.seats === 2 || mode.seats === 4))) {
+    fail("modes need a label and 2 or 4 seats");
+  }
+  for (const name of [...required, ...(spec.privateHands ? requiredForPrivateHands : [])]) {
+    if (typeof spec[name] !== "function") fail(`${name} must be a function`);
+  }
+  if ((typeof spec.mark === "function") !== (typeof spec.markForSeat === "function")) {
+    fail("mark and markForSeat come together");
+  }
+  const animation = spec.moveAnimationMs ?? 0;
+  return Object.freeze({
+    privateHands: false,
+    restart: (board, context) => spec.initial(context),
+    view: board => board,
+    validLastMove: () => true,
+    moveNotice: (before, after, notice) => notice,
+    ...spec,
+    moveAnimationMs: typeof animation === "function" ? animation : () => animation,
+  });
+}

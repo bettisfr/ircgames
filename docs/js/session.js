@@ -1,5 +1,5 @@
 const publicTest = "wss://testnet.ergo.chat/webirc";
-export const nicknamePattern = "[a-z][a-z0-9-]{2,15}";
+export { nicknamePattern } from "./protocol/messages.js";
 
 const url = new URL(location.href);
 const requestedEndpoint = url.searchParams.get("irc");

@@ -1,5 +1,5 @@
 import { chessPiece } from "../games/chess/piece.js";
-import { checkers, squareAt } from "../games/checkers/index.js";
+import { initial as checkersInitial, squareAt } from "../games/checkers/rules.js";
 import { connectFourDisc } from "../games/connect-four/piece.js";
 
 import { createCardFace } from "./cards/piacentine.js?v=preview-faces";
@@ -56,7 +56,7 @@ const boardPreviews = {
     36: "light", 37: "dark", 38: "light", 39: "dark", 40: "light" },
 };
 const checkersPreview = {};
-const startingCheckers = checkers.initial().squares;
+const startingCheckers = checkersInitial().squares;
 for (let index = 0; index < 64; index++) {
   const square = squareAt(Math.floor(index / 8), index % 8);
   const piece = startingCheckers[square - 1];

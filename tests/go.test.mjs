@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { go, areaScore, positionKey } from "../docs/games/go/index.js";
+import * as go from "../docs/games/go/rules.js";
+import { areaScore, positionKey } from "../docs/games/go/rules.js";
 
 function position(black, white, next = 0) {
   const cells = Array(81).fill(".");

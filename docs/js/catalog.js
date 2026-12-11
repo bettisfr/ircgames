@@ -1,5 +1,5 @@
-import { games } from "../games/index.js?v=deal-totals";
-import { gamePreview } from "./game-art.js?v=connect-four-playable";
+import { games } from "../games/index.js?v=modular";
+import { gamePreview } from "./game-art.js?v=modular";
 import { nicknamePattern } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
 

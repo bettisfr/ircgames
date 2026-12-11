@@ -1,4 +1,4 @@
-import { games } from "../games/index.js?v=deal-totals";
+import { games } from "../games/index.js?v=modular";
 import { chessPiece } from "../games/chess/piece.js";
 import { cardFace, createCardBack, suits } from "./cards/piacentine.js?v=card-games";
 import { element } from "./ui/controls.js";
@@ -40,10 +40,10 @@ for (const [id, game] of Object.entries(games)) {
   }
   article.append(pieces);
 
-  let board = game.initial();
+  let board = game.initial({ seats: 2, starter: 0 });
   let lastMove;
   for (const action of samples[id] ?? []) {
-    const next = game.action(board, game.turn(board, 0), action, 0);
+    const next = game.action(board, action, { seat: game.turn(board, 0), starter: 0 });
     if (next === null) continue;
     board = next;
     lastMove = action;
