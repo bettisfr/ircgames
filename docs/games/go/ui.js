@@ -1,8 +1,8 @@
 // Go interface: goban, stones and catalog preview.
-import { button, element } from "../../js/ui/controls.js";
-import { colorResult } from "../../js/ui/result.js";
-import { areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js?v=territory";
-import { language, t } from "../../js/i18n.js";
+import { button, element } from "../../js/ui/controls.js?v=i18n-cache";
+import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
+import { areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js?v=i18n-cache";
+import { language, t } from "../../js/i18n.js?v=i18n-cache";
 
 const number = value => value.toLocaleString(language());
 

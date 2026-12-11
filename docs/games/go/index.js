@@ -1,6 +1,6 @@
-import { defineGame } from "../define.js";
-import * as rules from "./rules.js?v=territory";
-import { mark, moveAnimationMs, preview, render } from "./ui.js?v=territory";
+import { defineGame } from "../define.js?v=i18n-cache";
+import * as rules from "./rules.js?v=i18n-cache";
+import { mark, moveAnimationMs, preview, render } from "./ui.js?v=i18n-cache";
 
 export const go = defineGame({
   title: "Go",

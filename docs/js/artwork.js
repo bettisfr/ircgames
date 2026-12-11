@@ -1,7 +1,7 @@
-import { games } from "../games/index.js?v=trump-pile";
-import { chessPiece } from "../games/chess/piece.js";
-import { cardFace, createCardBack, suits } from "./cards/piacentine.js?v=card-games";
-import { element } from "./ui/controls.js";
+import { games } from "../games/index.js?v=i18n-cache";
+import { chessPiece } from "../games/chess/piece.js?v=i18n-cache";
+import { cardFace, createCardBack, suits } from "./cards/piacentine.js?v=i18n-cache";
+import { element } from "./ui/controls.js?v=i18n-cache";
 
 const deck = document.querySelector("#deck");
 document.querySelector(".back-sample").prepend(createCardBack());

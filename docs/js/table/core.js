@@ -2,10 +2,10 @@
 // moves, rematches, reconnection and snapshot recovery. Everything outside, such as
 // the IRC socket, storage, timers, the clock and the screen, comes in as a port, so
 // the same code runs in the browser (app.js) and in Node tests.
-import { actionFrom } from "../transport/wire.js?v=card-games";
-import { format, LOBBY, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js";
-import { privateSync } from "./sync/private.js";
-import { publicSync } from "./sync/public.js";
+import { actionFrom } from "../transport/wire.js?v=i18n-cache";
+import { format, LOBBY, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js?v=i18n-cache";
+import { privateSync } from "./sync/private.js?v=i18n-cache";
+import { publicSync } from "./sync/public.js?v=i18n-cache";
 
 const browserTimers = {
   setTimeout: (callback, ms) => setTimeout(callback, ms),

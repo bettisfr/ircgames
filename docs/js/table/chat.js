@@ -1,5 +1,5 @@
-import { element, labelWithIcon } from "../ui/controls.js";
-import { t } from "../i18n.js";
+import { element, labelWithIcon } from "../ui/controls.js?v=i18n-cache";
+import { t } from "../i18n.js?v=i18n-cache";
 
 const chatClock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",

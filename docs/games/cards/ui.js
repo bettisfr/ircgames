@@ -1,10 +1,10 @@
 // Card table interface: hands, tricks, captures, scores and trick pauses.
-import { createCardBack, createCardFace, suits } from "../../js/cards/piacentine.js?v=card-games";
-import { button } from "../../js/ui/controls.js";
-import { colorResult } from "../../js/ui/result.js";
-import { captureOptions, finished, fishing, orderedHand, playableCards, rank, suit, targets } from "./rules.js?v=tressette-order";
-import { canSeePartner } from "./views.js";
-import { t } from "../../js/i18n.js";
+import { createCardBack, createCardFace, suits } from "../../js/cards/piacentine.js?v=i18n-cache";
+import { button } from "../../js/ui/controls.js?v=i18n-cache";
+import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
+import { captureOptions, finished, fishing, orderedHand, playableCards, rank, suit, targets } from "./rules.js?v=i18n-cache";
+import { canSeePartner } from "./views.js?v=i18n-cache";
+import { t } from "../../js/i18n.js?v=i18n-cache";
 
 const trickPause = 1700;
 const trickHold = 1050 / trickPause;

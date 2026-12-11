@@ -1,11 +1,11 @@
 // Chess interface: board, promotion dialog, draw claims and move animation.
 import { Chess, DEFAULT_POSITION } from "./vendor/chess.js/engine.mjs";
-import { chessPiece } from "./piece.js";
-import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js";
-import { t } from "../../js/i18n.js";
-import { colorResult } from "../../js/ui/result.js";
+import { chessPiece } from "./piece.js?v=i18n-cache";
+import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js?v=i18n-cache";
+import { t } from "../../js/i18n.js?v=i18n-cache";
+import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
 import { claimPrefix, claimReason, halfMoves, movePattern, nextState, notation, outcome,
-  seatColor, startingColors, turn } from "./rules.js?v=language";
+  seatColor, startingColors, turn } from "./rules.js?v=i18n-cache";
 
 const animationMs = 1000;
 const pieceName = type => t(`chess.piece.${type}`);

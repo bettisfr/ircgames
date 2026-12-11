@@ -1,5 +1,5 @@
-import { onLanguageChange, t } from "./i18n.js";
-import { labelWithIcon } from "./ui/controls.js";
+import { onLanguageChange, t } from "./i18n.js?v=i18n-cache";
+import { labelWithIcon } from "./ui/controls.js?v=i18n-cache";
 
 {
   const toggle = document.querySelector("#theme-toggle");

@@ -1,7 +1,7 @@
 // Othello interface: discs, the board and flip animation.
-import { colorResult } from "../../js/ui/result.js";
-import { black, empty, legalMoves, opponent, score, size, turn, white } from "./rules.js";
-import { t } from "../../js/i18n.js";
+import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
+import { black, empty, legalMoves, opponent, score, size, turn, white } from "./rules.js?v=i18n-cache";
+import { t } from "../../js/i18n.js?v=i18n-cache";
 
 const colorName = value => t(value === black ? "color.black" : "color.white");
 

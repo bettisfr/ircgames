@@ -1,7 +1,7 @@
 // Tic-tac-toe interface: marks, catalog preview and the board.
-import { colorResult } from "../../js/ui/result.js";
-import { t } from "../../js/i18n.js";
-import { markForSeat, result, turn, winningLine } from "./rules.js";
+import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
+import { t } from "../../js/i18n.js?v=i18n-cache";
+import { markForSeat, result, turn, winningLine } from "./rules.js?v=i18n-cache";
 
 export function mark(seat) {
   const shape = document.createElement("span");

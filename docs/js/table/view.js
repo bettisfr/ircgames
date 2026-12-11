@@ -1,6 +1,6 @@
-import { gamePreview } from "../game-art.js?v=modular";
-import { button, element } from "../ui/controls.js";
-import { t } from "../i18n.js";
+import { gamePreview } from "../game-art.js?v=i18n-cache";
+import { button, element } from "../ui/controls.js?v=i18n-cache";
+import { t } from "../i18n.js?v=i18n-cache";
 
 export const seatArrivalMs = 1800;
 const teamName = team => t("table.team", { team });

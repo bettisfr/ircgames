@@ -2,8 +2,8 @@
 // the channel topic. For a larger one the topic keeps only the metadata: the host
 // replays every move to the channel as a step, and a guest who reconnects asks for a
 // snapshot, which the host sends in chunks.
-import { decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS, SNAPSHOT_CHUNK_SIZE, topicFor } from "../../transport/wire.js?v=card-games";
-import { format } from "../../protocol/messages.js";
+import { decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_CHUNKS, SNAPSHOT_CHUNK_SIZE, topicFor } from "../../transport/wire.js?v=i18n-cache";
+import { format } from "../../protocol/messages.js?v=i18n-cache";
 
 const chunkIntervalMs = 350;
 

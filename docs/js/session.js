@@ -1,5 +1,5 @@
 const publicTest = "wss://testnet.ergo.chat/webirc";
-export { nicknamePattern } from "./protocol/messages.js";
+export { nicknamePattern } from "./protocol/messages.js?v=i18n-cache";
 
 const url = new URL(location.href);
 const requestedEndpoint = url.searchParams.get("irc");

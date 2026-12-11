@@ -1,15 +1,15 @@
 // The game page: connects the table workflow (core.js) to the DOM, the browser's
 // storage and WebSocket, and the confirmations before leaving a match.
-import { Irc } from "../transport/irc.js?v=modular";
-import { games } from "../../games/index.js?v=trump-pile";
-import { tableChat } from "./chat.js?v=layout";
-import { myTurn, renderTable, seatArrivalMs } from "./view.js?v=table-name";
-import { configuredEndpoint } from "../session.js";
-import { labelWithIcon } from "../ui/controls.js";
-import { createTable } from "./core.js?v=table-name";
-import { onLanguageChange, t } from "../i18n.js";
-import { readableName } from "../names.js";
-import { TABLE_PREFIX, validRoom } from "../protocol/messages.js";
+import { Irc } from "../transport/irc.js?v=i18n-cache";
+import { games } from "../../games/index.js?v=i18n-cache";
+import { tableChat } from "./chat.js?v=i18n-cache";
+import { myTurn, renderTable, seatArrivalMs } from "./view.js?v=i18n-cache";
+import { configuredEndpoint } from "../session.js?v=i18n-cache";
+import { labelWithIcon } from "../ui/controls.js?v=i18n-cache";
+import { createTable } from "./core.js?v=i18n-cache";
+import { onLanguageChange, t } from "../i18n.js?v=i18n-cache";
+import { readableName } from "../names.js?v=i18n-cache";
+import { TABLE_PREFIX, validRoom } from "../protocol/messages.js?v=i18n-cache";
 
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");

@@ -1,6 +1,6 @@
-import { defineGame } from "../define.js";
-import * as rules from "./rules.js?v=language";
-import { mark, moveAnimationMs, render } from "./ui.js?v=layout";
+import { defineGame } from "../define.js?v=i18n-cache";
+import * as rules from "./rules.js?v=i18n-cache";
+import { mark, moveAnimationMs, render } from "./ui.js?v=i18n-cache";
 
 export const chess = defineGame({
   title: "Chess",

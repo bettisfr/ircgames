@@ -1,7 +1,7 @@
-import { defineGame } from "../define.js";
-import { applyCardMove, finished, startDeal } from "./rules.js?v=tressette-order";
-import { moveAnimationMs, renderTable } from "./ui.js?v=trump-pile";
-import { privateView, validBoard, validView } from "./views.js";
+import { defineGame } from "../define.js?v=i18n-cache";
+import { applyCardMove, finished, startDeal } from "./rules.js?v=i18n-cache";
+import { moveAnimationMs, renderTable } from "./ui.js?v=i18n-cache";
+import { privateView, validBoard, validView } from "./views.js?v=i18n-cache";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
