@@ -47,3 +47,16 @@ test("defineGame rejects an incomplete game when it loads", () => {
   assert.throws(() => defineGame({ ...minimal, privateHands: true }), /privateView/);
   assert.throws(() => defineGame({ ...minimal, mark: () => null }), /mark and markForSeat/);
 });
+
+test("go pauses only when a move captures, so the captured stones can fade", async () => {
+  const { go } = await import("../docs/games/go/index.js");
+  let board = go.initial({ seats: 2, starter: 0 });
+  // Black surrounds a white stone on the edge (index 1) with 0, 2 and 20; White plays away at 100.
+  for (const point of [0, 1, 2, 100]) board = go.action(board, point, { seat: board.next, starter: 0 });
+  const before = board;
+  const capture = go.action(board, 20, { seat: board.next, starter: 0 });
+  assert.equal(capture.grid[1], ".");
+  assert.equal(go.moveAnimationMs(20, before, capture), 900);
+  const quiet = go.action(go.initial({ seats: 2, starter: 0 }), 40, { seat: 0, starter: 0 });
+  assert.equal(go.moveAnimationMs(40, go.initial({ seats: 2, starter: 0 }), quiet), 0);
+});

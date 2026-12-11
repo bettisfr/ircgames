@@ -5,6 +5,15 @@ import { areaScore, placement, standardSize, turn } from "./rules.js";
 import { t } from "../../js/i18n.js";
 
 const coordinates = "ABCDEFGHJKLMNOPQRST";
+const captureFadeMs = 900;
+
+// Captured stones fade away before the board settles; other moves need no pause.
+export function moveAnimationMs(_move, before, after) {
+  for (let point = 0; point < after.grid.length; point++) {
+    if (before.grid[point] !== "." && after.grid[point] === ".") return captureFadeMs;
+  }
+  return 0;
+}
 const colorName = index => t(index === 0 ? "color.black" : "color.white");
 
 export function mark(index) {
@@ -60,7 +69,7 @@ export function preview() {
   return preview;
 }
 
-export function render(board, { seat, starter, canPlay, players, lastMove }, play, element) {
+export function render(board, { seat, starter, canPlay, players, lastMove, transition }, play, element) {
   const active = turn(board, starter);
   const waiting = active !== null && active !== seat;
   const color = colorName(board.next);
@@ -98,6 +107,15 @@ export function render(board, { seat, starter, canPlay, players, lastMove }, pla
     const coordinate = `${coordinates[x]}${size - y}`;
     cell.setAttribute("aria-label", `${t("go.point", { point: coordinate })}${stone === "." ? "" : `, ${colorName(stone === "B" ? 0 : 1)}`}`);
     if (stone !== ".") cell.append(mark(stone === "B" ? 0 : 1));
+    const before = transition?.board.grid[index];
+    const elapsed = transition ? performance.now() - transition.started : captureFadeMs;
+    if (stone === "." && before && before !== "." && elapsed < captureFadeMs) {
+      const captured = mark(before === "B" ? 0 : 1);
+      captured.classList.add("go-captured");
+      captured.style.animationDuration = `${captureFadeMs}ms`;
+      captured.style.animationDelay = `-${elapsed}ms`;
+      cell.append(captured);
+    }
     if (lastMove === index) {
       cell.classList.add("go-last");
       cell.setAttribute("aria-current", "true");

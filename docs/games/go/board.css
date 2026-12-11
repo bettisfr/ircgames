@@ -60,3 +60,9 @@
   border-radius: 50%;
 }
 .go-last .go-white::after { border-color: #884525; }
+/* A captured stone dissolves: it holds for a moment, then shrinks and fades out. */
+.go-point .go-captured { animation: go-dissolve ease-in both; pointer-events: none; }
+@keyframes go-dissolve {
+  0%, 30% { opacity: 1; transform: scale(1); filter: blur(0); }
+  100% { opacity: 0; transform: scale(.55); filter: blur(2px); }
+}

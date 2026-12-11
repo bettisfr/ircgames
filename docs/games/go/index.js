@@ -1,6 +1,6 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
-import { mark, preview, render } from "./ui.js?v=language";
+import { mark, moveAnimationMs, preview, render } from "./ui.js?v=capture-fade";
 
 export const go = defineGame({
   title: "Go",
@@ -16,6 +16,7 @@ export const go = defineGame({
   turn: rules.turn,
   markForSeat: rules.markForSeat,
   mark,
+  moveAnimationMs,
   preview,
   render,
 });
