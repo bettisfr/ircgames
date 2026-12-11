@@ -66,3 +66,14 @@
   0%, 30% { opacity: 1; transform: scale(1); filter: blur(0); }
   100% { opacity: 0; transform: scale(.55); filter: blur(2px); }
 }
+/* Territory after the game: a small square of the owner's colour on each empty point. */
+.go-territory {
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.go-territory-black { background: #191821; box-shadow: 0 0 0 1px #e4c69f; }
+.go-territory-white { background: #fff8f1; box-shadow: 0 0 0 1px #63565b; }
+.go-breakdown { display: grid; gap: .25rem; width: var(--board); margin: .75rem 0 0; padding: 0; list-style: none; font-size: .9rem; }
+.go-breakdown li { padding: .4rem .65rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--field); font-variant-numeric: tabular-nums; }

@@ -60,3 +60,17 @@ test("go pauses only when a move captures, so the captured stones can fade", asy
   const quiet = go.action(go.initial({ seats: 2, starter: 0 }), 40, { seat: 0, starter: 0 });
   assert.equal(go.moveAnimationMs(40, go.initial({ seats: 2, starter: 0 }), quiet), 0);
 });
+
+test("go area scoring counts stones, territory and komi, and marks who owns each empty point", async () => {
+  const { areaDetails, areaScore, komi } = await import("../docs/games/go/rules.js");
+  // 9×9: a black wall on column C and a white wall on column G; A–B are Black's, H–J White's, D–F neutral.
+  const rows = Array.from({ length: 9 }, () => "..B...W..");
+  const grid = rows.join("");
+  const details = areaDetails(grid);
+  assert.deepEqual(details.stones, { B: 9, W: 9 });
+  assert.deepEqual(details.territory, { B: 18, W: 18 });
+  assert.equal(details.owner[0], "B");
+  assert.equal(details.owner[4], null);
+  assert.equal(details.owner[8], "W");
+  assert.deepEqual(areaScore(grid), { B: 27, W: 27 + komi });
+});

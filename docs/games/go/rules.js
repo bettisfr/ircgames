@@ -1,7 +1,7 @@
 // Go rules: { grid, next, passes, history } on a 9×9 or 19×19 board, with positional
 // superko, area scoring and 7.5 komi.
 export const standardSize = 19;
-const komi = 7.5;
+export const komi = 7.5;
 const boardSizes = [9, standardSize];
 const adjacency = Object.fromEntries(boardSizes.map(size => [size, Array.from({ length: size * size }, (_, point) => {
   const x = point % size;
@@ -37,19 +37,31 @@ export function positionKey(grid) {
   return key;
 }
 
-export function areaScore(grid) {
-  const score = { B: 0, W: komi };
+// Area scoring in detail: each side's stones, the empty points that only its stones
+// surround (its territory), and who owns each empty point ("B", "W" or null).
+export function areaDetails(grid) {
+  const stones = { B: 0, W: 0 };
+  const territory = { B: 0, W: 0 };
+  const owner = Array(grid.length).fill(null);
   const counted = new Set();
   const neighbors = adjacency[Math.sqrt(grid.length)];
   for (let point = 0; point < grid.length; point++) {
-    if (grid[point] !== ".") score[grid[point]]++;
+    if (grid[point] !== ".") stones[grid[point]]++;
     else if (!counted.has(point)) {
       const { cells, border } = region(grid, point, neighbors);
       for (const cell of cells) counted.add(cell);
-      if (border.size === 1) score[[...border][0]] += cells.size;
+      if (border.size !== 1) continue;
+      const side = [...border][0];
+      territory[side] += cells.size;
+      for (const cell of cells) owner[cell] = side;
     }
   }
-  return score;
+  return { stones, territory, owner };
+}
+
+export function areaScore(grid) {
+  const { stones, territory } = areaDetails(grid);
+  return { B: stones.B + territory.B, W: stones.W + territory.W + komi };
 }
 
 export function placement(board, point, positions) {

@@ -135,6 +135,9 @@ const en = {
   "go.result": "{winner} wins · Black {black} – White {white}",
   "go.pass": "Pass",
   "go.onePass": "One pass. Another pass ends the game.",
+  "go.territoryOf": "{color}’s territory",
+  "go.breakdown": ({ color, stones, territory, komi, total }) =>
+    `${color}: ${stones} stones + ${territory} territory${komi ? ` + ${komi} komi` : ""} = ${total}`,
 
   "chess.board": "Chessboard",
   "chess.youStart": "You start as White",
@@ -367,6 +370,9 @@ const it = {
   "go.result": "Vince il {winner} · Nero {black} – Bianco {white}",
   "go.pass": "Passa",
   "go.onePass": "Un passaggio. Un altro passaggio conclude la partita.",
+  "go.territoryOf": "territorio del {color}",
+  "go.breakdown": ({ color, stones, territory, komi, total }) =>
+    `${color}: ${stones} pietre + ${territory} di territorio${komi ? ` + ${komi} di komi` : ""} = ${total}`,
 
   "chess.board": "Scacchiera",
   "chess.youStart": "Inizi tu con il Bianco",

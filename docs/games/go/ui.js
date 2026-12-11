@@ -1,8 +1,10 @@
 // Go interface: goban, stones and catalog preview.
 import { button, element } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
-import { areaScore, placement, standardSize, turn } from "./rules.js";
-import { t } from "../../js/i18n.js";
+import { areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js?v=territory";
+import { language, t } from "../../js/i18n.js";
+
+const number = value => value.toLocaleString(language());
 
 const coordinates = "ABCDEFGHJKLMNOPQRST";
 const captureFadeMs = 900;
@@ -75,11 +77,13 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
   const color = colorName(board.next);
   let winnerSeat = null;
   let message;
+  // Once the game is over, the board shows whose territory each empty point is.
+  const details = active === null ? areaDetails(board.grid) : null;
   if (active === null) {
     const score = areaScore(board.grid);
     const winner = score.B > score.W ? 0 : 1;
     winnerSeat = winner === 0 ? starter : 1 - starter;
-    message = t("go.result", { winner: colorName(winner), black: score.B, white: score.W });
+    message = t("go.result", { winner: colorName(winner), black: number(score.B), white: number(score.W) });
   } else if (board.history.length === 1 && board.passes === 0) {
     message = waiting ? t("play.theyStart", { name: players[active], mark: colorName(0) }) : t("play.youStart", { mark: colorName(0) });
   } else {
@@ -105,8 +109,16 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
     const y = Math.floor(index / size);
     const stone = board.grid[index];
     const coordinate = `${coordinates[x]}${size - y}`;
-    cell.setAttribute("aria-label", `${t("go.point", { point: coordinate })}${stone === "." ? "" : `, ${colorName(stone === "B" ? 0 : 1)}`}`);
+    const owner = details?.owner[index];
+    const contents = stone !== "." ? `, ${colorName(stone === "B" ? 0 : 1)}`
+      : owner ? `, ${t("go.territoryOf", { color: colorName(owner === "B" ? 0 : 1) })}` : "";
+    cell.setAttribute("aria-label", `${t("go.point", { point: coordinate })}${contents}`);
     if (stone !== ".") cell.append(mark(stone === "B" ? 0 : 1));
+    if (owner) {
+      const area = element("span", "", `go-territory go-territory-${owner === "B" ? "black" : "white"}`);
+      area.setAttribute("aria-hidden", "true");
+      cell.append(area);
+    }
     const before = transition?.board.grid[index];
     const elapsed = transition ? performance.now() - transition.started : captureFadeMs;
     if (stone === "." && before && before !== "." && elapsed < captureFadeMs) {
@@ -124,6 +136,17 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
     cell.disabled = !enabled || !placement(board, index, priorPositions);
     cell.onclick = () => play(index);
     surface.grid.append(cell);
+  }
+  if (details) {
+    const breakdown = element("ul", "", "go-breakdown");
+    for (const [side, index] of [["B", 0], ["W", 1]]) {
+      const extra = side === "W" ? komi : 0;
+      breakdown.append(element("li", t("go.breakdown", {
+        color: colorName(index), stones: number(details.stones[side]), territory: number(details.territory[side]),
+        komi: extra ? number(extra) : "", total: number(details.stones[side] + details.territory[side] + extra),
+      })));
+    }
+    return [status, surface.board, breakdown];
   }
   const controls = element("div", "", "actions");
   controls.append(button(t("go.pass"), "pass", () => play("pass"), { disabled: !enabled }));
