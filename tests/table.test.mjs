@@ -254,3 +254,14 @@ test("tables without a name still work, as older pages create them", () => {
   assert.equal(host.state.name, undefined);
   assert.ok(Number.isSafeInteger(host.state.created));
 });
+
+test("The first game's opener is drawn, so the host does not always begin", () => {
+  const world = createWorld();
+  const host = world.player("hostess", { drawSeat: count => count - 1 });
+  const guest = world.player("visitor");
+  seat(world, [host, guest]);
+  host.table.commands.start();
+  world.run(100);
+  assert.equal(host.state.starter, 1);
+  sameState(guest.state, host.state);
+});

@@ -299,6 +299,9 @@ export function renderTable(screen, context) {
         // "Leave the table" sits in the heading, beside the mode, in every game.
         const leave = button(t("table.leave"), "exit", commands.leave);
         leave.classList.add("match-leave");
+        // On phones only the door shows (the words stay for screen readers and as a tooltip).
+        leave.title = t("table.leave");
+        leave.lastChild.replaceWith(element("span", t("table.leave"), "match-leave-text"));
         heading.append(title, leave, element("span", game.modes[state.mode].label + size, "waiting-count"));
         screen.append(heading);
         if (state.remote) {

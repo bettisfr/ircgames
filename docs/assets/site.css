@@ -799,3 +799,12 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 /* "Leave the table" in the match heading: small, right before the mode. */
 .match-heading .match-leave { margin-inline-start: auto; padding: .3rem .65rem; font-size: .85rem; gap: .35rem; min-height: 0; }
 .match-heading h1 { min-width: 0; }
+.match-heading .match-leave { white-space: nowrap; flex: none; }
+@media (max-width: 46.99rem) {
+  .match-heading .match-leave { padding: .35rem .5rem; }
+  .match-leave-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Phones, a match in progress: the table almost to the screen's edges. */
+@media (max-width: 46.99rem) {
+  main.table-page:has(.match-heading) { width: calc(100% - .8rem); }
+}

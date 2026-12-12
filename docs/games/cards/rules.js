@@ -149,10 +149,14 @@ function fishingScore(state) {
     ...(state.rules?.reBello ? [Number(cards.includes(9))] : [])]);
 }
 
+// What each side's points rest on: cards taken, coins taken, and the primiera.
+const fishingTally = state => state.won.map(cards => [cards.length, cards.filter(card => suit(card) === 0).length, primiera(cards)]);
+
 function finish(kind, state) {
   if (fishing(kind)) {
     if (state.table.length) state.won[team(state.lastCapture)].push(...state.table.splice(0));
     state.breakdown = fishingScore(state);
+    state.tally = fishingTally(state);
   } else {
     const points = kind === "briscola" ? briscolaPoints : tressetteThirds;
     state.breakdown = state.won.map((cards, side) => {

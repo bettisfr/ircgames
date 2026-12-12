@@ -20,10 +20,17 @@ const validRules = (kind, value) => value !== null && typeof value === "object" 
   : kind === "tressette"
     ? Object.keys(value).length === 2 && [21, 31, 41].includes(value.target) && ["none", "initial"].includes(value.accusi)
     : Object.keys(value).length === 2 && [11, 21, 31].includes(value.target) && typeof value.reBello === "boolean");
+// A finished scopa deal: per side, cards taken, coins taken and the primiera.
+const validTally = value => Array.isArray(value) && value.length === 2 && value.every(line => Array.isArray(line)
+  && line.length === 3 && line.every(number => Number.isInteger(number) && number >= 0 && number <= 84));
 // The rules in a view: briscola's { bestOf }, tressette's { target, accusi, declared },
-// scopa's and scopone's { target }.
-const validExtra = (kind, value, count) => value !== null && typeof value === "object" && (kind !== "tressette"
+// scopa's and scopone's { target, reBello, tally once a deal is over }.
+const validExtra = (kind, value, count) => value !== null && typeof value === "object" && (kind === "briscola"
   ? validRules(kind, value)
+  : kind !== "tressette"
+  ? validRules(kind, { target: value.target, reBello: value.reBello })
+    && Object.keys(value).every(key => ["target", "reBello", "tally"].includes(key))
+    && (value.tally === undefined || validTally(value.tally))
   : validRules(kind, { target: value.target, accusi: value.accusi })
     && Object.keys(value).every(key => ["target", "accusi", "declared"].includes(key))
     && (value.declared === undefined || declared(value.declared, count)));
@@ -40,7 +47,8 @@ export function validBoard(board, count, kind) {
       || !(board.trump === null || isCard(board.trump)) || !lastPlay(board.last, count)
       || !(board.lastCapture === null || seatIndex(board.lastCapture, count)) || !points(board.number) || !cards(board.shown)
       || !(board.accusi === undefined || declared(board.accusi, count))
-      || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa"]).some(game => validRules(game, board.rules)))) return false;
+      || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa"]).some(game => validRules(game, board.rules)))
+      || !(board.tally === undefined || validTally(board.tally))) return false;
   const all = [...board.hands.flat(), ...board.stock, ...board.table, ...board.won.flat()];
   return all.length === 40 && new Set(all).size === 40;
 }
@@ -59,7 +67,8 @@ export function privateView(kind, board, seat) {
 
 function viewRules(kind, board) {
   if (kind === "briscola") return board.rules ? [{ bestOf: board.rules.bestOf }] : [];
-  if (kind === "scopa" || kind === "scopone") return board.rules ? [{ target: board.rules.target, reBello: board.rules.reBello }] : [];
+  if (kind === "scopa" || kind === "scopone") return board.rules
+    ? [{ target: board.rules.target, reBello: board.rules.reBello, ...(board.tally ? { tally: board.tally } : {}) }] : [];
   if (kind !== "tressette" || !(board.rules || board.accusi)) return [];
   return [{
     target: board.rules?.target ?? 21, accusi: board.rules?.accusi ?? "initial",

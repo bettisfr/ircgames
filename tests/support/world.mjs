@@ -139,7 +139,7 @@ export function createWorld() {
   // Wall-clock time for when tables open: a fixed day plus the virtual clock.
   const epoch = Date.UTC(2026, 0, 1);
 
-  function player(nick, { game = "tris", saved = null } = {}) {
+  function player(nick, { game = "tris", saved = null, drawSeat = null } = {}) {
     const record = { nick, notices: [], chat: [], renders: 0, saved, connection: null };
     let link;
     const table = createTable({
@@ -157,6 +157,8 @@ export function createWorld() {
         chatCleared: () => { record.chat.length = 0; },
       },
       timers, now: () => time, clock: () => epoch + time,
+      // The first game's opener is drawn in play; tests keep the host's seat.
+      drawSeat,
     });
     table.start();
     Object.defineProperties(record, {

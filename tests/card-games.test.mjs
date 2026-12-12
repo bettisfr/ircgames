@@ -92,6 +92,12 @@ for (const [kind, game] of Object.entries(games)) {
         if (fishing(kind)) {
           assert.deepEqual(board.breakdown.map(line => line[5]), board.won.map(cards => Number(cards.includes(9))));
           assert.ok(board.breakdown.every(line => line.length === 6));
+          // The counts behind the points: all 40 cards and 10 coins, and who wins each.
+          const [left, right] = board.tally;
+          assert.equal(left[0] + right[0], 40);
+          assert.equal(left[1] + right[1], 10);
+          assert.deepEqual(board.breakdown.map(line => line[0]), [Number(left[0] > right[0]), Number(right[0] > left[0])]);
+          assert.deepEqual(board.breakdown.map(line => line[3]), [Number(left[2] > right[2]), Number(right[2] > left[2])]);
         }
         if (!game.finished(board)) assert.equal(game.action(board, "deal", { seat: 0 }).turn, (opening + 1) % seats);
       }

@@ -52,11 +52,11 @@ function cardButton(card, onClick, element) {
   return control;
 }
 
-function trickLeaderFlag(element) {
+function trickLeaderFlag(element, key = "cards.trickLeader") {
   const flag = element("span", "", "card-lead-flag");
   flag.setAttribute("role", "img");
-  flag.setAttribute("aria-label", t("cards.trickLeader"));
-  flag.title = t("cards.trickLeader");
+  flag.setAttribute("aria-label", t(key));
+  flag.title = t(key);
   return flag;
 }
 
@@ -121,7 +121,7 @@ function collectTrick(cards, target, started, duration) {
 
 export const moveAnimationMs = kind => fishing(kind) ? capturePauseDuration : trickPauseDuration;
 
-export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, transition }, play, element) {
+export function renderTable(kind, view, { seat, starter = 0, canPlay, players, hostSeat = 0, transition }, play, element) {
   const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed, extra] = view;
   const accusi = extra?.declared;
   const target = extra?.target ?? targets[kind];
@@ -160,6 +160,9 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
   const status = element("p", statusText,
     `game-status${taking ? " card-trick-result" : waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
   status.setAttribute("role", "status");
+  // While the deal goes on, the lit seat says whose turn it is: the line is only
+  // for screen readers, and shows again at the end of a deal or of the game.
+  if (!over && !breakdown) status.classList.add("card-status-quiet");
   const ownSide = seat < 0 ? seat : seat % 2;
   colorResult(status, ownSide, taking ? taker % 2 : winner);
   if (waiting) {
@@ -188,7 +191,11 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     const name = element("strong", index === seat ? t("chat.you") : player, "card-seat-name");
     name.title = index === seat ? t("table.you", { name: player }) : player;
     const flagSlot = element("span", "", "card-lead-slot");
-    if (index === lead) flagSlot.append(trickLeaderFlag(element));
+    // The flag: who leads the trick, or in scopa, who began the deal (the opener
+    // moves one seat each deal, from the game's starter).
+    if (isFishing ? index === (starter + number - 1) % players.length : index === lead) {
+      flagSlot.append(trickLeaderFlag(element, isFishing ? "cards.dealOpener" : "cards.trickLeader"));
+    }
     const detail = t("cards.count", { count: shownSizes[index] });
     const count = element("span", String(shownSizes[index]), "card-seat-count");
     count.title = detail;
@@ -196,39 +203,43 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     item.append(name, flagSlot, count);
     return item;
   }
-  const seatList = indexes => {
-    const list = element("ul", "", "card-seats");
-    list.append(...indexes.map(seatItem));
-    return list;
-  };
-  if (teamsMode) {
-    // In pairs, a box per team with its two players.
-    const teams = element("div", "", "card-teams");
-    for (const team of [0, 1]) {
-      const box = element("section", "", `card-team card-team-${"ab"[team]}${seat >= 0 && seat % 2 === team ? " card-team-own" : ""}`);
-      box.setAttribute("aria-label", t("table.team", { team }));
-      box.append(element("p", t("table.team", { team }), "card-team-label"), seatList([team, team + 2]));
-      teams.append(box);
-    }
-    matchHeader.append(teams, status);
-  } else {
-    matchHeader.append(seatList(sizes.map((_, index) => index)), status);
+  // The seats as round a table, in playing order, you at the bottom left. In pairs:
+  // the next player at your right, your partner across, the last at your left, play
+  // going round anticlockwise as the arrow in the middle says. Face to face: you on
+  // the left, the other player on the right, taking turns.
+  {
+    const count = players.length;
+    const own = seat >= 0 ? seat : 0;
+    const at = step => (own + step) % count;
+    const round = element("div", "", "card-round");
+    const list = element("ul", "", "card-seats card-round-seats");
+    list.append(...(teamsMode ? [3, 2, 0, 1] : [0, 1]).map(step => {
+      const item = seatItem(at(step));
+      if (teamsMode) {
+        const team = at(step) % 2;
+        item.classList.add(`card-team-${"ab"[team]}`);
+        const label = element("span", "AB"[team], "card-seat-team");
+        label.title = t("table.team", { team });
+        label.setAttribute("aria-label", t("table.team", { team }));
+        item.prepend(label);
+      } else item.classList.add("card-seat-solo");
+      return item;
+    }));
+    const arrow = element("span", teamsMode ? "↺" : "⇄", "card-round-arrow");
+    arrow.setAttribute("aria-hidden", "true");
+    round.append(list, arrow);
+    matchHeader.append(round, status);
   }
   // The match so far, always in sight above the players: points of the deals already
   // played, never those of the deal in progress (0 – 0 at the start).
   if (kind !== "briscola" || bestOf > 1) {
     const line = element("p", "", "card-match-score");
     line.append(element("span", t("cards.match"), "card-match-score-label"));
-    const side = index => {
-      const own = ownSide === index;
-      const entry = element("span", "", `card-match-side${teamsMode ? ` card-team-${"ab"[index]}` : ""}`);
-      entry.append(element("span", own && !teamsMode ? t("chat.you") : label(index), "card-match-name"),
-        element("strong", String(totals[index])));
-      return entry;
-    };
-    const right = side(1);
-    right.classList.add("card-match-side-right");
-    line.append(side(0), element("span", "–", "card-match-dash"), right,
+    // "Squadra A – Squadra B  13 – 2": the names, then the score.
+    const name = index => element("span", ownSide === index && !teamsMode ? t("chat.you") : label(index),
+      `card-match-side card-match-name${teamsMode ? ` card-team-${"ab"[index]}` : ""}`);
+    const score = element("strong", `${totals[0]} – ${totals[1]}`, "card-match-points");
+    line.append(name(0), element("span", "–", "card-match-dash"), name(1), score,
       element("span", kind === "briscola" ? t("option.bestOf.value", { count: bestOf }) : t("cards.matchTarget", { points: target }), "card-match-target"));
     matchHeader.prepend(line);
   }
@@ -249,14 +260,6 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
       const deal = element("ul", "", "card-breakdown");
       breakdown.forEach(([cardsPoints, declared], side) => deal.append(element("li",
         t("cards.dealPoints", { side: label(side), cards: cardsPoints, declared }))));
-      scoreboard.append(deal);
-    }
-    // Scopa and scopone: this deal's points, item by item.
-    if (isFishing) {
-      const deal = element("ul", "", "card-breakdown");
-      breakdown.forEach((line, side) => deal.append(element("li",
-        t("cards.breakdown", { side: label(side), cards: line[0], coins: line[1], settebello: line[2], primiera: line[3], sweeps: line[4] })
-        + (line.length === 6 ? ` · ${t("cards.reBello", { points: line[5] })}` : ""))));
       scoreboard.append(deal);
     }
     body.append(scoreboard);
@@ -337,6 +340,13 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
       players.forEach((_, index) => tableCards.append(playedCard(table[index], index)));
       return;
     }
+    // An empty table (after a scopa) keeps one card's height: the table never shrinks.
+    if (!table.length) {
+      const spacer = cardFace(0);
+      spacer.classList.add("card-capture-spacer");
+      spacer.setAttribute("aria-hidden", "true");
+      tableCards.append(spacer);
+    }
     for (const [index, card] of table.entries()) {
       if (selected === null || !choices.length) {
         tableCards.append(playedCard(card, index));
@@ -376,7 +386,7 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     surfaceHeader.append(element("span", leadText, "card-trick-lead muted"));
   }
   surface.append(surfaceHeader, tableCards, note);
-  if (!taking && (table.length || lead !== null)) showTable();
+  if (!taking && (table.length || lead !== null || isFishing)) showTable();
   else if (taking && isFishing && table.length) showTable();
   else if (!taking) tableCards.append(element("span", t("cards.empty"), "muted"));
   // Scopa and scopone: a row under the table for the card just played, kept even
@@ -388,6 +398,46 @@ export function renderTable(kind, view, { seat, canPlay, players, hostSeat = 0, 
     spacer.setAttribute("aria-hidden", "true");
     playedRow.append(spacer);
     tableCards.after(playedRow);
+  }
+  // Scopa and scopone, a deal over: its points item by item, in a table where the
+  // cards lay (it is empty by now), one column per side and the total underneath.
+  if (isFishing && breakdown && !taking) {
+    const items = ["cards", "coins", "settebello", "primiera", "sweeps", "reBello"].slice(0, breakdown[0].length);
+    const grid = element("table", "", "card-deal-table");
+    grid.append(element("caption", t("cards.dealScore")));
+    const head = element("tr");
+    head.append(element("th", ""), ...breakdown.map((_, side) => {
+      const cell = element("th", label(side), teamsMode ? `card-team-${"ab"[side]}` : "");
+      cell.scope = "col";
+      return cell;
+    }));
+    const rows = items.map((item, index) => {
+      const row = element("tr");
+      const name = element("th", t(`cards.item.${item}`));
+      name.scope = "row";
+      // The count behind the point, where there is one: cards, coins, primiera.
+      const counted = { cards: 0, coins: 1, primiera: 2 }[item];
+      row.append(name, ...breakdown.map((line, side) => {
+        const cell = element("td");
+        const count = extra?.tally?.[side]?.[counted];
+        // An empty count keeps the points in one column down the table.
+        cell.append(element("span", counted !== undefined && count !== undefined ? String(count || "–") : "", "card-deal-count"));
+        cell.append(element("strong", String(line[index])));
+        return cell;
+      }));
+      return row;
+    });
+    const total = element("tr", "", "card-deal-total");
+    const totalName = element("th", t("cards.item.total"));
+    totalName.scope = "row";
+    total.append(totalName, ...breakdown.map(line => {
+      const cell = element("td");
+      cell.append(element("span", "", "card-deal-count"), element("strong", String(line.reduce((sum, value) => sum + value, 0))));
+      return cell;
+    }));
+    grid.append(head, ...rows, total);
+    tableCards.replaceWith(grid);
+    playedRow?.remove();
   }
   if (taking && isFishing) {
     // A capture: the table as it was, the cards taken marked where they lie, and

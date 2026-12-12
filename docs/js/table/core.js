@@ -24,6 +24,8 @@ export function tableName(value) {
 }
 const validName = name => name === undefined || (typeof name === "string" && name !== "" && tableName(name) === name);
 
+// A seat drawn at random, out of count.
+export const randomSeat = count => crypto.getRandomValues(new Uint32Array(1))[0] % count;
 export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
   .map(byte => byte.toString(16).padStart(2, "0")).join("");
 
@@ -37,7 +39,7 @@ export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
 //   clock: wall-clock milliseconds, for when a table was opened (now() is monotonic)
 export function createTable({
   games, nick, endpoint, requestedGame = "", saved = null, connect, storage, ui,
-  timers = browserTimers, now = () => performance.now(), random = randomHex,
+  timers = browserTimers, now = () => performance.now(), random = randomHex, drawSeat = randomSeat,
   reducedMotion = () => false, seatArrivalMs = 1800, clock = () => Date.now(),
 }) {
   const defaultGame = "tris";
@@ -165,7 +167,10 @@ export function createTable({
     back() { page = "home"; changed(); },
     start() {
       const game = games[gameId];
-      publish({ board: game.initial({ seats: state.players.length, starter: state.starter ?? 0, options: state.options }) });
+      // Who begins is drawn, so the host has no edge; rematches and deals then rotate.
+      // (drawSeat null keeps the host's seat, for tests.)
+      const starter = drawSeat ? drawSeat(state.players.length) : state.starter ?? 0;
+      publish({ board: game.initial({ seats: state.players.length, starter, options: state.options }), starter });
     },
     play,
     rematch() {

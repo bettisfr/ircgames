@@ -413,9 +413,56 @@
 /* The card played in a capture: the size of the table's cards. */
 .card-capture-played .card-played .card-face { width: clamp(2.6rem, 9vw, 4rem); }
 @media (min-width: 47rem) { .card-capture-played .card-played .card-face { width: 4.6rem; } }
-/* The name beside the card played rather than above it: the row is one card tall. */
-.card-capture-played .card-played { grid-auto-flow: column; align-items: end; gap: .4rem; }
 .card-capture-played { margin-top: 0; }
 /* A scopa: the declarations' note, beside the card that cleared the table. */
 .card-sweep { align-self: center; margin-inline-end: auto; animation: card-sweep-in .3s ease-out both; }
 @keyframes card-sweep-in { from { opacity: 0; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }
+/* Whose turn: the seat lights up, instead of a status line. */
+.card-match-header .game-status.card-status-quiet { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.card-match-header .card-seats li.card-seat-active {
+  border-color: var(--o);
+  box-shadow: 0 0 0 2px var(--o), 0 0 .7rem color-mix(in srgb, var(--o) 55%, transparent);
+}
+/* Phones: slimmer frames around the table, the teams and the seats. */
+@media (max-width: 46.99rem) {
+  #screen:has(.card-table-content) { padding: .5rem; }
+  .card-team { padding: .2rem .25rem .25rem; gap: .2rem; }
+  .card-team .card-seats { gap: .25rem; }
+  .card-match-header .card-seats li { padding: .2rem .5rem; }
+  #screen .match-heading { margin-bottom: .35rem; }
+}
+/* The hint for a choice of captures is for screen readers only: the selected card
+   and the dimmed table cards already say it. */
+.card-surface .card-capture-note { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A deal's points in scopa: a small table in the table's place. */
+.card-deal-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.card-deal-table caption { text-align: start; font-weight: 700; padding-bottom: .35rem; }
+.card-deal-table th, .card-deal-table td { padding: .28rem .5rem; border-bottom: 1px solid var(--border); }
+.card-deal-table thead th, .card-deal-table tr:first-of-type th { font-weight: 750; }
+.card-deal-table td { text-align: center; font-variant-numeric: tabular-nums; width: 28%; }
+.card-deal-table th[scope="row"] { text-align: start; font-weight: 500; color: var(--muted); }
+.card-deal-table th[scope="col"] { text-align: center; }
+.card-deal-table th.card-team-a, .card-deal-table th.card-team-b { color: var(--team); }
+.card-deal-table .card-deal-total th, .card-deal-table .card-deal-total td { border-bottom: 0; font-weight: 800; color: inherit; }
+.card-match-name.card-team-a, .card-match-name.card-team-b { color: var(--team); font-weight: 650; }
+.card-match-points { margin-inline-start: .35rem; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card-deal-table td strong { display: inline-block; min-width: 1.2rem; }
+.card-deal-count { display: inline-block; width: 3.2rem; color: var(--muted); font-size: .82rem; text-align: end; margin-inline-end: .5rem; }
+.card-deal-count:not(:empty)::after { content: " →"; }
+/* Phones: room under a deal's points, so the chat button never covers the totals. */
+@media (max-width: 46.99rem) {
+  #screen:has(.card-deal-table) { padding-bottom: 4.2rem; }
+}
+/* Teams: the four seats round the table, partners across, play going anticlockwise. */
+.card-round { position: relative; }
+.card-match-header .card-round-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem 2.2rem; }
+.card-match-header .card-round-seats li { border-color: color-mix(in srgb, var(--team) 55%, var(--border)); border-inline-start: 4px solid var(--team); }
+.card-seat-team { flex: none; color: var(--team); font-size: .72rem; font-weight: 800; }
+.card-round-arrow {
+  position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+  color: var(--muted); font-size: 1.35rem; line-height: 1; pointer-events: none;
+}
+.card-match-header .card-round-seats li { grid-template-columns: auto minmax(0, 1fr) .8rem auto; }
+.card-match-header .card-round-seats li.card-seat-solo { grid-template-columns: minmax(0, 1fr) .8rem auto; border-inline-start: 1px solid var(--border); --team: var(--border); }
+.card-capture-spacer + .muted { align-self: center; margin-inline-start: -.45rem; }
+.card-fan:has(> .card-capture-spacer:first-child) { position: relative; }
