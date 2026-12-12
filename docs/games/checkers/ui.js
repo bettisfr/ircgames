@@ -1,9 +1,9 @@
 // Italian checkers interface: board, pieces, captures, draw controls and hop animation.
-import { button as controlButton } from "../../js/ui/controls.js?v=i18n-cache";
-import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
-import { t } from "../../js/i18n.js?v=i18n-cache";
+import { button as controlButton } from "../../js/ui/controls.js";
+import { colorResult } from "../../js/ui/result.js";
+import { t } from "../../js/i18n.js";
 import { canRequestCount, checkersMoves, colorOf, king, pieceColors, position,
-  finished, result, samePath, seatForColor, squareAt, start, turn } from "./rules.js?v=i18n-cache";
+  finished, result, samePath, seatForColor, squareAt, start, turn } from "./rules.js";
 
 const hopAnimationMs = 1000;
 const colorKeys = ["white", "black"];

@@ -1,7 +1,7 @@
 // Tic-tac-toe interface: marks, catalog preview and the board.
-import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
-import { t } from "../../js/i18n.js?v=i18n-cache";
-import { markForSeat, result, turn, winningLine } from "./rules.js?v=i18n-cache";
+import { colorResult } from "../../js/ui/result.js";
+import { t } from "../../js/i18n.js";
+import { markForSeat, result, turn, winningLine } from "./rules.js";
 
 export function mark(seat) {
   const shape = document.createElement("span");
@@ -33,7 +33,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove }, pla
   const opening = !/[XO]/.test(board);
   const waiting = outcome === null && active !== seat;
   let message;
-  if (outcome !== null) message = outcome === "draw" ? t("play.tie") : t("tris.wins", { mark: "XO"[outcome] });
+  if (outcome !== null) message = outcome === "draw" ? t("play.tie") : t("play.wins", { mark: "XO"[outcome], name: players[outcome === 0 ? starter : 1 - starter] });
   else if (active === seat) message = t(opening ? "play.youStart" : "play.yourTurn", { mark: symbol });
   else message = t(opening ? "play.theyStart" : "play.theirTurn", { name: players[active], mark: symbol });
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : outcome === null ? " your-turn" : ""}`);

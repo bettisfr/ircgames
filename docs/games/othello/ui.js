@@ -1,7 +1,7 @@
 // Othello interface: discs, the board and flip animation.
-import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
-import { black, empty, legalMoves, opponent, score, size, turn, white } from "./rules.js?v=i18n-cache";
-import { t } from "../../js/i18n.js?v=i18n-cache";
+import { colorResult } from "../../js/ui/result.js";
+import { black, empty, legalMoves, opponent, score, size, turn, white } from "./rules.js";
+import { t } from "../../js/i18n.js";
 
 const colorName = value => t(value === black ? "color.black" : "color.white");
 
@@ -85,7 +85,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, notic
       } else button.append(currentDisc);
     }
     button.disabled = !canPlay || active !== seat || !legal.has(cell);
-    if (!button.disabled) button.classList.add("othello-legal");
+    // A hint in the color of the disc that would be placed there.
+    if (!button.disabled) button.classList.add("othello-legal", state[0] === black ? "othello-legal-black" : "othello-legal-white");
     if (cell === lastMove) {
       button.classList.add("othello-last");
       button.setAttribute("aria-current", "true");

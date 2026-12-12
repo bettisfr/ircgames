@@ -1,5 +1,5 @@
 // The EN / IT switch in the masthead, and the static text of the page.
-import { language, onLanguageChange, setLanguage, translatePage } from "./i18n.js?v=i18n-cache";
+import { language, onLanguageChange, setLanguage, translatePage } from "./i18n.js";
 
 const buttons = document.querySelectorAll("[data-language]");
 

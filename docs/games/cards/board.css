@@ -87,6 +87,7 @@
   background: var(--field);
 }
 .card-partner-hand { border-style: dashed; }
+.card-partner-hand .card-fan { justify-content: center; }
 #screen .card-table-content h2 { margin: 0; font-size: 1rem; }
 .card-surface-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; }
 .card-trick-lead { font-size: .86rem; }
@@ -122,7 +123,12 @@
 .card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
 .card-hand-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(2.6rem, 4rem));
+  grid-template-columns: repeat(var(--hand-count, 5), minmax(0, 4rem));
+  justify-content: center;
+}
+/* On phones a hand of more than five cards takes two even rows (5 + 5, 5 + 4). */
+@media (max-width: 46.99rem) {
+  .card-hand-grid { grid-template-columns: repeat(var(--hand-half, 5), minmax(0, 4rem)); gap: .4rem; }
 }
 .card-hand-grid .card-action { width: 100%; min-width: 0; }
 .card-action .card-face { pointer-events: none; }
@@ -157,16 +163,6 @@
 .card-draws .card-played { width: clamp(3.35rem, 11vw, 4.6rem); }
 .card-draws .card-face { width: 100%; }
 .card-breakdown { margin: 0; padding-inline-start: 1.15rem; }
-.card-score-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .3rem .85rem;
-  padding-inline: .2rem;
-  font-size: .86rem;
-}
-.card-score-entry { display: inline-flex; gap: .35rem; }
-.card-score-entry strong { font-variant-numeric: tabular-nums; }
 .card-deck-info { flex-wrap: nowrap; gap: 1rem; }
 /* Back card 3rem wide (about 5rem tall); the trump turned sideways, sticking out
    to the right of it by most of its length. */
@@ -188,3 +184,238 @@
 .card-trump-line { display: flex; align-items: baseline; gap: .4rem; font-size: 1.05rem; }
 .card-trump-line span { color: var(--muted); font-size: .9rem; }
 .card-trump-line strong { color: var(--x); font-size: 1.15rem; }
+/* A compact match header: one line per player, a slim turn bar, no outer box. */
+.card-match-header { gap: .4rem; padding: 0; border: 0; background: none; }
+.card-seats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.card-seats li {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .3rem .6rem;
+  border-color: var(--border);
+  overflow-wrap: normal;
+}
+.card-seat-heading { flex: 1; align-items: center; }
+.card-seat-heading strong { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card-seats li > .muted { flex: none; white-space: nowrap; }
+.card-turn-dot { display: none; }
+.card-seat-active .card-turn-dot { display: block; }
+.card-match-header .game-status { width: 100%; min-height: 2.3rem; padding: .3rem .65rem; font-size: .95rem; }
+@media (max-width: 46.99rem) {
+  .card-match-heading h1 { font-size: 1.6rem; }
+  .card-match-heading { margin-bottom: .6rem; }
+  /* The green border and the turn bar already say whose turn it is. */
+  .card-seat-active .card-turn-dot { display: none; }
+}
+.card-seat-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.card-seat-count::before {
+  content: "";
+  width: .62rem;
+  height: .9rem;
+  border: 1.5px solid currentColor;
+  border-radius: .15rem;
+  background: repeating-linear-gradient(45deg, transparent 0 2px, color-mix(in srgb, currentColor 35%, transparent) 2px 3px);
+}
+.card-seats li { gap: .4rem; padding-inline: .5rem; }
+.card-seat-heading { gap: .3rem; }
+.card-seat-heading strong { font-size: .92rem; }
+/* Seat lines: name, a fixed slot for the leader's flag, the hand size. */
+.card-seats li { display: grid; grid-template-columns: minmax(0, 1fr) .8rem auto; gap: .4rem; }
+.card-seat-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .92rem; }
+.card-lead-slot { display: grid; place-items: center; }
+.card-seat-count::before { width: .55rem; height: .8rem; }
+.card-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.card-team {
+  display: grid;
+  gap: .3rem;
+  padding: .3rem .35rem .35rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--field);
+}
+.card-team-own { border-color: color-mix(in srgb, var(--o) 55%, var(--border)); }
+.card-team-label { padding-inline: .2rem; color: var(--muted); font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.card-team .card-seats { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+.card-lead-slot .card-lead-flag { width: .58rem; }
+/* Team colors: blue for team A, amber for team B. */
+.card-team-a { --team: var(--team-a); }
+.card-team-b { --team: var(--team-b); }
+.card-team { border-color: color-mix(in srgb, var(--team) 45%, var(--border)); border-top: 3px solid var(--team); }
+.card-team-own { border-color: color-mix(in srgb, var(--team) 70%, var(--border)); border-top-color: var(--team); }
+.card-team-label { color: var(--team); }
+.card-played[class*="card-team-"] figcaption { color: var(--team); font-weight: 750; }
+.card-played[class*="card-team-"] figcaption span {
+  text-decoration: underline 2px var(--team);
+  text-underline-offset: .25em;
+}
+.card-played.card-team-a .card-trick-empty, .card-played.card-team-b .card-trick-empty { border-color: color-mix(in srgb, var(--team) 55%, var(--border)); }
+/* The trump suit in the color of its pips. */
+.card-trump-line .card-suit-coins { color: var(--suit-coins); }
+.card-trump-line .card-suit-cups { color: var(--suit-cups); }
+.card-trump-line .card-suit-swords { color: var(--suit-swords); }
+.card-trump-line .card-suit-clubs { color: var(--suit-clubs); }
+/* The cards just drawn, in a row under the stock. */
+.card-draws { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.card-draws > p { font-weight: 650; }
+.card-draws .card-fan { gap: .6rem; }
+.card-draws .card-played { width: clamp(3rem, 9vw, 3.8rem); }
+.card-pile:not(:has(.card-pile-trump)) { width: 3rem; }
+.card-deck-info { flex-wrap: wrap; align-items: center; }
+.card-deck-info .card-draws { margin-inline-start: auto; flex-wrap: nowrap; gap: .5rem; }
+.card-deck-info .card-draws > p { font-size: .85rem; max-width: 4.5rem; line-height: 1.15; }
+.card-draws .card-played { width: 3rem; }
+.card-draws figcaption { max-width: 3.4rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card-draws figcaption { display: block; margin-inline: auto; text-align: center; }
+.card-deck-info .card-deck-text { flex: 1 1 7rem; }
+@media (max-width: 46.99rem) {
+  .card-deck-info { flex-wrap: nowrap; gap: .7rem; }
+  .card-deck-info .card-draws > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .card-draws .card-played { width: 2.7rem; }
+  .card-draws figcaption { max-width: 3rem; }
+}
+/* Room for the drawn cards from the first trick to the last, so the row keeps its height. */
+.card-deck-tressette { min-height: 6.95rem; }
+@media (max-width: 46.99rem) { .card-deck-tressette { min-height: 6.4rem; } }
+/* The match score: "Match  You 8 – 3 claude  to 21", on one line. */
+.card-match-score {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  min-width: 0;
+  padding-inline: .2rem;
+  font-size: .9rem;
+  white-space: nowrap;
+}
+.card-match-score-label, .card-match-target, .card-match-dash { flex: none; color: var(--muted); }
+.card-match-target { margin-inline-start: auto; }
+.card-match-side { display: inline-flex; align-items: baseline; gap: .35rem; min-width: 0; }
+.card-match-side-right { flex-direction: row-reverse; }
+.card-match-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card-match-side strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.card-match-side[class*="card-team-"] .card-match-name { color: var(--team); font-weight: 650; }
+/* Declarations made in this deal. */
+.card-accusi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .3rem .8rem;
+  padding: .45rem .7rem;
+  border: 1px solid color-mix(in srgb, var(--x) 55%, var(--border));
+  border-radius: .6rem;
+  background: color-mix(in srgb, var(--x) 12%, var(--panel));
+  animation: card-accusi 6s ease both;
+}
+.card-accusi-label { color: var(--x); font-weight: 750; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
+.card-accuso strong { margin-inline-end: .15rem; }
+.card-accuso[class*="card-team-"] strong { color: var(--team); }
+@media (prefers-reduced-motion: reduce) { .card-accusi { animation: none; } }
+/* On wide screens the drawn cards' captions have room for whole names. */
+@media (min-width: 47rem) {
+  .card-draws .card-played { width: auto; min-width: 3rem; }
+  .card-draws .card-played .card-face { width: 3rem; margin-inline: auto; }
+  .card-draws figcaption { max-width: 7rem; }
+}
+@keyframes card-accusi {
+  0% { opacity: 0; transform: translateY(-.3rem); }
+  5%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+/* Phones: the whole table on one screen, from the score to the last row of the
+   hand. The page title and the section headings go (the score line names the
+   game, the flag says who led), the stock and the trick get smaller, and the
+   hand keeps its size. Hidden headings stay for screen readers. */
+@media (max-width: 46.99rem) {
+  body:has(.card-table-content) .masthead { min-height: 0; padding-block: .45rem; margin-bottom: .6rem; }
+  #screen:has(.card-table-content) { padding: .7rem; }
+  /* No room kept under the table for the chat button: it sits to the right of
+     "Leave the table", which is on the left. */
+  main:has(.card-table-content) { padding-bottom: .6rem; }
+  .table-layout:has(.card-table-content):has(.chat) { padding-bottom: 0; }
+  #screen:has(.card-table-content) .actions { margin-top: .6rem; padding-inline-end: 4.5rem; }
+  #screen .card-table-content .card-surface-heading h2,
+  #screen .card-table-content .card-trick-lead,
+  #screen .card-table-content .card-hand > h2 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .card-surface-heading:not(:has(> :not(h2, .card-trick-lead))) { display: none; }
+  /* The game's name stays, small, on one line with the mode. */
+  #screen .card-match-heading { margin-bottom: .35rem; }
+  #screen .card-match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
+  .card-table-content { gap: .5rem; }
+  .card-surface, .card-hand { gap: .4rem; padding: .5rem; }
+  .card-match-header { gap: .3rem; }
+  .card-match-header .game-status { min-height: 2rem; padding-block: .2rem; }
+  /* The stock: a smaller back and smaller drawn cards. */
+  .card-deck-tressette { min-height: 4.6rem; }
+  .card-pile { height: 4rem; }
+  .card-pile .card-back, .card-pile .card-pile-trump { width: 2.4rem; }
+  .card-pile .card-pile-trump { left: 2.6rem; }
+  .card-pile:not(:has(.card-pile-trump)) { width: 2.4rem; }
+  .card-pile { width: 5.6rem; }
+  .card-pile:not(:has(.card-back)) { width: 4rem; }
+  .card-pile:not(:has(.card-back)) .card-pile-trump { left: .8rem; }
+  .card-pile:not(:has(.card-pile-trump)) { width: 2.4rem; }
+  .card-draws .card-played { width: 2.3rem; }
+  .card-played figcaption { min-height: 1lh; }
+  /* The trick: cards a little smaller than in the hand. */
+  .card-trick-empty, .card-played .card-face { width: min(100%, 3.8rem); }
+}
+/* Wide screens: less room around the table and bigger cards. The stock moves
+   into a narrow column beside the trick, so the hand stays on screen. */
+@media (min-width: 47rem) {
+  body:has(.card-table-content) .masthead { margin-bottom: 1rem; }
+  #screen:has(.card-table-content) { padding: 1rem 1.25rem 1.1rem; }
+  #screen .card-match-heading { margin-bottom: .5rem; }
+  #screen .card-match-heading h1 { font-size: 1.7rem; line-height: 1.15; }
+  .card-table-content { grid-template-columns: auto minmax(0, 1fr); grid-auto-flow: row dense; gap: .6rem .9rem; }
+  .card-table-content > * { grid-column: 1 / -1; }
+  .card-table-content > .card-deck-info {
+    grid-column: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: .6rem;
+    width: 9.5rem;
+    min-height: 0;
+  }
+  .card-table-content > .card-deck-info ~ .card-surface { grid-column: 2; }
+  .card-deck-info .card-deck-text { flex: none; }
+  .card-deck-info .card-draws { margin-inline-start: 0; flex-direction: column; align-items: flex-start; }
+  .card-deck-info .card-draws > p { max-width: none; }
+  .card-trick-empty, .card-played .card-face { width: min(100%, 5rem); }
+  .card-hand-grid { grid-template-columns: repeat(var(--hand-count, 5), minmax(0, 5.4rem)); gap: .55rem; }
+  .card-fan > .card-face { width: 4.6rem; }
+  #screen:has(.card-table-content) .actions { margin-top: .7rem; }
+}
+/* The last trick or capture: centered, each card under its player's name. */
+.card-last .card-last-cards { justify-content: center; align-items: end; }
+.card-last-winner figcaption { font-weight: 750; }
+.card-last-winner .card-face { outline: 3px solid var(--focus); outline-offset: 1px; }
+/* Scopa: the selected hand card rises, and the table cards it takes are marked. */
+.card-action[aria-pressed="true"] { outline: 3px solid var(--focus); outline-offset: 2px; transform: translateY(-.35rem); }
+.card-surface .card-action:disabled:not([aria-pressed="true"]) { opacity: .55; }
+.card-last-arrow { align-self: center; font-size: 1.6rem; font-weight: 700; color: var(--muted); padding-inline: .15rem; }
+/* A capture as it happens: the taken cards marked on the table, the card played under it. */
+.card-face.card-taken { outline: 3px solid var(--focus); outline-offset: 2px; transform: translateY(-.25rem); }
+.card-capture-played { justify-content: flex-end; margin-top: .4rem; }
+.card-capture-spacer { visibility: hidden; }
+.card-face.card-taken, .card-capture-played > * { position: relative; z-index: 2; }
+/* The card played in a capture: the size of the table's cards. */
+.card-capture-played .card-played .card-face { width: clamp(2.6rem, 9vw, 4rem); }
+@media (min-width: 47rem) { .card-capture-played .card-played .card-face { width: 4.6rem; } }
+/* The name beside the card played rather than above it: the row is one card tall. */
+.card-capture-played .card-played { grid-auto-flow: column; align-items: end; gap: .4rem; }
+.card-capture-played { margin-top: 0; }
+/* A scopa: the declarations' note, beside the card that cleared the table. */
+.card-sweep { align-self: center; margin-inline-end: auto; animation: card-sweep-in .3s ease-out both; }
+@keyframes card-sweep-in { from { opacity: 0; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }

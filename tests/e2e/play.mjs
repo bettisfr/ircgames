@@ -51,8 +51,11 @@ async function playMove(pages) {
   for (let attempt = 0; attempt < 40; attempt++) {
     for (const page of pages) {
       if (!await boardButtons(page).count()) continue;
-      for (let click = 0; click < 4 && await boardButtons(page).count(); click++) {
-        await boardButtons(page).first().click();
+      // Scopa: with a choice of captures, the hand card stays selected and the
+      // table cards are tapped until they make one; a chosen card is never retapped.
+      const fresh = page.locator("#screen .card-surface button.card-action:enabled:not([aria-pressed=\"true\"])");
+      for (let click = 0; click < 6 && await boardButtons(page).count(); click++) {
+        await (await fresh.count() ? fresh : boardButtons(page)).first().click();
         await page.waitForTimeout(150);
       }
       return true;

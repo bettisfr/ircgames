@@ -1,6 +1,6 @@
-import { gamePreview } from "../game-art.js?v=i18n-cache";
-import { button, element } from "../ui/controls.js?v=i18n-cache";
-import { t } from "../i18n.js?v=i18n-cache";
+import { gamePreview } from "../game-art.js";
+import { button, element } from "../ui/controls.js";
+import { t } from "../i18n.js";
 
 export const seatArrivalMs = 1800;
 const teamName = team => t("table.team", { team });
@@ -30,9 +30,10 @@ function teamButtons(players, choose, ready, host) {
   return controls;
 }
 
-function rulesSummary(gameId) {
+// How to play, with the table's own rules filled in (such as the points to win).
+function rulesSummary(gameId, game, options) {
   const rules = element("section", "", "table-rules");
-  rules.append(element("h2", t("table.rules")), element("p", t(`rules.${gameId}`), "muted"));
+  rules.append(element("h2", t("table.rules")), element("p", t(`rules.${gameId}`, game.chooseOptions(options) ?? {}), "muted"));
   return rules;
 }
 
@@ -72,8 +73,42 @@ function openedAgo(created, now) {
   return minutes < 60 ? t("table.openedMinutes", { count: minutes }) : t("table.openedHours", { count: Math.floor(minutes / 60) });
 }
 
+// A game option's value in words, from the dictionary when it has them (a number
+// such as a points target is shown as it is).
+function optionValue(id, value) {
+  const key = `option.${id}.${value}`;
+  const text = t(key);
+  return text === key ? String(value) : text;
+}
+
+// The rules a table plays by, in one line ("Points to win: 31 · Declarations: …").
+export function optionsSummary(game, options) {
+  if (!options || !game.options.length) return "";
+  return game.options.map(option => `${t(`option.${option.id}`)}: ${optionValue(option.id, options[option.id])}`).join(" · ");
+}
+
+// The host's choices for a new table, as rows of toggle buttons.
+function optionPicker(game, chosen, choose) {
+  const box = element("div", "", "table-options");
+  for (const option of game.options) {
+    const group = element("fieldset", "", "table-option");
+    group.append(element("legend", t(`option.${option.id}`)));
+    const choices = element("div", "", "table-option-choices");
+    for (const value of option.choices) {
+      const choice = element("button", optionValue(option.id, value), "table-option-choice");
+      choice.type = "button";
+      choice.setAttribute("aria-pressed", String((chosen?.[option.id] ?? option.default) === value));
+      choice.onclick = () => choose(option.id, value);
+      choices.append(choice);
+    }
+    group.append(choices);
+    box.append(group);
+  }
+  return box;
+}
+
 function lobbyView(screen, actions, context) {
-  const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands, nick, tableName, now } = context;
+  const { game, gameId, page, ready, listing, rooms, nicknameRejected, commands, nick, tableName, tableOptions, now } = context;
   const artwork = gamePreview(gameId, game);
   artwork.classList.add("game-entry-art");
   screen.append(artwork);
@@ -90,11 +125,12 @@ function lobbyView(screen, actions, context) {
     const naming = element("div", "", "table-name");
     naming.append(label, field);
     screen.append(naming);
+    if (game.options.length) screen.append(optionPicker(game, tableOptions, commands.optionTable));
     const chosenName = () => field.value.trim() || t("table.defaultName", { name: nick });
     const modes = Object.entries(game.modes);
     for (const [mode, config] of modes) {
       actions.append(button(modes.length === 1 ? t("table.create") : t("table.createMode", { mode: config.label }), "create",
-        () => commands.create(mode, chosenName()), { disabled: !ready, primary: true }));
+        () => commands.create(mode, chosenName(), tableOptions), { disabled: !ready, primary: true }));
     }
     actions.append(button(t("table.join"), "people", commands.list, { disabled: !ready }));
     if (nicknameRejected) {
@@ -102,7 +138,7 @@ function lobbyView(screen, actions, context) {
       change.href = "./#nickname";
       screen.append(change);
     }
-    screen.append(rulesSummary(gameId));
+    screen.append(rulesSummary(gameId, game, tableOptions));
     return;
   }
   const list = element("ul", "", "rooms");
@@ -116,6 +152,8 @@ function lobbyView(screen, actions, context) {
     // The host is named unless the table's name already says it, as the default one does.
     if (candidate.name && !candidate.name.includes(candidate.host)) facts.unshift(t("table.hostedBy", { host: candidate.host }));
     if (candidate.created) facts.push(openedAgo(candidate.created, now));
+    const rulesLine = optionsSummary(game, candidate.options);
+    if (rulesLine) facts.push(rulesLine);
     details.append(element("strong", candidate.name ?? candidate.host), element("span", facts.join(" · "), "muted"));
     row.append(details);
     if (candidate.teamChoice) {
@@ -143,6 +181,8 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   const playerCount = state.players.filter(Boolean).length;
   heading.append(title);
   if (state.name) heading.append(element("p", state.name, "waiting-name"));
+  const rulesLine = optionsSummary(game, state.options);
+  if (rulesLine) heading.append(element("p", rulesLine, "waiting-options"));
   heading.append(element("p",
     t("table.players", { mode: game.modes[state.mode].label, count: playerCount, seats: state.players.length }), "waiting-count"));
   const artwork = gamePreview(gameId, game);
@@ -185,7 +225,7 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   status.setAttribute("role", "status");
   screen.append(status);
   if (seat >= 0 && !full && invite) screen.append(inviteBox(invite, commands));
-  screen.append(rulesSummary(gameId));
+  screen.append(rulesSummary(gameId, game, state.options));
   if (hosting) {
     actions.append(button(t("table.start"), "play", commands.start, {
       disabled: !ready || !joined || !full, primary: true,
@@ -228,7 +268,13 @@ function boardView(screen, actions, context, seat) {
     const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
     actions.append(button(t(accepted ? "table.waitingForOpponent" : "table.playAgain"), accepted ? "wait" : "again",
       commands.rematch, { disabled: accepted || !canPlay, primary: true }));
-    if (!accepted && state.rematch) screen.append(element("p", t("table.rematchRequested"), "muted"));
+    if (!accepted && state.rematch) {
+      // Who asked: "Your opponent" at two seats, their names at four.
+      const askers = state.players.filter((name, index) => state.rematch & (1 << index));
+      screen.append(element("p", state.players.length === 2
+        ? t("table.rematchRequested")
+        : t("table.rematchRequestedBy", { names: askers.join(", "), count: askers.length }), "muted"));
+    }
   }
 }
 
@@ -243,17 +289,18 @@ export function renderTable(screen, context) {
     if (!state) screen.append(element("p", t("table.joining")));
     else {
       const seat = state.players.indexOf(nick);
-      const seats = state.players.filter(Boolean).length;
       if (state.board === null) {
         waitingRoom(screen, title, actions, context, seat, state.host === nick);
       } else {
-        if (game.privateHands) {
-          const heading = element("div", "", "card-match-heading");
-          heading.append(title, element("span", game.modes[state.mode].label, "waiting-count"));
-          screen.append(heading);
-        } else {
-          screen.append(element("p", t("table.players", { mode: game.modes[state.mode].label, count: seats, seats: state.players.length }), "muted"));
-        }
+        // The game's name and its mode on one line: every seat is taken by now.
+        const heading = element("div", "", `match-heading${game.privateHands ? " card-match-heading" : ""}`);
+        // A Go board size goes beside the mode: "1vs1 · 9×9".
+        const size = state.options?.size ? ` · ${state.options.size}×${state.options.size}` : "";
+        // "Leave the table" sits in the heading, beside the mode, in every game.
+        const leave = button(t("table.leave"), "exit", commands.leave);
+        leave.classList.add("match-leave");
+        heading.append(title, leave, element("span", game.modes[state.mode].label + size, "waiting-count"));
+        screen.append(heading);
         if (state.remote) {
           const syncing = element("p", t("table.recovering"), "game-status");
           syncing.setAttribute("role", "status");
@@ -261,7 +308,7 @@ export function renderTable(screen, context) {
         } else boardView(screen, actions, context, seat);
       }
     }
-    actions.append(button(t("table.leave"), "exit", commands.leave));
+    if (!screen.querySelector(".match-leave")) actions.append(button(t("table.leave"), "exit", commands.leave));
   }
-  screen.append(actions);
+  if (actions.childElementCount) screen.append(actions);
 }

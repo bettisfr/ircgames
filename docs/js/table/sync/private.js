@@ -1,8 +1,8 @@
 // Sync for games with private hands (card games). The channel topic carries only
 // the table metadata and revision. The host sends each player a separate view of the
 // board by direct message, so opponents' hands and the stock order stay with the host.
-import { topicFor } from "../../transport/wire.js?v=i18n-cache";
-import { format } from "../../protocol/messages.js?v=i18n-cache";
+import { topicFor } from "../../transport/wire.js";
+import { format } from "../../protocol/messages.js";
 
 function sendView(io, peer, seat) {
   if (seat < 0) return;

@@ -27,14 +27,20 @@ function region(grid, point, neighbors) {
   return { cells, border };
 }
 
+// A position's fingerprint for the superko check: two 32-bit FNV-1a hashes of the
+// grid (14 characters, where the grid itself would take 146 on 19×19). The history
+// keeps one per move and travels in every snapshot, so its size sets how long a
+// reconnecting guest waits; with a few hundred positions a collision is out of reach.
 export function positionKey(grid) {
-  let key = "";
-  for (let i = 0; i < grid.length; i += 5) {
-    let value = 0;
-    for (const cell of grid.slice(i, i + 5)) value = value * 3 + ".BW".indexOf(cell);
-    key += value.toString(36).padStart(2, "0");
+  let first = 0x811c9dc5;
+  let second = 0x01000193;
+  for (let i = 0; i < grid.length; i++) {
+    const cell = ".BW".indexOf(grid[i]) + 1;
+    first = Math.imul(first ^ cell, 0x01000193) >>> 0;
+    second = Math.imul(second ^ (cell + i), 0x5bd1e995) >>> 0;
+    second = (second ^ (second >>> 15)) >>> 0;
   }
-  return key;
+  return first.toString(36).padStart(7, "0") + second.toString(36).padStart(7, "0");
 }
 
 // Area scoring in detail: each side's stones, the empty points that only its stones

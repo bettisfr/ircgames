@@ -1,24 +1,46 @@
 // What each card player may see, and checks for boards and views received over IRC.
 // A view is [turn, scores, breakdown, hand sizes, own hand, table, trump, stock size,
-// last play, deal number, revealed cards].
+// last play, deal number, revealed cards, and for tressette { target, accusi, declared }
+// (the table's rules and the declarations so far)].
 const isCard = card => Number.isInteger(card) && card >= 0 && card < 40;
 const cards = value => Array.isArray(value) && value.length <= 40 && value.every(isCard);
 const points = value => Number.isSafeInteger(value) && value >= 0;
 const scores = value => Array.isArray(value) && value.length === 2 && value.every(points);
 const scoreDetails = value => value === null || (Array.isArray(value) && value.length === 2
-  && value.every(line => Array.isArray(line) && (line.length === 1 || line.length === 5) && line.every(points)));
+  && value.every(line => Array.isArray(line) && [1, 2, 5, 6].includes(line.length) && line.every(points)));
+// Declarations: per seat, null before the first card, else a list of
+// [0, suit, 3] (napoletana) or [1, rank 1–3, 3 or 4] (three or four of a kind).
+const declaration = item => Array.isArray(item) && item.length === 3 && (item[0] === 0
+  ? Number.isInteger(item[1]) && item[1] >= 0 && item[1] < 4 && item[2] === 3
+  : item[0] === 1 && [1, 2, 3].includes(item[1]) && [3, 4].includes(item[2]));
+const declared = (value, count) => Array.isArray(value) && value.length === count
+  && value.every(list => list === null || (Array.isArray(list) && list.length <= 7 && list.every(declaration)));
+const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola"
+  ? Object.keys(value).length === 1 && [1, 3, 5].includes(value.bestOf)
+  : kind === "tressette"
+    ? Object.keys(value).length === 2 && [21, 31, 41].includes(value.target) && ["none", "initial"].includes(value.accusi)
+    : Object.keys(value).length === 2 && [11, 21, 31].includes(value.target) && typeof value.reBello === "boolean");
+// The rules in a view: briscola's { bestOf }, tressette's { target, accusi, declared },
+// scopa's and scopone's { target }.
+const validExtra = (kind, value, count) => value !== null && typeof value === "object" && (kind !== "tressette"
+  ? validRules(kind, value)
+  : validRules(kind, { target: value.target, accusi: value.accusi })
+    && Object.keys(value).every(key => ["target", "accusi", "declared"].includes(key))
+    && (value.declared === undefined || declared(value.declared, count)));
 const seatIndex = (value, count) => Number.isInteger(value) && value >= 0 && value < count;
 const lastPlay = (value, count) => value === null || (Array.isArray(value) && value.length >= 2
   && seatIndex(value[0], count) && cards(value.slice(1)));
 
-export function validBoard(board, count) {
+export function validBoard(board, count, kind) {
   if (!board || ![2, 4].includes(count) || !Array.isArray(board.hands) || board.hands.length !== count
       || !board.hands.every(cards) || !cards(board.stock) || !cards(board.table)
       || !Array.isArray(board.won) || board.won.length !== 2 || !board.won.every(cards)
       || !scores(board.scores) || !scores(board.sweeps) || !scoreDetails(board.breakdown)
       || !seatIndex(board.opening, count) || !(board.turn === null ? board.breakdown !== null : seatIndex(board.turn, count))
       || !(board.trump === null || isCard(board.trump)) || !lastPlay(board.last, count)
-      || !(board.lastCapture === null || seatIndex(board.lastCapture, count)) || !points(board.number) || !cards(board.shown)) return false;
+      || !(board.lastCapture === null || seatIndex(board.lastCapture, count)) || !points(board.number) || !cards(board.shown)
+      || !(board.accusi === undefined || declared(board.accusi, count))
+      || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa"]).some(game => validRules(game, board.rules)))) return false;
   const all = [...board.hands.flat(), ...board.stock, ...board.table, ...board.won.flat()];
   return all.length === 40 && new Set(all).size === 40;
 }
@@ -32,12 +54,23 @@ export function privateView(kind, board, seat) {
     ? board.hands[(seat + 2) % 4] : board.shown;
   return [board.turn, board.scores, board.breakdown, board.hands.map(hand => hand.length),
     board.hands[seat] ?? [], board.table, board.trump, board.stock.length,
-    board.last, board.number, revealed];
+    board.last, board.number, revealed, ...viewRules(kind, board)];
+}
+
+function viewRules(kind, board) {
+  if (kind === "briscola") return board.rules ? [{ bestOf: board.rules.bestOf }] : [];
+  if (kind === "scopa" || kind === "scopone") return board.rules ? [{ target: board.rules.target, reBello: board.rules.reBello }] : [];
+  if (kind !== "tressette" || !(board.rules || board.accusi)) return [];
+  return [{
+    target: board.rules?.target ?? 21, accusi: board.rules?.accusi ?? "initial",
+    ...(board.accusi ? { declared: board.accusi } : {}),
+  }];
 }
 
 export function validView(kind, view, seat, count) {
-  if (!Array.isArray(view) || view.length !== 11) return false;
-  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed] = view;
+  if (!Array.isArray(view) || (view.length !== 11 && view.length !== 12)) return false;
+  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed, extra] = view;
+  if (view.length === 12 && !validExtra(kind, extra, count)) return false;
   return (turn === null ? breakdown !== null : seatIndex(turn, count)) && scores(totals)
     && scoreDetails(breakdown) && Array.isArray(sizes) && sizes.length === count
     && sizes.every(size => Number.isInteger(size) && size >= 0 && size <= 10)

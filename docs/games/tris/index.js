@@ -1,6 +1,6 @@
-import { defineGame } from "../define.js?v=i18n-cache";
-import * as rules from "./rules.js?v=i18n-cache";
-import { mark, preview, render } from "./ui.js?v=i18n-cache";
+import { defineGame } from "../define.js";
+import * as rules from "./rules.js";
+import { mark, preview, render } from "./ui.js";
 
 export const tris = defineGame({
   title: "Tic-tac-toe",

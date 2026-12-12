@@ -1,7 +1,7 @@
 // Readable nicknames such as "volpe-astuta42" or "clever-fox42", in the
 // interface language. The two digits keep collisions on a shared IRC network rare.
 // Every name fits the nickname pattern: lowercase ASCII, hyphens, at most 16 characters.
-import { language } from "./i18n.js?v=i18n-cache";
+import { language } from "./i18n.js";
 
 const italian = {
   animals: [["volpe", "f"], ["lince", "f"], ["lontra", "f"], ["civetta", "f"], ["lepre", "f"], ["gazza", "f"],

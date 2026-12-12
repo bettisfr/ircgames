@@ -134,7 +134,7 @@ test("Go boards too large for the topic arrive as steps and as a chunked snapsho
   sameState(guest.state, host.state);
 
   guest = guest.reload();
-  world.run(1000);
+  world.run(200);
   assert.equal(guest.state.remote, true);
   world.run(30_000);
   assert.equal(guest.state.remote, undefined);

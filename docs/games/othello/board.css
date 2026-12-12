@@ -36,6 +36,9 @@
   border-radius: 50%;
   border: 2px solid #fff4d8;
 }
+/* The ring in the color of the disc that would be placed there. */
+.othello-legal-black::after { border: 3px solid #202338; }
+.othello-legal-white::after { border: 3px solid #fff3dc; }
 .othello-board .othello-legal:hover { background: #859bc7; }
 .othello-disc {
   display: block;

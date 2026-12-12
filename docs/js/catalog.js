@@ -1,9 +1,9 @@
-import { games } from "../games/index.js?v=i18n-cache";
-import { gamePreview } from "./game-art.js?v=i18n-cache";
-import { nicknamePattern } from "./session.js?v=i18n-cache";
-import { labelWithIcon } from "./ui/controls.js?v=i18n-cache";
-import { onLanguageChange, t } from "./i18n.js?v=i18n-cache";
-import { readableName } from "./names.js?v=i18n-cache";
+import { games } from "../games/index.js";
+import { gamePreview } from "./game-art.js";
+import { nicknamePattern } from "./session.js";
+import { labelWithIcon } from "./ui/controls.js";
+import { onLanguageChange, t } from "./i18n.js";
+import { readableName } from "./names.js";
 
 const lists = {
   board: document.querySelector("#board-games"),

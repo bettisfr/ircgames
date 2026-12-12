@@ -2,7 +2,7 @@
 // format.* builds a message; parse() turns a received text into a typed message
 // or null. Parsing checks only the shape of a message: the caller checks the
 // sender, the room and the revision against the table it belongs to.
-import { actionFrom } from "../transport/wire.js?v=i18n-cache";
+import { actionFrom } from "../transport/wire.js";
 
 export const PROTOCOL = "ig1";
 export const LOBBY = "#ircgames-lobby";

@@ -1,15 +1,15 @@
 // The game page: connects the table workflow (core.js) to the DOM, the browser's
 // storage and WebSocket, and the confirmations before leaving a match.
-import { Irc } from "../transport/irc.js?v=i18n-cache";
-import { games } from "../../games/index.js?v=i18n-cache";
-import { tableChat } from "./chat.js?v=i18n-cache";
-import { myTurn, renderTable, seatArrivalMs } from "./view.js?v=i18n-cache";
-import { configuredEndpoint } from "../session.js?v=i18n-cache";
-import { labelWithIcon } from "../ui/controls.js?v=i18n-cache";
-import { createTable } from "./core.js?v=i18n-cache";
-import { onLanguageChange, t } from "../i18n.js?v=i18n-cache";
-import { readableName } from "../names.js?v=i18n-cache";
-import { TABLE_PREFIX, validRoom } from "../protocol/messages.js?v=i18n-cache";
+import { Irc } from "../transport/irc.js";
+import { games } from "../../games/index.js";
+import { tableChat } from "./chat.js";
+import { myTurn, renderTable, seatArrivalMs } from "./view.js";
+import { configuredEndpoint, customEndpoint } from "../session.js";
+import { labelWithIcon } from "../ui/controls.js";
+import { createTable } from "./core.js";
+import { onLanguageChange, t } from "../i18n.js";
+import { readableName } from "../names.js";
+import { TABLE_PREFIX, validRoom } from "../protocol/messages.js";
 
 const screen = document.querySelector("#screen");
 const connection = document.querySelector("#connection");
@@ -57,6 +57,7 @@ let saved = JSON.parse(sessionStorage.getItem("room") || "null");
 }
 let invite = { status: "" };
 let tableName = null; // The name typed for a new table; null keeps the default.
+let tableOptions = {}; // The rules picked for a new table, by option id.
 
 const table = createTable({
   games,
@@ -80,25 +81,30 @@ const table = createTable({
       showConnection();
     },
     chat: (sender, text) => chat.add(sender, text),
-    chatCleared: () => chat.clear(),
+    chatCleared: () => chat.clear(table?.view().room ?? ""),
   },
   reducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   seatArrivalMs,
 });
 
 const chat = tableChat(nick, table.chatPeers, table.sendChat);
+// A reload goes back to the saved room without opening it again: bring its messages back.
+chat.clear(table.view().room ?? "");
 const commands = {
   ...table.commands,
   leave: () => confirmLeave(table.commands.leave),
   invite: copyInvite,
   nameTable(value) { tableName = value; },
+  optionTable(id, value) {
+    tableOptions = { ...tableOptions, [id]: value };
+    render();
+  },
 };
 
 function inviteUrl() {
   const url = new URL(location.pathname, location.origin);
   url.searchParams.set("table", table.view().room.slice(TABLE_PREFIX.length));
-  const endpoint = sessionStorage.getItem("ircEndpoint");
-  if (endpoint) url.searchParams.set("irc", endpoint);
+  if (customEndpoint) url.searchParams.set("irc", configuredEndpoint);
   url.hash = table.gameId;
   return url.href;
 }
@@ -173,7 +179,7 @@ function render() {
   // Redrawing replaces the name field: keep the typing position if it had the focus.
   const typing = document.activeElement?.id === "table-name"
     ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-  renderTable(screen, { ...view, commands, invite, tableName, now: Date.now() });
+  renderTable(screen, { ...view, commands, invite, tableName, tableOptions, now: Date.now() });
   if (typing) {
     const field = screen.querySelector("#table-name");
     field?.focus();

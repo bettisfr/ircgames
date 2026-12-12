@@ -1,8 +1,8 @@
 // Connect Four interface: discs, columns and the drop animation.
-import { connectFourDisc } from "./piece.js?v=i18n-cache";
-import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
-import { t } from "../../js/i18n.js?v=i18n-cache";
-import { columns, dropCell, marks, markForSeat, rows, start, topDisc, turn, winningLines } from "./rules.js?v=i18n-cache";
+import { connectFourDisc } from "./piece.js";
+import { colorResult } from "../../js/ui/result.js";
+import { t } from "../../js/i18n.js";
+import { columns, dropCell, marks, markForSeat, rows, start, topDisc, turn, winningLines } from "./rules.js";
 
 const colorName = index => t(["color.red", "color.yellow"][index]);
 export const moveAnimationMs = 500;

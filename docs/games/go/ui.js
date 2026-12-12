@@ -1,8 +1,8 @@
 // Go interface: goban, stones and catalog preview.
-import { button, element } from "../../js/ui/controls.js?v=i18n-cache";
-import { colorResult } from "../../js/ui/result.js?v=i18n-cache";
-import { areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js?v=i18n-cache";
-import { language, t } from "../../js/i18n.js?v=i18n-cache";
+import { button, element } from "../../js/ui/controls.js";
+import { colorResult } from "../../js/ui/result.js";
+import { areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js";
+import { language, t } from "../../js/i18n.js";
 
 const number = value => value.toLocaleString(language());
 
@@ -83,7 +83,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
     const score = areaScore(board.grid);
     const winner = score.B > score.W ? 0 : 1;
     winnerSeat = winner === 0 ? starter : 1 - starter;
-    message = t("go.result", { winner: colorName(winner), black: number(score.B), white: number(score.W) });
+    message = t("go.result", { winner: colorName(winner), name: players[winnerSeat], black: number(score.B), white: number(score.W) });
   } else if (board.history.length === 1 && board.passes === 0) {
     message = waiting ? t("play.theyStart", { name: players[active], mark: colorName(0) }) : t("play.youStart", { mark: colorName(0) });
   } else {

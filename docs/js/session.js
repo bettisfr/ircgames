@@ -1,11 +1,40 @@
-const publicTest = "wss://testnet.ergo.chat/webirc";
-export { nicknamePattern } from "./protocol/messages.js?v=i18n-cache";
+// Which IRC server the site talks to: the public test server unless this device
+// chose another (in the settings, or once through a link with ?irc=ws://…). The
+// choice is kept per site, so a local copy and GitHub Pages keep their own.
+export { nicknamePattern } from "./protocol/messages.js";
+
+export const defaultEndpoint = "wss://testnet.ergo.chat/webirc";
+const storageKey = "ircgames-irc";
+export const validEndpoint = value => {
+  try {
+    return /^wss?:$/.test(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+};
+
+function stored() {
+  try {
+    return localStorage.getItem(storageKey) || sessionStorage.getItem("ircEndpoint");
+  } catch {
+    return null;
+  }
+}
+
+// Saves the server to use from now on; null goes back to the default.
+export function setEndpoint(value) {
+  try {
+    sessionStorage.removeItem("ircEndpoint");
+    if (value && value !== defaultEndpoint) localStorage.setItem(storageKey, value);
+    else localStorage.removeItem(storageKey);
+  } catch {
+    // Without storage the choice cannot be kept.
+  }
+}
 
 const url = new URL(location.href);
 const requestedEndpoint = url.searchParams.get("irc");
-if (requestedEndpoint && /^wss?:\/\//.test(requestedEndpoint)) {
-  sessionStorage.setItem("ircEndpoint", requestedEndpoint);
-}
+if (requestedEndpoint && validEndpoint(requestedEndpoint)) setEndpoint(requestedEndpoint);
 if (url.searchParams.has("game") && !url.hash) {
   url.hash = encodeURIComponent(url.searchParams.get("game"));
 }
@@ -15,4 +44,8 @@ if (url.searchParams.has("irc") || url.searchParams.has("game")) {
   history.replaceState(null, "", url);
 }
 
-export const configuredEndpoint = sessionStorage.getItem("ircEndpoint") || publicTest;
+const chosen = stored();
+export const configuredEndpoint = chosen && validEndpoint(chosen) ? chosen : defaultEndpoint;
+export const customEndpoint = configuredEndpoint !== defaultEndpoint;
+// The server's address without the protocol, for labels: "testnet.ergo.chat".
+export const endpointHost = value => new URL(value).host;

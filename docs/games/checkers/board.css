@@ -102,7 +102,7 @@
 .players .checkers-piece { flex: 0 0 .95rem; width: .95rem; }
 .checkers-captures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .45rem;
   list-style: none;
   margin: .65rem 0;
@@ -118,9 +118,23 @@
   border-radius: .45rem;
   background: var(--field);
   font-size: .85rem;
+  min-width: 0;
+  white-space: nowrap;
 }
+/* One line each: a label too long for the box ends in an ellipsis. */
+.checkers-captures li > :not(.checkers-piece, strong) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .checkers-captures .checkers-piece { flex: 0 0 .85rem; width: .85rem; }
 .checkers-captures strong { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .checkers-instructions { min-block-size: 1.5em; margin-block: .4rem 0; }
 .checkers-controls:empty { display: none; }
 .checkers-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .75rem; }
+/* The draw offer and "Leave the table" on one line, as one row of controls. */
+#screen > .checkers-controls:not(:empty) { display: inline-flex; vertical-align: top; margin: .6rem .45rem 0 0; }
+#screen > .checkers-controls:not(:empty) + .actions { display: inline-flex; vertical-align: top; margin-top: .6rem; }
+#screen > .checkers-controls .icon-control, #screen > .checkers-controls:not(:empty) + .actions .icon-control { padding-inline: .7rem; }
+@media (max-width: 46.99rem) {
+  /* Room for both on one line, still clear of the chat button. */
+  #screen > .checkers-controls:not(:empty) { margin-inline-end: .35rem; }
+  #screen > .checkers-controls:not(:empty) + .actions { padding-inline-end: 0; }
+  #screen > .checkers-controls .icon-control, #screen > .checkers-controls:not(:empty) + .actions .icon-control { padding: .5rem .6rem; font-size: .9rem; gap: .35rem; }
+}

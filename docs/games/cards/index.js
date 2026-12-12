@@ -1,30 +1,44 @@
-import { defineGame } from "../define.js?v=i18n-cache";
-import { applyCardMove, finished, startDeal } from "./rules.js?v=i18n-cache";
-import { moveAnimationMs, renderTable } from "./ui.js?v=i18n-cache";
-import { privateView, validBoard, validView } from "./views.js?v=i18n-cache";
+import { defineGame } from "../define.js";
+import { accusiModes, applyCardMove, briscolaMatches, cardRules, finished, matchTarget, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
+import { moveAnimationMs, renderTable } from "./ui.js";
+import { privateView, validBoard, validView } from "./views.js";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
 
 // Guests only ever hold a view (an array); the host holds the whole board.
-function cardGame(kind, title, modes) {
+function cardGame(kind, title, modes, options) {
   return defineGame({
-    title, category: "card", modes, privateHands: true,
+    title, category: "card", modes, privateHands: true, options,
     moveAnimationMs: moveAnimationMs(kind),
-    initial: ({ seats, starter }) => startDeal(kind, seats, starter),
-    restart: (board, { starter }) => startDeal(kind, board.hands.length, starter),
+    initial: ({ seats, starter, options: chosen }) => startDeal(kind, seats, starter, [0, 0], 1, cardRules(kind, chosen)),
+    restart: (board, { starter, options: chosen }) => startDeal(kind, board.hands.length, starter, [0, 0], 1, cardRules(kind, chosen)),
     action: (board, move, { seat, hostSeat }) => applyCardMove(kind, board, seat, move, hostSeat),
-    validState: validBoard,
+    validState: (board, count) => validBoard(board, count, kind),
     validView: (view, seat, seats) => validView(kind, view, seat, seats),
     privateView: (board, seat) => privateView(kind, board, seat),
-    finished: board => Array.isArray(board) ? finished(kind, board[1], board[2]) : finished(kind, board.scores, board.breakdown),
+    finished: board => Array.isArray(board)
+      ? finished(kind, board[1], board[2], matchTarget(kind, board[11]))
+      : finished(kind, board.scores, board.breakdown, matchTarget(kind, board.rules)),
     view: (board, seat) => Array.isArray(board) ? board : privateView(kind, board, seat),
     turn: board => Array.isArray(board) ? board[0] : board.turn,
     render: (view, options, play, element) => renderTable(kind, view, options, play, element),
   });
 }
 
-export const briscola = cardGame("briscola", "Briscola", { duel, teams });
-export const tressette = cardGame("tressette", "Tressette", { duel, teams });
-export const scopa = cardGame("scopa", "Scopa", { duel });
-export const scopone = cardGame("scopone", "Scopone scientifico", { teams });
+export const briscola = cardGame("briscola", "Briscola", { duel, teams }, [
+  { id: "bestOf", choices: briscolaMatches, default: 1 },
+]);
+// Choices the host makes when opening a tressette table.
+const tressetteOptions = [
+  { id: "target", choices: tressetteTargets, default: 21 },
+  { id: "accusi", choices: accusiModes, default: "initial" },
+];
+export const tressette = cardGame("tressette", "Tressette", { duel, teams }, tressetteOptions);
+// Scopa and scopone: the points to reach, and whether the king of coins scores.
+const scopaOptions = [
+  { id: "target", choices: scopaTargets, default: 11 },
+  { id: "reBello", choices: [true, false], default: true },
+];
+export const scopa = cardGame("scopa", "Scopa", { duel }, scopaOptions);
+export const scopone = cardGame("scopone", "Scopone scientifico", { teams }, scopaOptions);

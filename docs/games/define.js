@@ -3,7 +3,7 @@
 //
 // Required
 //   title, category ("board" | "card"), modes: { [mode]: { label, seats: 2 | 4 } }
-//   initial({ seats, starter })              → board
+//   initial({ seats, starter, options })     → board
 //   action(board, move, { seat, starter, hostSeat }) → next board, or null if illegal
 //   finished(board)                          → boolean (also called with a player's view)
 //   validState(board, seats)                 → boolean, for boards received over IRC
@@ -14,7 +14,9 @@
 //   validView(view, seat, seats)             → boolean, for views received over IRC
 // Optional, with defaults
 //   privateHands       false: the whole board is public and travels in the topic
-//   restart(board, { seats, starter }) → initial({ seats, starter })
+//   restart(board, { seats, starter, options }) → initial({ seats, starter, options })
+//   options            [{ id, choices: [values], default }]: rules the host picks when
+//                      opening a table; they reach initial and restart as { id: value }
 //   view(board, seat)  → board
 //   validLastMove(board, move) → true
 //   moveNotice(before, after, notice) → notice
@@ -41,6 +43,11 @@ export function defineGame(spec) {
     fail("mark and markForSeat come together");
   }
   const animation = spec.moveAnimationMs ?? 0;
+  const options = spec.options ?? [];
+  if (!Array.isArray(options) || !options.every(option => typeof option.id === "string"
+      && Array.isArray(option.choices) && option.choices.includes(option.default))) {
+    fail("options need an id, choices and a default among them");
+  }
   return Object.freeze({
     privateHands: false,
     restart: (board, context) => spec.initial(context),
@@ -48,6 +55,15 @@ export function defineGame(spec) {
     validLastMove: () => true,
     moveNotice: (before, after, notice) => notice,
     ...spec,
+    options,
     moveAnimationMs: typeof animation === "function" ? animation : () => animation,
+    // The chosen options, each one a known choice or its default.
+    chooseOptions: chosen => options.length
+      ? Object.fromEntries(options.map(option => [option.id,
+        option.choices.includes(chosen?.[option.id]) ? chosen[option.id] : option.default]))
+      : undefined,
+    validOptions: value => value === undefined || (options.length > 0 && value !== null && typeof value === "object"
+      && Object.keys(value).length === options.length
+      && options.every(option => option.choices.includes(value[option.id]))),
   });
 }

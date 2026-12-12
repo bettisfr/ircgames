@@ -1,22 +1,42 @@
-import { element, labelWithIcon } from "../ui/controls.js?v=i18n-cache";
-import { t } from "../i18n.js?v=i18n-cache";
+import { element, labelWithIcon } from "../ui/controls.js";
+import { t } from "../i18n.js";
 
 const chatClock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 
 const storageKey = "ircgames-chat";
+const wide = matchMedia("(min-width: 47rem)");
+const peekMs = 4000;
+const logKey = "ircgames-chat-log";
+const logLimit = 50;
 
-// The chat starts folded on narrow screens, where it sits below the game,
-// unless the player opened or closed it before.
+// The table's messages, kept for this tab so a reload does not lose them.
+function readLog() {
+  try {
+    const log = JSON.parse(sessionStorage.getItem(logKey) || "null");
+    return log && typeof log.room === "string" && Array.isArray(log.messages) ? log : null;
+  } catch {
+    return null;
+  }
+}
+function writeLog(log) {
+  try {
+    sessionStorage.setItem(logKey, JSON.stringify(log));
+  } catch {
+    // Without storage the messages last until the next reload.
+  }
+}
+
+// On wide screens the chat is a column beside the game, which the player can fold
+// (the choice is remembered). On narrow screens it is a sheet that slides up over
+// the game from a floating button, and starts closed.
 function startsCollapsed() {
   try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored) return stored === "collapsed";
+    return localStorage.getItem(storageKey) === "collapsed";
   } catch {
-    // Storage can be refused; fall back to the screen size.
+    return false; // Storage can be refused.
   }
-  return !matchMedia("(min-width: 47rem)").matches;
 }
 
 export function tableChat(nick, peers, send) {
@@ -28,43 +48,111 @@ export function tableChat(nick, peers, send) {
   const toggle = document.querySelector("#chat-toggle");
   const toggleLabel = toggle.querySelector(".chat-toggle-label");
   const badge = toggle.querySelector(".chat-unread");
+  const fab = document.querySelector("#chat-fab");
+  const fabBadge = fab.querySelector(".chat-unread");
+  const peek = document.querySelector("#chat-peek");
   let collapsed = startsCollapsed();
+  let sheetOpen = false;
+  let available = false;
   let unread = 0;
+  let peekTimer;
+  let log = { room: "", messages: [] };
+
+  const folded = () => wide.matches ? collapsed : !sheetOpen;
 
   function show() {
-    panel.classList.toggle("chat-collapsed", collapsed);
-    toggle.setAttribute("aria-expanded", String(!collapsed));
-    toggleLabel.textContent = t(collapsed ? "chat.show" : "chat.hide");
-    badge.hidden = !collapsed || !unread;
-    badge.textContent = String(unread);
-    badge.title = t("chat.unread", { count: unread });
-    const action = `${toggleLabel.textContent}: ${t("chat.title")}`;
-    toggle.setAttribute("aria-label", collapsed && unread ? `${action}, ${t("chat.unread", { count: unread })}` : action);
+    const narrow = !wide.matches;
+    panel.classList.toggle("chat-collapsed", !narrow && collapsed);
+    panel.classList.toggle("chat-sheet-open", narrow && sheetOpen);
+    toggle.setAttribute("aria-expanded", String(!folded()));
+    toggleLabel.textContent = narrow ? t("chat.close") : t(collapsed ? "chat.show" : "chat.hide");
+    const count = folded() ? unread : 0;
+    for (const node of [badge, fabBadge]) {
+      node.hidden = !count;
+      node.textContent = String(count);
+      node.title = t("chat.unread", { count });
+    }
+    const action = narrow ? t("chat.close") : `${toggleLabel.textContent}: ${t("chat.title")}`;
+    toggle.setAttribute("aria-label", !narrow && count ? `${action}, ${t("chat.unread", { count })}` : action);
+    fab.hidden = !available || !narrow || sheetOpen;
+    fab.setAttribute("aria-expanded", String(sheetOpen));
+    fab.setAttribute("aria-label", count ? `${t("chat.open")}, ${t("chat.unread", { count })}` : t("chat.open"));
+    if (!fab.hidden && !fab.querySelector("svg")) labelWithIcon(fab.querySelector(".chat-fab-icon"), "", "chat");
+    if (fab.hidden || !folded()) peek.hidden = true;
+  }
+
+  function opened() {
+    unread = 0;
+    peek.hidden = true;
+    show();
+    messages.scrollTop = messages.scrollHeight;
+    // On a phone, focusing the field would open the keyboard over the messages.
+    if (wide.matches) input.focus({ preventScroll: true });
+    else panel.querySelector("#chat-toggle").focus({ preventScroll: true });
+  }
+
+  function setSheet(open) {
+    sheetOpen = open;
+    if (open) opened();
+    else {
+      show();
+      fab.focus({ preventScroll: true });
+    }
   }
 
   toggle.onclick = () => {
+    if (!wide.matches) return setSheet(false);
     collapsed = !collapsed;
-    if (!collapsed) unread = 0;
     try {
       localStorage.setItem(storageKey, collapsed ? "collapsed" : "open");
     } catch {
       // The choice then lasts for this page.
     }
-    show();
-    if (!collapsed) {
-      messages.scrollTop = messages.scrollHeight;
-      input.focus();
-    }
+    if (collapsed) show();
+    else opened();
   };
+  fab.onclick = () => setSheet(true);
+  peek.onclick = () => setSheet(true);
+  addEventListener("keydown", event => {
+    if (event.key === "Escape" && sheetOpen && !wide.matches) setSheet(false);
+  });
+  addEventListener("pointerdown", event => {
+    if (sheetOpen && !wide.matches && !panel.contains(event.target)) setSheet(false);
+  });
+  wide.addEventListener("change", show);
+
+  // A glimpse of a message that arrives while the chat is folded on a phone.
+  function glimpse(sender, text) {
+    if (wide.matches || fab.hidden) return;
+    peek.replaceChildren(element("strong", sender), " ", element("span", text));
+    peek.hidden = false;
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => { peek.hidden = true; }, peekMs);
+  }
 
   const relabel = () => {
-    labelWithIcon(submit, t("chat.send"), "send");
+    // Only the icon, so the message box keeps the room; the name stays for screen
+    // readers and as a tooltip.
+    labelWithIcon(submit, "", "send");
+    submit.setAttribute("aria-label", t("chat.send"));
+    submit.title = t("chat.send");
     show();
   };
   relabel();
 
   function add(sender, text) {
     const now = new Date();
+    render(sender, text, now);
+    log.messages = [...log.messages, { sender, text, time: now.toISOString() }].slice(-logLimit);
+    if (log.room) writeLog(log);
+    if (folded() && sender !== nick) {
+      unread++;
+      show();
+      glimpse(sender, text);
+    }
+  }
+
+  function render(sender, text, now) {
     const message = element("li");
     const meta = element("span", "", "chat-meta");
     const time = element("time", chatClock.format(now));
@@ -74,10 +162,6 @@ export function tableChat(nick, peers, send) {
     messages.append(message);
     if (messages.children.length > 50) messages.firstChild.remove();
     messages.scrollTop = messages.scrollHeight;
-    if (collapsed && sender !== nick) {
-      unread++;
-      show();
-    }
   }
 
   input.oninput = () => input.setCustomValidity("");
@@ -99,14 +183,28 @@ export function tableChat(nick, peers, send) {
   return {
     add,
     relabel,
-    clear() {
+    // A new room starts an empty chat; coming back to the same room (a reload)
+    // brings its messages back.
+    clear(room = "") {
       messages.replaceChildren();
       input.value = "";
       unread = 0;
+      const stored = readLog();
+      log = room && stored?.room === room ? stored : { room, messages: [] };
+      for (const entry of log.messages) {
+        const time = new Date(entry.time);
+        if (typeof entry.sender === "string" && typeof entry.text === "string" && !Number.isNaN(time.getTime())) {
+          render(entry.sender, entry.text, time);
+        }
+      }
+      writeLog(log);
       show();
     },
     update(visible) {
       panel.hidden = !visible;
+      available = visible;
+      if (!visible) sheetOpen = false;
+      show();
       input.disabled = submit.disabled = !peers().length;
     },
   };

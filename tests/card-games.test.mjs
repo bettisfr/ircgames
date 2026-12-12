@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { briscola, scopa, scopone, tressette } from "../docs/games/cards/index.js";
-import { captureOptions, fishing, orderedHand, playableCards } from "../docs/games/cards/rules.js";
+import { captureOptions, declarations, fishing, orderedHand, playableCards } from "../docs/games/cards/rules.js";
 import { topicFor } from "../docs/js/transport/wire.js";
 
 const games = { briscola, scopa, scopone, tressette };
@@ -33,7 +33,8 @@ test("A trump wins at Briscola, while a three beats an ace of the led suit at Tr
   const trump = { ...briscola.initial({ seats: 2, starter: 0 }), trump: 12, hands: [[0], [11]], stock: [] };
   const trumpTrick = briscola.action(briscola.action(trump, 0, { seat: 0 }), 11, { seat: 1 });
   assert.deepEqual(trumpTrick.won[1], [0, 11]);
-  assert.deepEqual(trumpTrick.scores, [0, 11]);
+  assert.deepEqual(trumpTrick.breakdown, [[0], [11]]);
+  assert.deepEqual(trumpTrick.scores, [0, 1]);
 
   const lead = { ...tressette.initial({ seats: 2, starter: 0 }), hands: [[20], [22]], stock: [] };
   const ledTrick = tressette.action(tressette.action(lead, 20, { seat: 0 }), 22, { seat: 1 });
@@ -79,8 +80,19 @@ for (const [kind, game] of Object.entries(games)) {
         assert.equal(move, kind === "scopa" ? 36 : 40);
         assert.equal(board.won.flat().length, 40);
         const total = board.scores[0] + board.scores[1];
-        if (kind === "briscola") assert.equal(total, 120);
-        if (kind === "tressette") assert.equal(total, 11);
+        // Briscola: 120 points in the deal, and the deal won by whoever has more.
+        if (kind === "briscola") {
+          const [left, right] = board.breakdown.map(([points]) => points);
+          assert.equal(left + right, 120);
+          assert.deepEqual(board.scores, [Number(left > right), Number(right > left)]);
+        }
+        // Tressette: 11 points in the cards, plus whatever was declared.
+        if (kind === "tressette") assert.equal(total - board.breakdown.reduce((sum, line) => sum + line[1], 0), 11);
+        // Scopa and scopone: the re bello (king of coins) goes to whoever took it.
+        if (fishing(kind)) {
+          assert.deepEqual(board.breakdown.map(line => line[5]), board.won.map(cards => Number(cards.includes(9))));
+          assert.ok(board.breakdown.every(line => line.length === 6));
+        }
         if (!game.finished(board)) assert.equal(game.action(board, "deal", { seat: 0 }).turn, (opening + 1) % seats);
       }
     });
@@ -118,4 +130,126 @@ test("Only Briscola partners see each other's cards after the last draw", () => 
   }
   assert.deepEqual(briscola.privateView({ ...briscola.initial({ seats: 2, starter: 0 }), stock: [] }, 0)[10], []);
   assert.deepEqual(tressette.privateView(tressette.initial({ seats: 4, starter: 0 }), 0)[10], []);
+});
+
+test("Tressette finds the declarations in a hand", () => {
+  // Ace, two and three of coins (0, 1, 2) and all four aces (0, 10, 20, 30).
+  assert.deepEqual(declarations([0, 1, 2, 10, 20, 30, 5, 6, 7, 8]), [[0, 0, 3], [1, 1, 4]]);
+  assert.deepEqual(declarations([2, 12, 22, 4, 5]), [[1, 3, 3]]);
+  assert.deepEqual(declarations([0, 1, 12, 13]), []);
+});
+
+test("Tressette declares with the first card and scores declarations at the end of the deal", () => {
+  const deal = { ...tressette.initial({ seats: 2, starter: 0 }), hands: [[0, 1, 2], [3, 4, 5]], stock: [] };
+  const first = tressette.action(deal, 0, { seat: 0 });
+  assert.deepEqual(first.accusi, [[[0, 0, 3]], null]);
+  const view = tressette.privateView(first, 1);
+  assert.deepEqual(view[11], { target: 21, accusi: "initial", declared: [[[0, 0, 3]], null] });
+  assert.ok(tressette.validView(view, 1, 2));
+  assert.ok(!tressette.validView([...view.slice(0, 11), { ...view[11], declared: [[[0, 0, 9]], null] }], 1, 2));
+  assert.ok(!tressette.validView([...view.slice(0, 11), { ...view[11], target: 22 }], 1, 2));
+  let board = first;
+  for (const [seat, card] of [[1, 3], [0, 1], [1, 4], [0, 2], [1, 5]]) board = tressette.action(board, card, { seat });
+  assert.deepEqual(board.accusi, [[[0, 0, 3]], []]);
+  // Ace, two and three taken: 5 thirds make 1 point, plus 1 for the last trick, plus 3 declared.
+  assert.deepEqual(board.breakdown, [[2, 3], [0, 0]]);
+  assert.deepEqual(board.scores, [5, 0]);
+});
+
+test("Boards saved before declarations existed are still valid", () => {
+  const { accusi, rules, ...older } = tressette.initial({ seats: 2, starter: 0 });
+  assert.ok(Array.isArray(accusi));
+  assert.deepEqual(rules, { target: 21, accusi: "initial" });
+  assert.ok(tressette.validState(older, 2));
+  assert.equal(tressette.privateView(older, 0).length, 11);
+});
+
+test("A tressette table plays to the chosen target, with or without declarations", () => {
+  const none = tressette.initial({ seats: 2, starter: 0, options: { target: 31, accusi: "none" } });
+  assert.deepEqual(none.rules, { target: 31, accusi: "none" });
+  assert.equal(none.accusi, undefined);
+  const played = tressette.action({ ...none, hands: [[0, 1, 2], [3, 4, 5]], stock: [] }, 0, { seat: 0 });
+  assert.equal(played.accusi, undefined);
+  // 25 points end a match to 21 but not one to 31.
+  const end = { ...none, breakdown: [[1], [0]], scores: [25, 3], turn: null };
+  assert.ok(!tressette.finished(end));
+  assert.ok(tressette.finished({ ...end, scores: [31, 3] }));
+  assert.ok(tressette.action(end, "deal", { seat: 0, hostSeat: 0 }).rules.target === 31);
+  assert.ok(!tressette.validState({ ...none, rules: { target: 30, accusi: "none" } }, 2));
+});
+
+test("Declarations come only from the hand as dealt, with each player's first card", () => {
+  // Seat 0 holds three aces (0, 10, 20), wins the first trick with the six of coins (5)
+  // over the four (3) and draws the fourth ace (30): it adds nothing to the declaration.
+  const board = { ...tressette.initial({ seats: 2, starter: 0 }),
+    hands: [[0, 10, 20, 5, 6], [3, 8, 9, 15, 16]], stock: [30, 35] };
+  const first = tressette.action(board, 5, { seat: 0 });
+  assert.deepEqual(first.accusi[0], [[1, 1, 3]]);
+  const second = tressette.action(first, 3, { seat: 1 });
+  assert.ok(second.hands[0].includes(30));
+  const later = tressette.action(second, 6, { seat: 0 });
+  assert.deepEqual(later.accusi[0], [[1, 1, 3]]);
+});
+
+test("Table options are checked and default when missing", () => {
+  assert.deepEqual(tressette.chooseOptions({ target: 41 }), { target: 41, accusi: "initial" });
+  assert.deepEqual(tressette.chooseOptions({ target: 99, accusi: "x" }), { target: 21, accusi: "initial" });
+  assert.ok(tressette.validOptions(undefined));
+  assert.ok(tressette.validOptions({ target: 31, accusi: "none" }));
+  assert.ok(!tressette.validOptions({ target: 31, accusi: "always" }));
+  assert.ok(!tressette.validOptions({ target: 31 }));
+  assert.ok(!briscola.validOptions({ target: 31, accusi: "always" }));
+  assert.deepEqual(briscola.chooseOptions({ target: 31 }), { bestOf: 1 });
+  assert.ok(briscola.validOptions({ bestOf: 3 }));
+  assert.ok(!briscola.validOptions({ bestOf: 2 }));
+  // Scopa and scopone: 11, 21 or 31 points.
+  assert.deepEqual(scopa.chooseOptions({ bestOf: 3 }), { target: 11, reBello: true });
+  assert.deepEqual(scopa.chooseOptions({ target: 21, reBello: false }), { target: 21, reBello: false });
+  assert.ok(!scopa.validOptions({ target: 41, reBello: true }));
+  const toTwentyOne = scopa.initial({ seats: 2, starter: 0, options: { target: 21, reBello: true } });
+  assert.deepEqual(toTwentyOne.rules, { target: 21, reBello: true });
+  assert.ok(scopa.validState(toTwentyOne, 2));
+  assert.ok(!scopa.finished({ ...toTwentyOne, scores: [12, 3], breakdown: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], turn: null }));
+});
+
+test("A full waiting room travels whole in the topic, even with long names and options", () => {
+  const nick = "x".repeat(16);
+  const waiting = {
+    v: 1, game: "tressette", mode: "teams", host: nick, name: "é".repeat(16) + "x".repeat(16), options: { target: 41, accusi: "initial" },
+    created: 1765000000, players: [nick, `${nick.slice(1)}a`, `${nick.slice(1)}b`, `${nick.slice(1)}c`],
+    rev: 9999, round: 9, starter: 3, rematch: 7, board: null, teamChoice: true, teamMove: true,
+  };
+  assert.equal(topicFor(waiting, true), JSON.stringify(waiting));
+  assert.ok(new TextEncoder().encode(topicFor(waiting, true)).length <= 370);
+  // During the game only the metadata travels, without the lobby's decorations.
+  const playing = JSON.parse(topicFor({ ...waiting, board: { hands: [] }, lastMove: [1, 2] }, true));
+  assert.equal(playing.remote, true);
+  assert.equal(playing.name, undefined);
+  assert.equal(playing.options, undefined);
+  assert.equal(playing.board, undefined);
+  // A room that cannot fit keeps its seats and loses its name.
+  const crowded = JSON.parse(topicFor({ ...waiting, name: "y".repeat(200) }, true));
+  assert.deepEqual(crowded.players, waiting.players);
+  assert.equal(crowded.board, null);
+  assert.equal(crowded.name, undefined);
+});
+
+test("Briscola best of 3 deals on until a side wins two deals, and a tied deal counts for nobody", () => {
+  const match = briscola.initial({ seats: 2, starter: 0, options: { bestOf: 3 } });
+  assert.deepEqual(match.rules, { bestOf: 3 });
+  const ended = (scores, breakdown) => ({ ...match, scores, breakdown, turn: null });
+  assert.ok(!briscola.finished(ended([1, 0], [[70], [50]])));
+  assert.ok(!briscola.finished(ended([1, 1], [[60], [60]])));
+  assert.ok(briscola.finished(ended([2, 1], [[70], [50]])));
+  const next = briscola.action(ended([1, 0], [[70], [50]]), "deal", { seat: 0, hostSeat: 0 });
+  assert.deepEqual(next.scores, [1, 0]);
+  assert.deepEqual(next.rules, { bestOf: 3 });
+  assert.equal(next.number, 2);
+  // A single deal ends the match whatever the score, a tie included.
+  const single = briscola.initial({ seats: 2, starter: 0 });
+  assert.ok(briscola.finished({ ...single, scores: [0, 0], breakdown: [[60], [60]], turn: null }));
+  // Players see the match length in their view.
+  assert.deepEqual(briscola.privateView(match, 1)[11], { bestOf: 3 });
+  assert.ok(briscola.validView(briscola.privateView(match, 1), 1, 2));
+  assert.ok(!briscola.validView([...briscola.privateView(match, 1).slice(0, 11), { bestOf: 4 }], 1, 2));
 });

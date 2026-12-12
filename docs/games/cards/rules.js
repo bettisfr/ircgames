@@ -30,16 +30,55 @@ function deal(stock, hands, count, opening) {
   }
 }
 
-export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1) {
+// Tressette declarations (accusi) in a starting hand: a napoletana (ace, two and three
+// of one suit) is worth 3; three aces, twos or threes are worth 3, all four 4. Each is
+// [type, suit or rank, points]: type 0 for a napoletana (with its suit), 1 for a set
+// (with its rank).
+export function declarations(hand) {
+  const found = [];
+  for (let cardSuit = 0; cardSuit < 4; cardSuit++) {
+    if ([1, 2, 3].every(cardRank => hand.includes(cardSuit * 10 + cardRank - 1))) found.push([0, cardSuit, 3]);
+  }
+  for (const cardRank of [1, 2, 3]) {
+    const count = hand.filter(card => rank(card) === cardRank).length;
+    if (count >= 3) found.push([1, cardRank, count]);
+  }
+  return found;
+}
+
+export const declarationPoints = list => (list ?? []).reduce((sum, [, , points]) => sum + points, 0);
+
+// The rules a table chose, with the defaults: tressette to 21 with declarations from
+// the starting hand; briscola as a single deal, or the best of 3 or 5 deals.
+export const tressetteTargets = [21, 31, 41];
+export const accusiModes = ["none", "initial"];
+export const briscolaMatches = [1, 3, 5];
+export const scopaTargets = [11, 21, 31];
+export function cardRules(kind, options = {}) {
+  if (kind === "briscola") return { bestOf: briscolaMatches.includes(options?.bestOf) ? options.bestOf : 1 };
+  if (fishing(kind)) return {
+    target: scopaTargets.includes(options?.target) ? options.target : 11,
+    reBello: typeof options?.reBello === "boolean" ? options.reBello : true,
+  };
+  if (kind !== "tressette") return undefined;
+  return {
+    target: tressetteTargets.includes(options?.target) ? options.target : 21,
+    accusi: accusiModes.includes(options?.accusi) ? options.accusi : "initial",
+  };
+}
+
+export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1, rules = cardRules(kind)) {
   const hands = Array.from({ length: seats }, () => []);
   const stock = shuffle();
   deal(stock, hands, kind === "briscola" || kind === "scopa" ? 3 : 10, opening);
   const table = kind === "scopa" ? stock.splice(0, 4) : [];
-  if (table.filter(card => rank(card) === 10).length >= 3) return startDeal(kind, seats, opening, scores, number);
+  if (table.filter(card => rank(card) === 10).length >= 3) return startDeal(kind, seats, opening, scores, number, rules);
   if (kind === "briscola") stock.push(stock.shift());
   const trump = kind === "briscola" ? stock.at(-1) : null;
+  // accusi: null until a player's first card, then what that player declared.
+  const accusi = rules && rules.accusi !== "none" ? Array(seats).fill(null) : undefined;
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
-    won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [] };
+    won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules };
 }
 
 export function captureOptions(table, card) {
@@ -105,7 +144,9 @@ function fishingScore(state) {
   const most = compare(left.length, right.length);
   const money = compare(coins(left), coins(right));
   const prime = compare(primiera(left), primiera(right));
-  return state.won.map((cards, side) => [most[side], money[side], Number(cards.includes(6)), prime[side], state.sweeps[side]]);
+  // The re bello (king of coins, card 9) is worth a point too, if the table plays it.
+  return state.won.map((cards, side) => [most[side], money[side], Number(cards.includes(6)), prime[side], state.sweeps[side],
+    ...(state.rules?.reBello ? [Number(cards.includes(9))] : [])]);
 }
 
 function finish(kind, state) {
@@ -116,10 +157,20 @@ function finish(kind, state) {
     const points = kind === "briscola" ? briscolaPoints : tressetteThirds;
     state.breakdown = state.won.map((cards, side) => {
       const total = cards.reduce((sum, card) => sum + points[rank(card)], 0);
-      return [kind === "briscola" ? total : Math.floor(total / 3) + Number(side === team(state.lastCapture))];
+      if (kind === "briscola") return [total];
+      const tricks = Math.floor(total / 3) + Number(side === team(state.lastCapture));
+      if (!state.accusi) return [tricks];
+      const declared = state.accusi.reduce((sum, list, seat) => sum + (team(seat) === side ? declarationPoints(list) : 0), 0);
+      return [tricks, declared];
     });
   }
-  state.scores = state.scores.map((score, side) => score + state.breakdown[side].reduce((sum, value) => sum + value, 0));
+  if (kind === "briscola") {
+    // Briscola counts deals won (a 60–60 deal goes to nobody); the points are in the breakdown.
+    const [left, right] = state.breakdown.map(([points]) => points);
+    state.scores = state.scores.map((score, side) => score + Number(side === 0 ? left > right : right > left));
+  } else {
+    state.scores = state.scores.map((score, side) => score + state.breakdown[side].reduce((sum, value) => sum + value, 0));
+  }
   state.turn = null;
 }
 
@@ -144,7 +195,9 @@ function trickMove(kind, state, seat, card) {
   if (state.table.length < seats) return;
   const winner = (state.turn + trickWinner(kind, state.table, state.trump)) % seats;
   state.won[team(winner)].push(...state.table);
-  state.last = [winner, ...state.table];
+  // The trick in seat order (state.turn is its leader again): index i is seat i's card,
+  // so the last trick can show who played what.
+  state.last = [winner, ...state.table.map((_, index) => state.table[(index - state.turn + seats) % seats])];
   state.table = [];
   state.turn = state.lastCapture = winner;
   state.shown = kind === "tressette" ? state.stock.slice(0, seats) : [];
@@ -152,14 +205,21 @@ function trickMove(kind, state, seat, card) {
   if (!state.hands.some(hand => hand.length)) finish(kind, state);
 }
 
-export function finished(kind, scores, breakdown) {
-  return Boolean(breakdown) && (kind === "briscola" || (Math.max(...scores) >= targets[kind] && scores[0] !== scores[1]));
+// target: the points to reach, or for briscola the number of deals in the match.
+// What finished() measures a match against, from a table's rules.
+export const matchTarget = (kind, rules) => kind === "briscola" ? rules?.bestOf ?? 1 : rules?.target ?? targets[kind];
+
+export function finished(kind, scores, breakdown, target = targets[kind]) {
+  if (!breakdown) return false;
+  if (kind === "briscola") return target === 1 || target === 61 || Math.max(...scores) > target / 2;
+  return Math.max(...scores) >= target && scores[0] !== scores[1];
 }
 
 export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
   if (board.breakdown) {
-    if (move !== "deal" || seat !== hostSeat || finished(kind, board.scores, board.breakdown)) return null;
-    return startDeal(kind, board.hands.length, (board.opening + 1) % board.hands.length, board.scores, board.number + 1);
+    if (move !== "deal" || seat !== hostSeat || finished(kind, board.scores, board.breakdown, matchTarget(kind, board.rules))) return null;
+    return startDeal(kind, board.hands.length, (board.opening + 1) % board.hands.length, board.scores, board.number + 1,
+      board.rules ?? cardRules(kind));
   }
   if (board.turn !== seat) return null;
   const isFishing = fishing(kind);
@@ -173,6 +233,8 @@ export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
     if (options.length ? !options.some(option => option.length === taken.length && option.every(other => taken.includes(other))) : taken.length) return null;
   }
   const state = structuredClone(board);
+  // A player declares with the first card of the deal, from the hand as dealt.
+  if (state.accusi?.[seat] === null) state.accusi[seat] = declarations(state.hands[seat]);
   state.hands[seat] = state.hands[seat].filter(other => other !== card);
   if (isFishing) fishingMove(kind, state, seat, card, taken);
   else trickMove(kind, state, seat, card);

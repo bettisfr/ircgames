@@ -1,7 +1,8 @@
 .go-board {
   width: var(--board);
   margin-top: 1rem;
-  padding: clamp(.6rem, 3.3vw, 1.55rem);
+  /* Each point already has half a cell of wood around it: no more margin needed. */
+  padding: clamp(.15rem, .8vw, .5rem);
   border-radius: .65rem;
   border: 1px solid #ac8f6e;
   background: #e4c69f;

@@ -2,10 +2,10 @@
 // moves, rematches, reconnection and snapshot recovery. Everything outside, such as
 // the IRC socket, storage, timers, the clock and the screen, comes in as a port, so
 // the same code runs in the browser (app.js) and in Node tests.
-import { actionFrom } from "../transport/wire.js?v=i18n-cache";
-import { format, LOBBY, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js?v=i18n-cache";
-import { privateSync } from "./sync/private.js?v=i18n-cache";
-import { publicSync } from "./sync/public.js?v=i18n-cache";
+import { actionFrom } from "../transport/wire.js";
+import { format, LOBBY, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js";
+import { privateSync } from "./sync/private.js";
+import { publicSync } from "./sync/public.js";
 
 const browserTimers = {
   setTimeout: (callback, ms) => setTimeout(callback, ms),
@@ -14,13 +14,13 @@ const browserTimers = {
   clearInterval: id => clearInterval(id),
 };
 
-// A table's optional name: printable text, at most 32 characters and 64 bytes, so the
+// A table's optional name: printable text, at most 32 characters and 48 bytes, so the
 // topic stays well within IRC's limits.
 const nameBytes = new TextEncoder();
 export function tableName(value) {
   const name = String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
   const short = [...name].slice(0, 32).join("");
-  return nameBytes.encode(short).length <= 64 ? short : [...short].slice(0, 16).join("");
+  return nameBytes.encode(short).length <= 48 ? short : [...short].slice(0, 16).join("");
 }
 const validName = name => name === undefined || (typeof name === "string" && name !== "" && tableName(name) === name);
 
@@ -71,7 +71,7 @@ export function createTable({
           && item.players.length === mode.seats && (item.teamMove ? item.players.includes(item.host) : item.players[0] === item.host)
           && item.players.every(player => player === null || validNick(player))
           && Number.isSafeInteger(item.rev) && item.rev >= 0
-          && validName(item.name)
+          && validName(item.name) && game.validOptions(item.options)
           && (item.created === undefined || (Number.isSafeInteger(item.created) && item.created > 0))
           && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
           && (item.starter === undefined || (Number.isInteger(item.starter) && item.starter >= 0 && item.starter < mode.seats))
@@ -165,7 +165,7 @@ export function createTable({
     back() { page = "home"; changed(); },
     start() {
       const game = games[gameId];
-      publish({ board: game.initial({ seats: state.players.length, starter: state.starter ?? 0 }) });
+      publish({ board: game.initial({ seats: state.players.length, starter: state.starter ?? 0, options: state.options }) });
     },
     play,
     rematch() {
@@ -181,7 +181,7 @@ export function createTable({
     });
   }
 
-  function createRoom(mode, name) {
+  function createRoom(mode, name, options) {
     const game = games[gameId];
     const config = game.modes[mode];
     if (!config) return;
@@ -189,7 +189,7 @@ export function createTable({
     players[0] = nick;
     const teamChoice = config.seats === 4 ? true : undefined;
     openRoom(TABLE_PREFIX + random(), {
-      v: 1, game: gameId, mode, host: nick, name: tableName(name) || undefined,
+      v: 1, game: gameId, mode, host: nick, name: tableName(name) || undefined, options: game.chooseOptions(options),
       created: Math.floor(clock() / 1000), players, rev: 0, board: null, teamChoice, teamMove: teamChoice,
     });
   }
@@ -341,7 +341,7 @@ export function createTable({
     if (accepted === state.rematch) return;
     const nextStarter = ((state.starter ?? 0) + 1) % state.players.length;
     if (accepted === (1 << state.players.length) - 1) publish({
-      board: game.restart(state.board, { seats: state.players.length, starter: nextStarter }),
+      board: game.restart(state.board, { seats: state.players.length, starter: nextStarter, options: state.options }),
       round: round + 1, starter: nextStarter, rematch: 0,
       lastMove: null, gameNotice: undefined,
     });
