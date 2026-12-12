@@ -20,6 +20,8 @@
 //   view(board, seat)  → board
 //   validLastMove(board, move) → true
 //   moveNotice(before, after, notice) → notice
+//   botMoves(board, seat, starter) → the moves a seat may try, for the random bot; the
+//                      table keeps those the rules accept and plays one of them at random
 //   moveAnimationMs    a number or (move, before, after) → milliseconds; 0
 //   mark(index), markForSeat(seat, starter), firstMark, preview()  for seat tokens and artwork
 

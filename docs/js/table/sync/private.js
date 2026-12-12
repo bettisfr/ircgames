@@ -20,7 +20,7 @@ export function privateSync() {
       io.topic(topicFor(state, true));
       if (state.board === null) return;
       state.players.forEach((player, seat) => {
-        if (player !== io.nick) sendView(io, player, seat);
+        if (player !== io.nick && !((state.bots ?? 0) >> seat & 1)) sendView(io, player, seat);
       });
     },
 

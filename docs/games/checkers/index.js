@@ -14,6 +14,7 @@ export const checkers = defineGame({
   validLastMove: rules.validLastMove,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
+  botMoves: state => rules.checkersMoves(state.squares, state.color).map(move => move.path),
   mark,
   moveAnimationMs,
   render,

@@ -808,3 +808,6 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 @media (max-width: 46.99rem) {
   main.table-page:has(.match-heading) { width: calc(100% - .8rem); }
 }
+/* Waiting room: a seat's bot button sits at its right end. */
+.waiting-seats li > button { margin-inline-start: auto; flex: none; padding: .35rem .6rem; font-size: .85rem; }
+.waiting-seat-details { flex: 1; }

@@ -17,6 +17,21 @@ export const go = defineGame({
   validLastMove: rules.validLastMove,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
+  // Any empty point but its own eyes (which would only throw its groups away); it
+  // passes once the other player has passed, or when nothing else is left.
+  botMoves: board => {
+    if (board.passes) return ["pass"];
+    const size = Math.sqrt(board.grid.length);
+    const own = "BW"[board.next];
+    const points = [...board.grid].flatMap((cell, point) => {
+      if (cell !== ".") return [];
+      const row = Math.floor(point / size), column = point % size;
+      const neighbors = [[row - 1, column], [row + 1, column], [row, column - 1], [row, column + 1]]
+        .filter(([r, c]) => r >= 0 && r < size && c >= 0 && c < size);
+      return neighbors.every(([r, c]) => board.grid[r * size + c] === own) ? [] : [point];
+    });
+    return points.length ? points : ["pass"];
+  },
   mark,
   moveAnimationMs,
   preview,

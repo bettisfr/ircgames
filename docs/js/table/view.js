@@ -207,8 +207,20 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
     if (index === starter && game.firstMark) label.textContent += ` · ${t("table.startsAs", { mark: t(`color.${game.firstMark}`) })}`;
     else if (index === starter) label.textContent += ` · ${t("table.starts")}`;
     const details = element("div", "", "waiting-seat-details");
-    details.append(label, element("strong", player === nick ? t("table.you", { name: player }) : player || t("table.openSeat")));
+    const bot = Boolean(((state.bots ?? 0) >> index) & 1);
+    details.append(label, element("strong", player === nick ? t("table.you", { name: player })
+      : bot ? t("table.botName", { name: player }) : player || t("table.openSeat")));
     item.append(token, details);
+    // The host may seat a random bot in a free seat, to try a game alone, and take it out.
+    // (Short labels, so the seat keeps its room; the full action is the button's name.)
+    const seatButton = (text, name, icon, action) => {
+      const control = button(text, icon, action, { disabled: !ready || !joined });
+      control.setAttribute("aria-label", name);
+      control.title = name;
+      return control;
+    };
+    if (hosting && !player) item.append(seatButton(t("table.bot"), t("table.addBot"), "create", () => commands.addBot(index)));
+    else if (hosting && bot) item.append(seatButton("", t("table.removeBot"), "cancel", () => commands.removeBot(index)));
     seats.append(item);
   });
   screen.append(seats);

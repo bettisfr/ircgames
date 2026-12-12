@@ -14,6 +14,7 @@ export const connectFour = defineGame({
   validLastMove: rules.validLastMove,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
+  botMoves: () => [...Array(rules.columns).keys()],
   mark,
   moveAnimationMs,
   render,

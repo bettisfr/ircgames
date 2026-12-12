@@ -26,6 +26,10 @@ const validName = name => name === undefined || (typeof name === "string" && nam
 
 // A seat drawn at random, out of count.
 export const randomSeat = count => crypto.getRandomValues(new Uint32Array(1))[0] % count;
+// Seats a host may fill with the random bot: a mask, bit n for seat n.
+export const botSeats = state => state?.players.flatMap((player, seat) => ((state.bots ?? 0) >> seat) & 1 ? [seat] : []) ?? [];
+export const isBot = (state, player) => botSeats(state).some(seat => state.players[seat] === player);
+const botNames = ["bot-1", "bot-2", "bot-3"];
 export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
   .map(byte => byte.toString(16).padStart(2, "0")).join("");
 
@@ -41,6 +45,7 @@ export function createTable({
   games, nick, endpoint, requestedGame = "", saved = null, connect, storage, ui,
   timers = browserTimers, now = () => performance.now(), random = randomHex, drawSeat = randomSeat,
   reducedMotion = () => false, seatArrivalMs = 1800, clock = () => Date.now(),
+  botPick = randomSeat, botDelayMs = 900,
 }) {
   const defaultGame = "tris";
   let room = saved && validRoom(saved.channel) && (saved.game ?? defaultGame) === (requestedGame || defaultGame)
@@ -60,6 +65,7 @@ export function createTable({
   let requestedTeam;
   let transition;
   let previewedMove;
+  let botTimer, animationUntil = 0;
   const seatArrivals = new Map();
 
   function readState(value, audience = null) {
@@ -78,6 +84,8 @@ export function createTable({
           && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
           && (item.starter === undefined || (Number.isInteger(item.starter) && item.starter >= 0 && item.starter < mode.seats))
           && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < (1 << mode.seats) - 1))
+          && (item.bots === undefined || (Number.isInteger(item.bots) && item.bots > 0 && item.bots < (1 << mode.seats)
+            && item.players.every((player, seat) => !((item.bots >> seat) & 1) || (player !== null && player !== item.host))))
           && (item.board === null || (item.players.every(Boolean) &&
             (item.remote === true ? item.board === undefined
               : audience === null || !game.privateHands
@@ -123,7 +131,7 @@ export function createTable({
 
   function chatPeers() {
     if (!ready || !joined || !state?.players.includes(nick)) return [];
-    return state.players.filter(player => player && player !== nick);
+    return state.players.filter(player => player && player !== nick && !isBot(state, player));
   }
 
   function matchInProgress() {
@@ -173,6 +181,22 @@ export function createTable({
       publish({ board: game.initial({ seats: state.players.length, starter, options: state.options }), starter });
     },
     play,
+    // Host, before the start: a random bot takes a free seat.
+    addBot(seat) {
+      if (!state || state.host !== nick || state.board !== null || state.players[seat] !== null) return;
+      const name = botNames.find(candidate => !state.players.includes(candidate));
+      if (!name) return;
+      const players = [...state.players];
+      players[seat] = name;
+      publish({ players, bots: (state.bots ?? 0) | (1 << seat) });
+    },
+    removeBot(seat) {
+      if (!state || state.host !== nick || state.board !== null || !((state.bots ?? 0) >> seat & 1)) return;
+      const players = [...state.players];
+      players[seat] = null;
+      const bots = (state.bots ?? 0) & ~(1 << seat);
+      publish({ players, bots: bots || undefined });
+    },
     rematch() {
       if (state.host === nick) acceptRematch(nick, state.round ?? 0);
       else message(room, format.again(state.round ?? 0));
@@ -307,6 +331,7 @@ export function createTable({
         || (!game.privateHands && (next.lastMove == null || reducedMotion()))) return;
     const duration = game.moveAnimationMs(next.lastMove, previous.board, next.board);
     if (!duration) return;
+    animationUntil = now() + duration;
     const current = { board: previous.board, started: now() };
     transition = current;
     timers.setTimeout(() => {
@@ -321,6 +346,26 @@ export function createTable({
     syncFor(gameId).publish(io, step);
     remember();
     changed();
+    scheduleBot();
+  }
+
+  // Host: when a bot is to move, it plays, after a pause and once the last move has
+  // been shown, a move picked at random among those the rules accept.
+  function scheduleBot() {
+    timers.clearTimeout(botTimer);
+    if (!state || state.host !== nick || state.board == null || !state.bots) return;
+    const game = games[gameId];
+    if (game.finished(state.board)) return;
+    const seat = game.turn(state.board, state.starter ?? 0);
+    if (!Number.isInteger(seat) || !((state.bots >> seat) & 1)) return;
+    const rev = state.rev;
+    botTimer = timers.setTimeout(() => {
+      if (!state || state.rev !== rev || !ready || !joined) return;
+      const bot = state.players[seat];
+      const moves = (game.botMoves?.(state.board, seat, state.starter ?? 0) ?? [])
+        .filter(move => moveChanges(bot, move) !== null);
+      if (moves.length) applyMove(bot, moves[botPick(moves.length)]);
+    }, Math.max(0, animationUntil - now()) + botDelayMs);
   }
 
   function moveChanges(sender, action) {
@@ -342,7 +387,8 @@ export function createTable({
     const game = games[gameId];
     const seat = state.players.indexOf(sender);
     if (seat < 0 || state.board === null || !game.finished(state.board) || round !== (state.round ?? 0)) return;
-    const accepted = (state.rematch ?? 0) | (1 << seat);
+    // Bots always want another game.
+    const accepted = (state.rematch ?? 0) | (1 << seat) | (state.bots ?? 0);
     if (accepted === state.rematch) return;
     const nextStarter = ((state.starter ?? 0) + 1) % state.players.length;
     if (accepted === (1 << state.players.length) - 1) publish({
@@ -490,7 +536,7 @@ export function createTable({
         snapshotRequest = undefined;
         say("hostDisconnected");
         changed();
-      } else if (state.host === nick && state.board === null && state.players.includes(sender)) {
+      } else if (state.host === nick && state.board === null && state.players.includes(sender) && !isBot(state, sender)) {
         publish({ players: state.players.map(player => player === sender ? null : player) });
       }
     } else if (command === "PRIVMSG" && params[0] === room) {
@@ -506,7 +552,7 @@ export function createTable({
       receiveView(sender, received);
     } else if (received?.type === "sync") {
       if (received.room === room && joined && state?.host === nick && state.board != null
-          && sender !== nick && state.players.includes(sender)) syncFor(gameId).answer(io, sender, received.request);
+          && sender !== nick && state.players.includes(sender) && !isBot(state, sender)) syncFor(gameId).answer(io, sender, received.request);
     } else if (received?.type === "part") {
       receivePart(sender, received);
     } else if (received?.type === "table" && listing) {
@@ -525,7 +571,8 @@ export function createTable({
       receiveStep(sender, received);
       return;
     }
-    if (state.host !== nick || !validNick(sender)) return;
+    // Nobody on IRC speaks for a bot, even someone with its name.
+    if (state.host !== nick || !validNick(sender) || isBot(state, sender)) return;
     if (received.type === "seat") assignSeat(sender, received.team);
     else if (received.type === "move" && received.rev === state.rev) applyMove(sender, received.action);
     else if (received.type === "again") acceptRematch(sender, received.round);
@@ -571,6 +618,7 @@ export function createTable({
     },
     dispose() {
       timers.clearInterval(listTimer);
+      timers.clearTimeout(botTimer);
       timers.clearTimeout(reconnect);
       irc?.dispose();
     },

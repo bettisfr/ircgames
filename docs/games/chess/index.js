@@ -1,5 +1,6 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
+import { Chess } from "./vendor/chess.js/engine.mjs";
 import { mark, moveAnimationMs, render } from "./ui.js";
 
 export const chess = defineGame({
@@ -13,6 +14,7 @@ export const chess = defineGame({
   validState: rules.validState,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
+  botMoves: state => new Chess(state.fen).moves({ verbose: true }).map(move => move.from + move.to + (move.promotion ?? "")),
   mark,
   moveAnimationMs,
   render,

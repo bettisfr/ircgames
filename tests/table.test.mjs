@@ -265,3 +265,67 @@ test("The first game's opener is drawn, so the host does not always begin", () =
   assert.equal(host.state.starter, 1);
   sameState(guest.state, host.state);
 });
+
+// Plays one whole match in every game: the host alone, every other seat a random bot.
+for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checkers"], ["chess"], ["go"],
+  ["briscola", "teams"], ["tressette", "duel"], ["scopa"], ["scopone"]]) {
+  test(`${gameId}: the host plays a whole match against random bots`, () => {
+    const world = createWorld();
+    const host = world.player("hostess", { game: gameId });
+    seat(world, [host], { mode });
+    const seats = host.state.players.length;
+    for (let index = 1; index < seats; index++) host.table.commands.addBot(index);
+    world.run(100);
+    assert.equal(host.state.players.filter(Boolean).length, seats);
+    assert.ok(host.state.players.slice(1).every(player => /^bot-\d$/.test(player)));
+    if (gameId === "go") assert.equal(host.state.options.size, 19);
+    host.table.commands.start();
+    world.run(100);
+    const game = host.view.game;
+    const context = () => ({ seat: 0, starter: host.state.starter ?? 0, hostSeat: 0 });
+    for (let step = 0; step < 4000 && !game.finished(host.state.board); step++) {
+      const board = host.state.board;
+      if (board.breakdown) host.table.commands.play("deal");
+      else if (game.turn(board, host.state.starter ?? 0) === 0) {
+        const moves = game.botMoves(board, 0, host.state.starter ?? 0).filter(move => game.action(board, move, context()) !== null);
+        // At Go the host passes after a while, and the bot then passes too.
+        host.table.commands.play(gameId === "go" && step > 60 ? "pass" : moves[step % moves.length]);
+      }
+      world.run(3000);
+    }
+    assert.ok(game.finished(host.state.board), `${gameId} reached its end`);
+    // A rematch needs only the host: the bots always agree.
+    host.table.commands.rematch();
+    world.run(100);
+    assert.equal(host.state.round, 1);
+    assert.equal(game.finished(host.state.board), false);
+  });
+}
+
+test("a bot's seat can be emptied again, and nobody on IRC can move for a bot", () => {
+  const world = createWorld();
+  const host = world.player("hostess");
+  const impostor = world.player("bot-1");
+  seat(world, [host]);
+  host.table.commands.addBot(1);
+  world.run(100);
+  assert.deepEqual(host.state.players, ["hostess", "bot-1"]);
+  host.table.commands.removeBot(1);
+  world.run(100);
+  assert.deepEqual(host.state.players, ["hostess", null]);
+  assert.equal(host.state.bots, undefined);
+  host.table.commands.addBot(1);
+  world.run(100);
+  host.table.commands.start();
+  world.run(100);
+  impostor.table.commands.enter(host.view.room);
+  world.run(500);
+  host.table.commands.play(0);
+  world.run(10);
+  // Before the bot's pause is over, someone named like it tries a move.
+  impostor.table.commands.play(8);
+  world.run(100);
+  assert.equal(host.state.board[8], ".");
+  world.run(2000);
+  assert.equal(host.state.board.replaceAll(".", "").length, 2, "the bot played its own move");
+});

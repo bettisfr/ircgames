@@ -15,6 +15,7 @@ export const othello = defineGame({
   moveNotice: rules.moveNotice,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
+  botMoves: () => [...Array(rules.size * rules.size).keys()],
   mark,
   moveAnimationMs,
   render,

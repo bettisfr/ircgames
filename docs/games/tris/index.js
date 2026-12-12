@@ -13,6 +13,7 @@ export const tris = defineGame({
   validLastMove: rules.validLastMove,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
+  botMoves: () => [...Array(9).keys()],
   mark,
   preview,
   render,

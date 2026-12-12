@@ -1,5 +1,5 @@
 import { defineGame } from "../define.js";
-import { accusiModes, applyCardMove, briscolaMatches, cardRules, finished, matchTarget, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
+import { accusiModes, applyCardMove, briscolaMatches, captureOptions, cardRules, finished, matchTarget, playableCards, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
 import { moveAnimationMs, renderTable } from "./ui.js";
 import { privateView, validBoard, validView } from "./views.js";
 
@@ -22,6 +22,12 @@ function cardGame(kind, title, modes, options) {
       : finished(kind, board.scores, board.breakdown, matchTarget(kind, board.rules)),
     view: (board, seat) => Array.isArray(board) ? board : privateView(kind, board, seat),
     turn: board => Array.isArray(board) ? board[0] : board.turn,
+    // A card the rules let this seat play; in scopa, with each capture it could make.
+    botMoves: (board, seat) => board.breakdown ? [] : playableCards(kind, board.hands[seat], board.table).flatMap(card => {
+      if (kind !== "scopa" && kind !== "scopone") return [card];
+      const options = captureOptions(board.table, card);
+      return options.length ? options.map(option => [card, option]) : [[card, []]];
+    }),
     render: (view, options, play, element) => renderTable(kind, view, options, play, element),
   });
 }
