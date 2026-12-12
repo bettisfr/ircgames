@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { briscola, scopa, scopone, tressette } from "../docs/games/cards/index.js";
-import { captureOptions, declarations, fishing, orderedHand, playableCards } from "../docs/games/cards/rules.js";
+import { captureOptions, declarations, fishing, laterDeclarations, orderedHand, playableCards } from "../docs/games/cards/rules.js";
 import { topicFor } from "../docs/js/transport/wire.js";
 
 const games = { briscola, scopa, scopone, tressette };
@@ -159,7 +159,28 @@ test("Tressette declares with the first card and scores declarations at the end 
   assert.deepEqual(board.accusi, [[[0, 0, 3]], []]);
   // Ace, two and three taken: 5 thirds make 1 point, plus 1 for the last trick, plus 3 declared.
   assert.deepEqual(board.breakdown, [[2, 3], [0, 0]]);
+  // Behind those points: six cards worth five thirds, and the last trick.
+  assert.deepEqual(board.tally, [[6, 5, 1], [0, 0, 0]]);
+  assert.deepEqual(tressette.privateView(board, 1)[11].tally, board.tally);
+  assert.ok(tressette.validView(tressette.privateView(board, 1), 1, 2));
   assert.deepEqual(board.scores, [5, 0]);
+});
+
+test("Tressette with declarations also during the deal: drawn cards may complete one later", () => {
+  // Three aces, then the fourth: a set of three grows to four, worth one point more.
+  assert.deepEqual(laterDeclarations([], [0, 10, 20, 5]), [[1, 1, 3]]);
+  assert.deepEqual(laterDeclarations([[1, 1, 3]], [0, 10, 20, 30]), [[1, 1, 4]]);
+  assert.deepEqual(laterDeclarations([[1, 1, 4]], [0, 10, 20, 30, 1, 2]), [[1, 1, 4], [0, 0, 3]]);
+  const deal = { ...tressette.initial({ seats: 2, starter: 0, options: { target: 21, accusi: "always" } }), hands: [[0, 10, 5], [3, 4, 6]], stock: [] };
+  const first = tressette.action(deal, 5, { seat: 0 });
+  assert.deepEqual(first.accusi, [[], null]);
+  // Later in the deal the hand holds three aces (as drawn): the next card declares them.
+  const later = tressette.action({ ...first, table: [], turn: 0, hands: [[0, 10, 20, 7], [3, 4, 6]] }, 7, { seat: 0 });
+  assert.deepEqual(later.accusi, [[[1, 1, 3]], null]);
+  assert.ok(tressette.validView(tressette.privateView(later, 1), 1, 2));
+  // From the starting hand only, the same aces declare nothing.
+  const initialOnly = { ...first, rules: { target: 21, accusi: "initial" } };
+  assert.deepEqual(tressette.action({ ...initialOnly, table: [], turn: 0, hands: [[0, 10, 20, 7], [3, 4, 6]] }, 7, { seat: 0 }).accusi, [[], null]);
 });
 
 test("Boards saved before declarations existed are still valid", () => {
@@ -202,7 +223,8 @@ test("Table options are checked and default when missing", () => {
   assert.deepEqual(tressette.chooseOptions({ target: 99, accusi: "x" }), { target: 21, accusi: "initial" });
   assert.ok(tressette.validOptions(undefined));
   assert.ok(tressette.validOptions({ target: 31, accusi: "none" }));
-  assert.ok(!tressette.validOptions({ target: 31, accusi: "always" }));
+  assert.ok(tressette.validOptions({ target: 31, accusi: "always" }));
+  assert.ok(!tressette.validOptions({ target: 31, accusi: "sometimes" }));
   assert.ok(!tressette.validOptions({ target: 31 }));
   assert.ok(!briscola.validOptions({ target: 31, accusi: "always" }));
   assert.deepEqual(briscola.chooseOptions({ target: 31 }), { bestOf: 1 });

@@ -466,3 +466,18 @@
 .card-match-header .card-round-seats li.card-seat-solo { grid-template-columns: minmax(0, 1fr) .8rem auto; border-inline-start: 1px solid var(--border); --team: var(--border); }
 .card-capture-spacer + .muted { align-self: center; margin-inline-start: -.45rem; }
 .card-fan:has(> .card-capture-spacer:first-child) { position: relative; }
+/* Every screen: no "Table", "Your cards" or "Trick" headings (they stay for screen
+   readers): the cards say where they are, as on phones. */
+#screen .card-table-content .card-surface-heading h2,
+#screen .card-table-content .card-trick-lead,
+#screen .card-table-content .card-hand > h2 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.card-surface-heading:not(:has(> :not(h2, .card-trick-lead))) { display: none; }
+/* Wide screens: the card table centered with the chat beside it, as the board games. */
+@media (min-width: 47rem) {
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem) minmax(15rem, 19rem); justify-content: center; }
+  .table-layout:has(.card-table-content):has(.chat[hidden]) { grid-template-columns: minmax(0, 46rem); max-width: none; }
+}
+/* A card back flying from the deck to another player's seat. */
+.card-draw-back { position: fixed; z-index: 30; width: 2.4rem; translate: -50% -50%; pointer-events: none; }

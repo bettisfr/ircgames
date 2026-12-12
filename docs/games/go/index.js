@@ -32,6 +32,7 @@ export const go = defineGame({
     });
     return points.length ? points : ["pass"];
   },
+  botFallback: "pass",
   mark,
   moveAnimationMs,
   preview,

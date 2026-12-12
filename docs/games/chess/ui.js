@@ -126,6 +126,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   colorResult(status, seat, result !== null && engine.isCheckmate() ? 1 - active : null);
   status.classList.toggle("waiting-turn", watching);
   status.classList.toggle("your-turn", !watching && result === null);
+  status.classList.toggle("game-status-event", inCheck);
   status.setAttribute("role", "status");
   if (watching) {
     const hourglass = element("span", "", "hourglass");

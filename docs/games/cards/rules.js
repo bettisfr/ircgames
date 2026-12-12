@@ -46,12 +46,26 @@ export function declarations(hand) {
   return found;
 }
 
+// What a hand declares beyond what was declared already: a new napoletana or set, or
+// a set of three grown to four (worth one point more).
+export function laterDeclarations(declared, hand) {
+  const list = declared.map(item => [...item]);
+  for (const found of declarations(hand)) {
+    const same = list.find(([type, value]) => type === found[0] && value === found[1]);
+    if (!same) list.push(found);
+    else if (found[2] > same[2]) same[2] = found[2];
+  }
+  return list;
+}
+
 export const declarationPoints = list => (list ?? []).reduce((sum, [, , points]) => sum + points, 0);
 
 // The rules a table chose, with the defaults: tressette to 21 with declarations from
 // the starting hand; briscola as a single deal, or the best of 3 or 5 deals.
 export const tressetteTargets = [21, 31, 41];
-export const accusiModes = ["none", "initial"];
+// Declarations: none, from the starting hand only, or also those the drawn cards
+// complete later (declared with the next card played).
+export const accusiModes = ["none", "initial", "always"];
 export const briscolaMatches = [1, 3, 5];
 export const scopaTargets = [11, 21, 31];
 export function cardRules(kind, options = {}) {
@@ -159,6 +173,10 @@ function finish(kind, state) {
     state.tally = fishingTally(state);
   } else {
     const points = kind === "briscola" ? briscolaPoints : tressetteThirds;
+    // What the points rest on, per side: cards taken, their points (thirds in
+    // tressette) and whether the side took the last trick.
+    state.tally = state.won.map((cards, side) => [cards.length,
+      cards.reduce((sum, card) => sum + points[rank(card)], 0), Number(side === team(state.lastCapture))]);
     state.breakdown = state.won.map((cards, side) => {
       const total = cards.reduce((sum, card) => sum + points[rank(card)], 0);
       if (kind === "briscola") return [total];
@@ -239,6 +257,7 @@ export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
   const state = structuredClone(board);
   // A player declares with the first card of the deal, from the hand as dealt.
   if (state.accusi?.[seat] === null) state.accusi[seat] = declarations(state.hands[seat]);
+  else if (state.accusi && state.rules?.accusi === "always") state.accusi[seat] = laterDeclarations(state.accusi[seat], state.hands[seat]);
   state.hands[seat] = state.hands[seat].filter(other => other !== card);
   if (isFishing) fishingMove(kind, state, seat, card, taken);
   else trickMove(kind, state, seat, card);

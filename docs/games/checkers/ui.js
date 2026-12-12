@@ -84,18 +84,6 @@ export const mark = color => pieceNode(pieceColors[color]);
 
 export function render(state, { seat, starter, canPlay, players, lastMove, transition }, play, element) {
   const status = statusNode(state, seat, starter, players, element);
-  const captures = element("ul", "", "checkers-captures");
-  captures.setAttribute("aria-label", t("checkers.captured"));
-  [0, 1].forEach(color => {
-    const opponent = pieceColors[1 - color];
-    const initialCount = start.split(opponent).length - 1;
-    const visibleBoard = transition?.board ?? state;
-    const remaining = visibleBoard.squares.toLowerCase().split(opponent).length - 1;
-    const item = element("li");
-    item.append(pieceNode(pieceColors[color]), element("span", t("checkers.capturedBy", { color: colorName(color) })),
-      element("strong", String(initialCount - remaining)));
-    captures.append(item);
-  });
   const board = element("div", "", "checkers-board");
   board.setAttribute("aria-label", t("checkers.board"));
   const enabled = canPlay && turn(state, starter) === seat && !finished(state);
@@ -185,5 +173,5 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     if (state.offer === undefined) controls.append(actionButton(t("checkers.offerDraw"), "draw", "offer", play));
     else if (state.offer !== state.color) controls.append(actionButton(t("checkers.acceptDraw"), "save", "accept", play));
   }
-  return [status, captures, board, rules, controls];
+  return [status, board, rules, controls];
 }

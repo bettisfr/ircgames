@@ -364,7 +364,10 @@ export function createTable({
       const bot = state.players[seat];
       const moves = (game.botMoves?.(state.board, seat, state.starter ?? 0) ?? [])
         .filter(move => moveChanges(bot, move) !== null);
+      // No move the rules accept (at Go, every free point a suicide or a repeat): the
+      // game's fallback, such as a pass.
       if (moves.length) applyMove(bot, moves[botPick(moves.length)]);
+      else if (game.botFallback !== undefined) applyMove(bot, game.botFallback);
     }, Math.max(0, animationUntil - now()) + botDelayMs);
   }
 

@@ -255,6 +255,42 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   }
 }
 
+// The players of a board game, as in the card games: you first, the other player at
+// your right, the arrow between; each with their mark and the game's counter (discs,
+// pieces taken). The seat to move lights up, so no "your turn" line is needed.
+function seatStrip({ game, state, nick, transition }, view, seat, turn, finished) {
+  const starter = state.starter ?? 0;
+  const own = seat >= 0 ? seat : 0;
+  const strip = element("div", "", "card-match-header seat-strip");
+  const round = element("div", "", "card-round");
+  const list = element("ul", "", "card-seats card-round-seats");
+  for (const index of [own, 1 - own]) {
+    const player = state.players[index];
+    const item = element("li", "", "card-seat-marked");
+    if (!finished && index === turn) {
+      item.classList.add("card-seat-active");
+      item.setAttribute("aria-current", "true");
+    }
+    const token = element("span", "", "card-seat-team seat-mark");
+    if (game.mark && game.markForSeat) token.append(game.mark(game.markForSeat(index, starter)));
+    const name = element("strong", player === nick ? t("chat.you") : player, "card-seat-name");
+    name.title = player === nick ? t("table.you", { name: player }) : player;
+    const counter = game.seatCounter?.(view, index, { starter, board: transition?.board });
+    const count = element("span", counter ? String(counter.value) : "", "card-seat-count seat-counter");
+    if (counter) {
+      count.title = counter.label;
+      count.setAttribute("aria-label", counter.label);
+    }
+    item.append(token, name, element("span", "", "card-lead-slot"), count);
+    list.append(item);
+  }
+  const arrow = element("span", "⇄", "card-round-arrow");
+  arrow.setAttribute("aria-hidden", "true");
+  round.append(list, arrow);
+  strip.append(round);
+  return strip;
+}
+
 function boardView(screen, actions, context, seat) {
   const { game, state, nick, ready, joined, hostOnline, pending, commands, transition } = context;
   const view = game.view(state.board, seat);
@@ -262,20 +298,20 @@ function boardView(screen, actions, context, seat) {
   const starter = state.starter ?? 0;
   const turn = game.turn(view, starter);
   const finished = game.finished(view);
-  if (!game.privateHands) {
-    const players = element("ul", "", "players");
-    state.players.forEach((player, index) => {
-      const item = element("li", player === nick ? t("table.you", { name: player }) : player);
-      if (game.mark && game.markForSeat) item.prepend(game.mark(game.markForSeat(index, starter)));
-      if (!finished && index === turn) item.classList.add("current-player");
-      players.append(item);
-    });
-    screen.append(players);
-  }
-  screen.append(...game.render(view, {
+  if (!game.privateHands) screen.append(seatStrip(context, view, seat, turn, finished));
+  const nodes = game.render(view, {
     seat, starter, canPlay, players: state.players, hostSeat: state.players.indexOf(state.host),
     lastMove: state.lastMove, notice: state.gameNotice, transition,
-  }, commands.play, element));
+  }, commands.play, element);
+  // Whose turn it is shows on the seats; a status line that only says so is kept for
+  // screen readers. One that tells of something (check, a pass, the end) stays.
+  if (!game.privateHands && !finished) {
+    for (const node of nodes) {
+      const status = node.matches?.(".game-status") ? node : node.querySelector?.(".game-status");
+      if (status?.matches(".your-turn, .waiting-turn") && !status.matches(".game-status-event")) status.classList.add("game-status-quiet");
+    }
+  }
+  screen.append(...nodes);
   if (game.finished(state.board) && seat >= 0) {
     const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
     actions.append(button(t(accepted ? "table.waitingForOpponent" : "table.playAgain"), accepted ? "wait" : "again",

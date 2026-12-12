@@ -70,6 +70,44 @@ function labeledCard(face, owner, element, leader = false, team = undefined) {
   return item;
 }
 
+// The cards last drawn, as they fly from the deck: to the own hand, face up, and to
+// the other players' seats, face down. Kept across redraws, so a redraw in the middle
+// picks the flight up where it was; with what the last screen showed, to see what is new.
+const drawMs = 550;
+const drawStagger = 90;
+let lastSeen = null;
+let drawFlight = null;
+
+function flyFromDeck(origin, cards, seats, started) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  requestAnimationFrame(() => {
+    if (!origin.isConnected) return;
+    const from = origin.getBoundingClientRect();
+    const elapsed = performance.now() - started;
+    const fly = (node, index, keep) => {
+      const to = node.getBoundingClientRect();
+      const x = from.x + from.width / 2 - (to.x + to.width / 2);
+      const y = from.y + from.height / 2 - (to.y + to.height / 2);
+      const animation = node.animate([
+        { transform: `translate(${x}px, ${y}px) scale(.6)`, opacity: keep ? .4 : 1 },
+        { transform: "none", opacity: keep ? 1 : 0 },
+      ], { duration: drawMs, delay: index * drawStagger, easing: "cubic-bezier(.2, .7, .3, 1)", fill: "backwards" });
+      animation.currentTime = elapsed;
+      if (!keep) animation.finished.then(() => node.remove(), () => node.remove());
+    };
+    cards.forEach((card, index) => fly(card, index, true));
+    // A card back for each other player, landing on their seat and fading there.
+    seats.forEach((seat, index) => {
+      const back = createCardBack();
+      back.classList.add("card-draw-back");
+      const box = seat.getBoundingClientRect();
+      Object.assign(back.style, { left: `${box.x + box.width / 2}px`, top: `${box.y + box.height / 2}px` });
+      document.body.append(back);
+      fly(back, cards.length + index, false);
+    });
+  });
+}
+
 // Whether the player keeps the last trick open, across redraws.
 let lastTrickOpen = false;
 
@@ -142,10 +180,15 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   // so a fresh hand of three shows only once the last play is over.
   const dealing = Boolean(transition && isFishing && cardsInHands(view) > cardsInHands(previous));
   const mover = dealing ? (Array.isArray(previous) ? previous[0] : previous.turn) : null;
-  const shownSizes = dealing ? handSizes(previous).map((size, index) => index === mover ? size - 1 : size) : sizes;
+  // Briscola and tressette: while a trick is collected, the cards drawn after it wait;
+  // they fly from the deck once it is gone.
+  const previousHand = previous && seat >= 0 ? (Array.isArray(previous) ? previous[4] : previous.hands[seat]) : null;
+  const drawing = Boolean(taking && !isFishing && previous && cardsInHands(view) > cardsInHands(previous) - 1);
+  const shownSizes = dealing ? handSizes(previous).map((size, index) => index === mover ? size - 1 : size)
+    : drawing ? sizes.map(size => size - 1) : sizes;
   const shownHand = dealing && seat >= 0
-    ? (Array.isArray(previous) ? previous[4] : previous.hands[seat]).filter(card => !table.includes(card) && !(last ?? []).includes(card))
-    : hand;
+    ? previousHand.filter(card => !table.includes(card) && !(last ?? []).includes(card))
+    : drawing && previousHand ? hand.filter(card => previousHand.includes(card)) : hand;
   const leadTurn = taking ? (Array.isArray(previous) ? previous[0] : previous?.turn) : turn;
   const playedCount = taking && previous ? trickLength(previous) : table.length;
   const lead = !isFishing && Number.isInteger(leadTurn)
@@ -244,24 +287,16 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     matchHeader.prepend(line);
   }
   body.append(matchHeader);
-  if (breakdown && !taking) {
+  // The match total, above the deal's points (briscola's deals won are in the match line).
+  if (breakdown && !taking && kind !== "briscola") {
     const scoreboard = element("section", "", "card-scoreboard");
     const score = element("ul", "", "card-score");
-    // Briscola shows the points of the deal; the deals won are in the match line above.
-    const shown = kind === "briscola" ? breakdown.map(([points]) => points) : totals;
-    shown.forEach((value, side) => {
+    totals.forEach((value, side) => {
       const item = element("li");
       item.append(element("span", label(side)), element("strong", String(value)));
       score.append(item);
     });
-    scoreboard.append(element("h2", t(kind === "briscola" ? "cards.dealScore" : "cards.totalScore")), score);
-    // Tressette: this deal's points, from the cards taken and from the declarations.
-    if (breakdown.every(line => line.length === 2)) {
-      const deal = element("ul", "", "card-breakdown");
-      breakdown.forEach(([cardsPoints, declared], side) => deal.append(element("li",
-        t("cards.dealPoints", { side: label(side), cards: cardsPoints, declared }))));
-      scoreboard.append(deal);
-    }
+    scoreboard.append(element("h2", t("cards.totalScore")), score);
     body.append(scoreboard);
   }
   // The deck as it lies on a real table: in briscola the trump card face up and
@@ -290,16 +325,17 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   // Declarations, shown for a few seconds from when this page first sees them (a new
   // declaration later in the deal shows again); the deal's summary keeps their points.
   const now = Date.now();
-  const fresh = (accusi ?? []).map((list, index) => [index, list]).filter(([index, list]) => {
-    if (!list?.length) return false;
-    const key = `${number}:${index}:${JSON.stringify(list)}`;
+  // Each declaration on its own, so one made later shows alone.
+  const seenAt = (index, item) => declarationSeen.get(`${number}:${index}:${JSON.stringify(item)}`);
+  const fresh = (accusi ?? []).map((list, index) => [index, (list ?? []).filter(item => {
+    const key = `${number}:${index}:${JSON.stringify(item)}`;
     if (!declarationSeen.has(key)) rememberSeen(key, now);
     return now - declarationSeen.get(key) < declarationMs;
-  });
+  })]).filter(([, list]) => list.length);
   if (fresh.length && !breakdown) {
     const line = element("div", "", "card-accusi");
-    line.style.animationDelay = `-${Math.round(now - Math.min(...fresh.map(([index, list]) =>
-      declarationSeen.get(`${number}:${index}:${JSON.stringify(list)}`))))}ms`;
+    const firstSeen = Math.min(...fresh.flatMap(([index, list]) => list.map(item => seenAt(index, item))));
+    line.style.animationDelay = `-${Math.round(now - firstSeen)}ms`;
     line.append(element("span", t("cards.accusi"), "card-accusi-label"));
     for (const [index, list] of fresh) {
       const entry = element("span", "", `card-accuso${teamsMode ? ` card-team-${"ab"[index % 2]}` : ""}`);
@@ -311,8 +347,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     }
     body.append(line);
     // Redraw once it has faded, so it leaves the page even if nothing else happens.
-    setTimeout(() => { if (line.isConnected) line.remove(); }, declarationMs - (now - Math.min(...fresh.map(([index, list]) =>
-      declarationSeen.get(`${number}:${index}:${JSON.stringify(list)}`)))));
+    setTimeout(() => { if (line.isConnected) line.remove(); }, declarationMs - (now - firstSeen));
   }
 
   const surface = element("div", "", "card-surface");
@@ -399,10 +434,28 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     playedRow.append(spacer);
     tableCards.after(playedRow);
   }
-  // Scopa and scopone, a deal over: its points item by item, in a table where the
-  // cards lay (it is empty by now), one column per side and the total underneath.
-  if (isFishing && breakdown && !taking) {
-    const items = ["cards", "coins", "settebello", "primiera", "sweeps", "reBello"].slice(0, breakdown[0].length);
+  // A deal over: its points item by item, in a table where the cards lay (empty by
+  // now), one column per side, each point beside the count it comes from.
+  if (breakdown && !taking) {
+    const tally = extra?.tally;
+    // Tressette counts the cards in thirds: 29 thirds are 9⅔, worth 9 points.
+    const thirds = value => `${Math.floor(value / 3) || ""}${["", "⅓", "⅔"][value % 3]}` || "0";
+    const rows = isFishing
+      ? ["cards", "coins", "settebello", "primiera", "sweeps", "reBello"].slice(0, breakdown[0].length).map((item, index) => {
+        // The count behind the point, where there is one: cards, coins, primiera.
+        const counted = { cards: 0, coins: 1, primiera: 2 }[item];
+        return { item, cells: breakdown.map((line, side) => {
+          const count = tally?.[side]?.[counted];
+          return [counted !== undefined && count !== undefined ? String(count || "–") : "", line[index]];
+        }) };
+      })
+      : kind === "briscola"
+        ? [...(tally ? [{ item: "cardsTaken", cells: tally.map(([count]) => ["", count]) }] : []),
+          { item: "points", cells: breakdown.map(([points]) => ["", points]) }]
+        : [{ item: "cards", cells: breakdown.map(([points], side) => tally
+          ? [thirds(tally[side][1]), points - tally[side][2]] : ["", points]) },
+          ...(tally ? [{ item: "lastTrick", cells: tally.map(([, , last]) => ["", last]) }] : []),
+          ...(breakdown[0].length === 2 ? [{ item: "accusi", cells: breakdown.map(([, declared]) => ["", declared]) }] : [])];
     const grid = element("table", "", "card-deal-table");
     grid.append(element("caption", t("cards.dealScore")));
     const head = element("tr");
@@ -411,31 +464,22 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       cell.scope = "col";
       return cell;
     }));
-    const rows = items.map((item, index) => {
-      const row = element("tr");
-      const name = element("th", t(`cards.item.${item}`));
-      name.scope = "row";
-      // The count behind the point, where there is one: cards, coins, primiera.
-      const counted = { cards: 0, coins: 1, primiera: 2 }[item];
-      row.append(name, ...breakdown.map((line, side) => {
+    const line = (name, cells, classes = "") => {
+      const row = element("tr", "", classes);
+      const heading = element("th", name);
+      heading.scope = "row";
+      // An empty count keeps the points in one column down the table.
+      row.append(heading, ...cells.map(([count, points]) => {
         const cell = element("td");
-        const count = extra?.tally?.[side]?.[counted];
-        // An empty count keeps the points in one column down the table.
-        cell.append(element("span", counted !== undefined && count !== undefined ? String(count || "–") : "", "card-deal-count"));
-        cell.append(element("strong", String(line[index])));
+        cell.append(element("span", count, "card-deal-count"), element("strong", String(points)));
         return cell;
       }));
       return row;
-    });
-    const total = element("tr", "", "card-deal-total");
-    const totalName = element("th", t("cards.item.total"));
-    totalName.scope = "row";
-    total.append(totalName, ...breakdown.map(line => {
-      const cell = element("td");
-      cell.append(element("span", "", "card-deal-count"), element("strong", String(line.reduce((sum, value) => sum + value, 0))));
-      return cell;
-    }));
-    grid.append(head, ...rows, total);
+    };
+    grid.append(head, ...rows.map(({ item, cells }) => line(t(`cards.item.${item}`), cells)));
+    // Briscola's points are already the total.
+    if (kind !== "briscola") grid.append(line(t("cards.item.total"), breakdown.map(points =>
+      ["", points.reduce((sum, value) => sum + value, 0)]), "card-deal-total"));
     tableCards.replaceWith(grid);
     playedRow?.remove();
   }
@@ -496,6 +540,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
         showTable();
       }, element);
       control.disabled = !active || !legal.includes(card);
+      control.dataset.card = card;
       if (isFishing) handControls.set(card, control);
       handCards.append(control);
     }
@@ -555,6 +600,20 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     partnerCards.append(...orderedHand(kind, partner, trump).map(cardFace));
     openHand.append(element("h2", t("cards.partnerHand", { name: players[(seat + 2) % 4] })), partnerCards);
     body.append(openHand);
+  }
+  // New cards since the last screen (a draw, a fresh hand): they fly from the deck.
+  const seenKey = `${kind}|${players.join()}|${seat}`;
+  const before = lastSeen?.key === seenKey ? lastSeen : null;
+  lastSeen = { key: seenKey, hand: [...shownHand], sizes: [...shownSizes] };
+  if (before) {
+    const fresh = shownHand.filter(card => !before.hand.includes(card));
+    const grown = shownSizes.flatMap((size, index) => index !== seat && size > (before.sizes[index] ?? size) ? [index] : []);
+    if (fresh.length || grown.length) drawFlight = { key: seenKey, fresh, grown, started: performance.now() };
+  }
+  if (drawFlight?.key === seenKey && performance.now() - drawFlight.started < drawMs + 12 * drawStagger) {
+    const origin = body.contains(pile) ? pile : surface;
+    const handNodes = drawFlight.fresh.map(card => body.querySelector(`.card-hand-grid [data-card="${card}"]`)).filter(Boolean);
+    flyFromDeck(origin, handNodes, drawFlight.grown.map(index => seatItems[index]).filter(Boolean), drawFlight.started);
   }
   if (breakdown && (kind !== "briscola" || bestOf > 1) && !taking) {
     if (!over) {

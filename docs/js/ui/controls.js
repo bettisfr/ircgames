@@ -23,7 +23,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 
 export function labelWithIcon(node, label, icon) {
   const svg = document.createElementNS(svgNamespace, "svg");
-  svg.setAttribute("class", "control-icon");
+  svg.setAttribute("class", `control-icon control-icon-${icon}`);
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");

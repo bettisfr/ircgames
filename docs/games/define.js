@@ -20,8 +20,12 @@
 //   view(board, seat)  → board
 //   validLastMove(board, move) → true
 //   moveNotice(before, after, notice) → notice
+//   seatCounter(view, seat, { starter, board }) → { value, label } or null: a number shown
+//                      beside the player's name, such as discs or pieces taken; board is
+//                      what is on screen, the one before the move while it is animated
 //   botMoves(board, seat, starter) → the moves a seat may try, for the random bot; the
 //                      table keeps those the rules accept and plays one of them at random
+//   botFallback        the move a bot makes when the rules accept none of those, such as a pass
 //   moveAnimationMs    a number or (move, before, after) → milliseconds; 0
 //   mark(index), markForSeat(seat, starter), firstMark, preview()  for seat tokens and artwork
 

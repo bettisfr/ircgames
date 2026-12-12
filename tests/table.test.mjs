@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createWorld, playTurn, seat } from "./support/world.mjs";
+import { games } from "../docs/games/index.js";
 import { captureOptions, fishing, playableCards } from "../docs/games/cards/rules.js";
 
 // States compared as they travel over IRC, where undefined fields disappear.
@@ -328,4 +329,25 @@ test("a bot's seat can be emptied again, and nobody on IRC can move for a bot", 
   assert.equal(host.state.board[8], ".");
   world.run(2000);
   assert.equal(host.state.board.replaceAll(".", "").length, 2, "the bot played its own move");
+});
+
+test("a Go bot with no legal point left passes instead of waiting forever", () => {
+  // Every point the bot may try is refused, as when all are suicides or repeats.
+  const go = games.go;
+  games.go = { ...go, botMoves: () => [0] };
+  try {
+    const world = createWorld();
+    const host = world.player("hostess", { game: "go" });
+    seat(world, [host]);
+    host.table.commands.addBot(1);
+    world.run(100);
+    host.table.commands.start();
+    world.run(100);
+    host.table.commands.play(0);
+    world.run(3000);
+    assert.equal(host.state.lastMove, "pass");
+    assert.equal(host.state.board.passes, 1);
+  } finally {
+    games.go = go;
+  }
 });

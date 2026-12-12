@@ -41,15 +41,6 @@ export function render(state, { seat, starter, canPlay, players, lastMove, notic
     status.prepend(hourglass);
   }
 
-  const scorecard = element("div", "", "othello-score");
-  scorecard.setAttribute("role", "group");
-  scorecard.setAttribute("aria-label", t("othello.score"));
-  [blackCount, whiteCount].forEach((count, index) => {
-    const side = element("div", "", "othello-score-side");
-    const label = element("span", colorName(index === 0 ? black : white));
-    side.append(mark(index), label, element("strong", String(count), "othello-score-count"));
-    scorecard.append(side);
-  });
   const details = [];
   const skipped = notice === black || notice === white ? notice
     : lastMove != null && state[lastMove + 1] === state[0] ? opponent(state[0]) : null;
@@ -63,7 +54,6 @@ export function render(state, { seat, starter, canPlay, players, lastMove, notic
   } else if (finished && blackCount + whiteCount < size * size) {
     details.push(element("p", t("othello.noMoves"), "othello-passed"));
   }
-  details.push(scorecard);
 
   const grid = element("div", "", "othello-board");
   grid.setAttribute("aria-label", t("othello.board"));

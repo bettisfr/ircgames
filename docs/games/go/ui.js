@@ -86,10 +86,14 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
     message = t("go.result", { winner: colorName(winner), name: players[winnerSeat], black: number(score.B), white: number(score.W) });
   } else if (board.history.length === 1 && board.passes === 0) {
     message = waiting ? t("play.theyStart", { name: players[active], mark: colorName(0) }) : t("play.youStart", { mark: colorName(0) });
+  } else if (board.passes === 1) {
+    // A pass is news: the other player may end the game by passing too.
+    const passer = 1 - active;
+    message = passer === seat ? t("go.youPassed") : t("go.theyPassed", { name: players[passer], mark: colorName(1 - board.next) });
   } else {
     message = waiting ? t("play.theirTurn", { name: players[active], mark: color }) : t("play.yourTurn", { mark: color });
   }
-  const status = element("p", message, `game-status${waiting ? " waiting-turn" : active !== null ? " your-turn" : ""}`);
+  const status = element("p", message, `game-status${waiting ? " waiting-turn" : active !== null ? " your-turn" : ""}${board.passes === 1 && active !== null ? " game-status-event" : ""}`);
   colorResult(status, seat, winnerSeat);
   status.setAttribute("role", "status");
   if (waiting) {
