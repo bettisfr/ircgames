@@ -116,3 +116,5 @@ export function moveNotice(previous, next, prior) {
   if (previous[0] === next[0]) return opponent(previous[0]);
   return prior === previous[0] ? undefined : prior;
 }
+
+export const moveAnimationMs = 1000;

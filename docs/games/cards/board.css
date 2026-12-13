@@ -8,51 +8,7 @@
   margin-bottom: .85rem;
 }
 .card-match-heading .waiting-count { flex: none; margin: 0; }
-.card-match-header {
-  display: grid;
-  gap: .5rem;
-  padding: .55rem;
-  border: 1px solid var(--border);
-  border-radius: .75rem;
-  background: var(--field);
-}
-.card-match-header .game-status { width: 100%; }
-.card-seats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
-  gap: .4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.card-seats li {
-  display: grid;
-  gap: .12rem;
-  min-width: 0;
-  padding: .4rem .55rem;
-  border: 1px solid transparent;
-  border-radius: .45rem;
-  background: var(--panel);
-  overflow-wrap: anywhere;
-}
-.card-seats li.card-seat-active { border-color: var(--win-border); }
-.card-seat-heading { display: flex; align-items: baseline; gap: .35rem; min-width: 0; }
-.card-seat-heading .card-lead-flag { align-self: center; }
-.card-turn-dot {
-  visibility: hidden;
-  flex: 0 0 .58rem;
-  height: .58rem;
-  align-self: center;
-  border-radius: 50%;
-  background: #23804e;
-  box-shadow: 0 0 0 2px var(--win-bg);
-}
-.card-seat-active .card-turn-dot { visibility: visible; }
-.card-seat-taker:not(.game-won, .game-lost),
 .card-trick-result:not(.game-won, .game-lost) { border-color: var(--x); background: var(--turn-bg); }
-.card-seats .card-seat-taker.game-won { background: var(--win-bg); border-color: var(--win-border); }
-.card-seats .card-seat-taker.game-lost { background: var(--loss-bg); border-color: var(--loss-border); }
-.card-seats .muted { font-size: .79rem; }
 .card-scoreboard { display: grid; gap: .45rem; }
 .card-score {
   display: grid;
@@ -184,74 +140,14 @@
 .card-trump-line { display: flex; align-items: baseline; gap: .4rem; font-size: 1.05rem; }
 .card-trump-line span { color: var(--muted); font-size: .9rem; }
 .card-trump-line strong { color: var(--x); font-size: 1.15rem; }
-/* A compact match header: one line per player, a slim turn bar, no outer box. */
-.card-match-header { gap: .4rem; padding: 0; border: 0; background: none; }
-.card-seats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-.card-seats li {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .3rem .6rem;
-  border-color: var(--border);
-  overflow-wrap: normal;
-}
-.card-seat-heading { flex: 1; align-items: center; }
-.card-seat-heading strong { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.card-seats li > .muted { flex: none; white-space: nowrap; }
-.card-turn-dot { display: none; }
-.card-seat-active .card-turn-dot { display: block; }
-.card-match-header .game-status { width: 100%; min-height: 2.3rem; padding: .3rem .65rem; font-size: .95rem; }
 @media (max-width: 46.99rem) {
   .card-match-heading h1 { font-size: 1.6rem; }
   .card-match-heading { margin-bottom: .6rem; }
-  /* The green border and the turn bar already say whose turn it is. */
-  .card-seat-active .card-turn-dot { display: none; }
 }
-.card-seat-count {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: .3rem;
-  color: var(--muted);
-  font-size: .85rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.card-seat-count::before {
-  content: "";
-  width: .62rem;
-  height: .9rem;
-  border: 1.5px solid currentColor;
-  border-radius: .15rem;
-  background: repeating-linear-gradient(45deg, transparent 0 2px, color-mix(in srgb, currentColor 35%, transparent) 2px 3px);
-}
-.card-seats li { gap: .4rem; padding-inline: .5rem; }
-.card-seat-heading { gap: .3rem; }
-.card-seat-heading strong { font-size: .92rem; }
-/* Seat lines: name, a fixed slot for the leader's flag, the hand size. */
-.card-seats li { display: grid; grid-template-columns: minmax(0, 1fr) .8rem auto; gap: .4rem; }
-.card-seat-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .92rem; }
-.card-lead-slot { display: grid; place-items: center; }
-.card-seat-count::before { width: .55rem; height: .8rem; }
-.card-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
-.card-team {
-  display: grid;
-  gap: .3rem;
-  padding: .3rem .35rem .35rem;
-  border: 1px solid var(--border);
-  border-radius: .6rem;
-  background: var(--field);
-}
-.card-team-own { border-color: color-mix(in srgb, var(--o) 55%, var(--border)); }
-.card-team-label { padding-inline: .2rem; color: var(--muted); font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.card-team .card-seats { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
-.card-lead-slot .card-lead-flag { width: .58rem; }
+.seat-flag-slot .card-lead-flag { width: .58rem; }
 /* Team colors: blue for team A, amber for team B. */
 .card-team-a { --team: var(--team-a); }
 .card-team-b { --team: var(--team-b); }
-.card-team { border-color: color-mix(in srgb, var(--team) 45%, var(--border)); border-top: 3px solid var(--team); }
-.card-team-own { border-color: color-mix(in srgb, var(--team) 70%, var(--border)); border-top-color: var(--team); }
-.card-team-label { color: var(--team); }
 .card-played[class*="card-team-"] figcaption { color: var(--team); font-weight: 750; }
 .card-played[class*="card-team-"] figcaption span {
   text-decoration: underline 2px var(--team);
@@ -352,8 +248,6 @@
   #screen .card-match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
   .card-table-content { gap: .5rem; }
   .card-surface, .card-hand { gap: .4rem; padding: .5rem; }
-  .card-match-header { gap: .3rem; }
-  .card-match-header .game-status { min-height: 2rem; padding-block: .2rem; }
   /* The stock: a smaller back and smaller drawn cards. */
   .card-deck-tressette { min-height: 4.6rem; }
   .card-pile { height: 4rem; }
@@ -417,18 +311,9 @@
 /* A scopa: the declarations' note, beside the card that cleared the table. */
 .card-sweep { align-self: center; margin-inline-end: auto; animation: card-sweep-in .3s ease-out both; }
 @keyframes card-sweep-in { from { opacity: 0; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }
-/* Whose turn: the seat lights up, instead of a status line. */
-.card-match-header .game-status.card-status-quiet { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.card-match-header .card-seats li.card-seat-active {
-  border-color: var(--o);
-  box-shadow: 0 0 0 2px var(--o), 0 0 .7rem color-mix(in srgb, var(--o) 55%, transparent);
-}
 /* Phones: slimmer frames around the table, the teams and the seats. */
 @media (max-width: 46.99rem) {
   #screen:has(.card-table-content) { padding: .5rem; }
-  .card-team { padding: .2rem .25rem .25rem; gap: .2rem; }
-  .card-team .card-seats { gap: .25rem; }
-  .card-match-header .card-seats li { padding: .2rem .5rem; }
   #screen .match-heading { margin-bottom: .35rem; }
 }
 /* The hint for a choice of captures is for screen readers only: the selected card
@@ -454,16 +339,6 @@
   #screen:has(.card-deal-table) { padding-bottom: 4.2rem; }
 }
 /* Teams: the four seats round the table, partners across, play going anticlockwise. */
-.card-round { position: relative; }
-.card-match-header .card-round-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem 2.2rem; }
-.card-match-header .card-round-seats li { border-color: color-mix(in srgb, var(--team) 55%, var(--border)); border-inline-start: 4px solid var(--team); }
-.card-seat-team { flex: none; color: var(--team); font-size: .72rem; font-weight: 800; }
-.card-round-arrow {
-  position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
-  color: var(--muted); font-size: 1.35rem; line-height: 1; pointer-events: none;
-}
-.card-match-header .card-round-seats li { grid-template-columns: auto minmax(0, 1fr) .8rem auto; }
-.card-match-header .card-round-seats li.card-seat-solo { grid-template-columns: minmax(0, 1fr) .8rem auto; border-inline-start: 1px solid var(--border); --team: var(--border); }
 .card-capture-spacer + .muted { align-self: center; margin-inline-start: -.45rem; }
 .card-fan:has(> .card-capture-spacer:first-child) { position: relative; }
 /* Every screen: no "Table", "Your cards" or "Trick" headings (they stay for screen

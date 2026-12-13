@@ -2,6 +2,7 @@
 // storage and WebSocket, and the confirmations before leaving a match.
 import { Irc } from "../transport/irc.js";
 import { games } from "../../games/index.js";
+import { webGames } from "../../games/web.js";
 import { tableChat } from "./chat.js";
 import { myTurn, renderTable, seatArrivalMs } from "./view.js";
 import { configuredEndpoint, customEndpoint } from "../session.js";
@@ -179,7 +180,7 @@ function render() {
   // Redrawing replaces the name field: keep the typing position if it had the focus.
   const typing = document.activeElement?.id === "table-name"
     ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-  renderTable(screen, { ...view, commands, invite, tableName, tableOptions, now: Date.now() });
+  renderTable(screen, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, now: Date.now() });
   if (typing) {
     const field = screen.querySelector("#table-name");
     field?.focus();

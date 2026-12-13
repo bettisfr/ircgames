@@ -1,0 +1,70 @@
+/* The players round the table, for every game (js/ui/seats.js): one line each with a
+   mark, the name, a slot for a flag and a count; the seat to move lights up. A team
+   game sets --team on a line for its color (none: the plain border). */
+.seat-strip { display: grid; gap: .4rem; }
+.seat-strip .game-status { width: 100%; min-height: 2.3rem; padding: .3rem .65rem; font-size: .95rem; }
+/* Whose turn: the seat says it, so a turn-only line is for screen readers. */
+.seat-strip .game-status.game-status-quiet { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.seat-round { position: relative; }
+.seat-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem 2.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seat-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) .8rem auto;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+  padding: .3rem .5rem;
+  border: 1px solid color-mix(in srgb, var(--team, var(--border)) 55%, var(--border));
+  border-radius: .45rem;
+  background: var(--panel);
+}
+.seat-list > li.seat-unmarked { grid-template-columns: minmax(0, 1fr) .8rem auto; }
+/* In teams, a thick edge in the team's color. */
+.seat-list > li.seat-team { border-inline-start: 4px solid var(--team); }
+.seat-list > li.seat-active {
+  border-color: var(--o);
+  box-shadow: 0 0 0 2px var(--o), 0 0 .7rem color-mix(in srgb, var(--o) 55%, transparent);
+}
+.seat-list > li.seat-taker:not(.game-won, .game-lost) { background: var(--turn-bg); }
+.seat-list > li.seat-taker.game-won { background: var(--win-bg); border-color: var(--win-border); }
+.seat-list > li.seat-taker.game-lost { background: var(--loss-bg); border-color: var(--loss-border); }
+.seat-mark { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; }
+.seat-mark > * { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+.seat-mark-letter { width: auto; height: auto; color: var(--team); font-size: .72rem; font-weight: 800; }
+.seat-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .92rem; }
+.seat-flag-slot { display: grid; place-items: center; }
+.seat-count {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.seat-count:empty { display: none; }
+/* A count of cards: a small card back before the number. */
+.seat-count-cards::before {
+  content: "";
+  width: .55rem;
+  height: .8rem;
+  border: 1.5px solid currentColor;
+  border-radius: .15rem;
+  background: repeating-linear-gradient(45deg, transparent 0 2px, color-mix(in srgb, currentColor 35%, transparent) 2px 3px);
+}
+.seat-round-arrow {
+  position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+  color: var(--muted); font-size: 1.35rem; line-height: 1; pointer-events: none;
+}
+@media (max-width: 46.99rem) {
+  .seat-strip { gap: .3rem; }
+  .seat-strip .game-status { min-height: 2rem; padding-block: .2rem; }
+  .seat-list > li { padding: .2rem .5rem; }
+}

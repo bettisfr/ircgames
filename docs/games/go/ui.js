@@ -1,21 +1,13 @@
 // Go interface: goban, stones and catalog preview.
 import { button, element } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
-import { areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js";
+import { captureFadeMs, areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js";
 import { language, t } from "../../js/i18n.js";
 
 const number = value => value.toLocaleString(language());
 
 const coordinates = "ABCDEFGHJKLMNOPQRST";
-const captureFadeMs = 900;
 
-// Captured stones fade away before the board settles; other moves need no pause.
-export function moveAnimationMs(_move, before, after) {
-  for (let point = 0; point < after.grid.length; point++) {
-    if (before.grid[point] !== "." && after.grid[point] === ".") return captureFadeMs;
-  }
-  return 0;
-}
 const colorName = index => t(index === 0 ? "color.black" : "color.white");
 
 export function mark(index) {

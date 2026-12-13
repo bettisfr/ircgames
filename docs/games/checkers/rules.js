@@ -175,3 +175,6 @@ export function action(state, seat, action, starter) {
   if (action === "accept" && state.offer === 1 - state.color) return { ...state, result: "draw" };
   return Array.isArray(action) && action.length >= 2 && action.length <= 13 ? movePiece(state, action) : null;
 }
+
+export const hopAnimationMs = 1000;
+export const moveAnimationMs = move => Array.isArray(move) ? hopAnimationMs * (move.length - 1) : 0;

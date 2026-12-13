@@ -1,0 +1,36 @@
+import { fishing } from "./rules.js";
+import { isView, readView } from "./views.js";
+
+// What the pauses look at, from a view or from the host's whole board.
+export const tableFacts = board => isView(board) ? readView(board)
+  : { turn: board.turn, sizes: board.hands.map(hand => hand.length), table: board.table, last: board.last };
+
+// Time before the next play after a trick, a capture or a fresh hand.
+export const trickPause = 2200;
+export const capturePause = 2500;
+const dealPause = 1500;
+
+export function trickLength(board) {
+  return tableFacts(board).table.length;
+}
+
+function trickPauseDuration(_action, previous, next) {
+  const seats = tableFacts(next).sizes.length;
+  return trickLength(previous) === seats - 1 && trickLength(next) === 0 ? trickPause : 0;
+}
+
+// Scopa: a capture pauses; so does the last card before a fresh hand of three, so
+// it is seen on the table before the new cards come.
+export const handSizes = board => tableFacts(board).sizes;
+export const cardsInHands = board => handSizes(board).reduce((sum, size) => sum + size, 0);
+export const newCapture = (previous, next) => {
+  const before = tableFacts(previous).last;
+  const after = tableFacts(next).last;
+  return after?.length > 2 && before?.[1] !== after[1];
+};
+function capturePauseDuration(_action, previous, next) {
+  if (newCapture(previous, next)) return capturePause;
+  return cardsInHands(next) > cardsInHands(previous) ? dealPause : 0;
+}
+
+export const moveAnimationMs = kind => fishing(kind) ? capturePauseDuration : trickPauseDuration;

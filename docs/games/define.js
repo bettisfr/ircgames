@@ -8,7 +8,6 @@
 //   finished(board)                          → boolean (also called with a player's view)
 //   validState(board, seats)                 → boolean, for boards received over IRC
 //   turn(view, starter)                      → seat to play, or null
-//   render(view, options, play, element)     → DOM nodes
 // Required when privateHands is true
 //   privateView(board, seat)                 → what one player may see
 //   validView(view, seat, seats)             → boolean, for views received over IRC
@@ -20,16 +19,18 @@
 //   view(board, seat)  → board
 //   validLastMove(board, move) → true
 //   moveNotice(before, after, notice) → notice
-//   seatCounter(view, seat, { starter, board }) → { value, label } or null: a number shown
-//                      beside the player's name, such as discs or pieces taken; board is
-//                      what is on screen, the one before the move while it is animated
-//   botMoves(board, seat, starter) → the moves a seat may try, for the random bot; the
-//                      table keeps those the rules accept and plays one of them at random
+//   botMoves(view, seat, starter) → the moves a bot in this seat may try, from what the
+//                      seat sees (view(board, seat)); the table keeps those the rules
+//                      accept and lets the bot's policy pick one (js/table/bots.js)
 //   botFallback        the move a bot makes when the rules accept none of those, such as a pass
 //   moveAnimationMs    a number or (move, before, after) → milliseconds; 0
-//   mark(index), markForSeat(seat, starter), firstMark, preview()  for seat tokens and artwork
+//   optionsLabel(options) → a short label for the chosen options beside the mode, such as "9×9"
+//   markForSeat(seat, starter), firstMark  identify each seat’s playing side
+//
+// How a game looks on the page (render, mark, preview, seatCounter) is not part of
+// it: games/web.js adds each game's ui.js, so the rules load without any DOM.
 
-const required = ["initial", "action", "finished", "validState", "turn", "render"];
+const required = ["initial", "action", "finished", "validState", "turn"];
 const requiredForPrivateHands = ["privateView", "validView"];
 
 export function defineGame(spec) {
@@ -44,9 +45,6 @@ export function defineGame(spec) {
   }
   for (const name of [...required, ...(spec.privateHands ? requiredForPrivateHands : [])]) {
     if (typeof spec[name] !== "function") fail(`${name} must be a function`);
-  }
-  if ((typeof spec.mark === "function") !== (typeof spec.markForSeat === "function")) {
-    fail("mark and markForSeat come together");
   }
   const animation = spec.moveAnimationMs ?? 0;
   const options = spec.options ?? [];

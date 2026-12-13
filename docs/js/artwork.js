@@ -1,4 +1,4 @@
-import { games } from "../games/index.js";
+import { webGames as games } from "../games/web.js";
 import { chessPiece } from "../games/chess/piece.js";
 import { cardFace, createCardBack, suits } from "./cards/piacentine.js";
 import { element } from "./ui/controls.js";

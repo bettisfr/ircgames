@@ -1,11 +1,10 @@
 // Othello interface: discs, the board and flip animation.
 import { colorResult } from "../../js/ui/result.js";
-import { black, empty, legalMoves, opponent, score, size, turn, white } from "./rules.js";
+import { markForSeat, moveAnimationMs, black, empty, legalMoves, opponent, score, size, turn, white } from "./rules.js";
 import { t } from "../../js/i18n.js";
 
 const colorName = value => t(value === black ? "color.black" : "color.white");
 
-export const moveAnimationMs = 1000;
 const flipDuration = moveAnimationMs;
 
 export function mark(index) {
@@ -86,4 +85,9 @@ export function render(state, { seat, starter, canPlay, players, lastMove, notic
     grid.append(button);
   });
   return [status, ...details, grid];
+}
+
+export function seatCounter(state, seat, { starter }) {
+  const count = score(state)[markForSeat(seat, starter)];
+  return { value: count, label: t("othello.discs", { count }) };
 }

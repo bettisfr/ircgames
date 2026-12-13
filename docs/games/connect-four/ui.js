@@ -2,10 +2,9 @@
 import { connectFourDisc } from "./piece.js";
 import { colorResult } from "../../js/ui/result.js";
 import { t } from "../../js/i18n.js";
-import { columns, dropCell, marks, markForSeat, rows, start, topDisc, turn, winningLines } from "./rules.js";
+import { moveAnimationMs, columns, dropCell, marks, markForSeat, rows, start, topDisc, turn, winningLines } from "./rules.js";
 
 const colorName = index => t(["color.red", "color.yellow"][index]);
-export const moveAnimationMs = 500;
 
 export function mark(color) {
   return connectFourDisc(color === 1);

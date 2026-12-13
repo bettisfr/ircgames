@@ -6,7 +6,7 @@ import { games } from "../docs/games/index.js";
 const minimal = {
   title: "Sample", category: "board", modes: { duel: { label: "1vs1", seats: 2 } },
   initial: () => "start", action: () => null, finished: () => false,
-  validState: () => true, turn: () => 0, render: () => [],
+  validState: () => true, turn: () => 0,
 };
 
 test("every registered game meets the platform contract and plays a legal opening", () => {
@@ -45,7 +45,6 @@ test("defineGame rejects an incomplete game when it loads", () => {
   assert.throws(() => defineGame({ ...minimal, category: "dice" }), /category/);
   assert.throws(() => defineGame({ ...minimal, modes: { trio: { label: "3", seats: 3 } } }), /modes/);
   assert.throws(() => defineGame({ ...minimal, privateHands: true }), /privateView/);
-  assert.throws(() => defineGame({ ...minimal, mark: () => null }), /mark and markForSeat/);
 });
 
 test("go pauses only when a move captures, so the captured stones can fade", async () => {

@@ -58,29 +58,41 @@ export function canSeePartner(kind, seats, seat, stock) {
   return kind === "briscola" && seats === 4 && seatIndex(seat, seats) && stock === 0;
 }
 
+// A player's view travels as an array, to keep IRC messages short; the code reads it
+// by name, through readView (and asView, which also takes the host's whole board).
+const viewFields = ["turn", "totals", "breakdown", "sizes", "hand", "table", "trump", "stock",
+  "last", "number", "revealed", "extra"];
+export const readView = view => Object.fromEntries(viewFields.map((field, index) => [field, view[index]]));
+const packView = fields => viewFields.slice(0, fields.extra === undefined ? -1 : undefined).map(field => fields[field]);
+// Guests hold views (arrays); the host holds the whole board (an object).
+export const isView = board => Array.isArray(board);
+export const asView = (kind, board, seat = 0) => readView(isView(board) ? board : privateView(kind, board, seat));
+
 export function privateView(kind, board, seat) {
   const revealed = canSeePartner(kind, board.hands.length, seat, board.stock.length)
     ? board.hands[(seat + 2) % 4] : board.shown;
-  return [board.turn, board.scores, board.breakdown, board.hands.map(hand => hand.length),
-    board.hands[seat] ?? [], board.table, board.trump, board.stock.length,
-    board.last, board.number, revealed, ...viewRules(kind, board)];
+  return packView({
+    turn: board.turn, totals: board.scores, breakdown: board.breakdown, sizes: board.hands.map(hand => hand.length),
+    hand: board.hands[seat] ?? [], table: board.table, trump: board.trump, stock: board.stock.length,
+    last: board.last, number: board.number, revealed, extra: viewRules(kind, board),
+  });
 }
 
 function viewRules(kind, board) {
   const tally = board.tally ? { tally: board.tally } : {};
-  if (kind === "briscola") return board.rules ? [{ bestOf: board.rules.bestOf, ...tally }] : [];
+  if (kind === "briscola") return board.rules ? { bestOf: board.rules.bestOf, ...tally } : undefined;
   if (kind === "scopa" || kind === "scopone") return board.rules
-    ? [{ target: board.rules.target, reBello: board.rules.reBello, ...tally }] : [];
-  if (kind !== "tressette" || !(board.rules || board.accusi)) return [];
-  return [{
+    ? { target: board.rules.target, reBello: board.rules.reBello, ...tally } : undefined;
+  if (kind !== "tressette" || !(board.rules || board.accusi)) return undefined;
+  return {
     target: board.rules?.target ?? 21, accusi: board.rules?.accusi ?? "initial",
     ...(board.accusi ? { declared: board.accusi } : {}), ...tally,
-  }];
+  };
 }
 
 export function validView(kind, view, seat, count) {
   if (!Array.isArray(view) || (view.length !== 11 && view.length !== 12)) return false;
-  const [turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed, extra] = view;
+  const { turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed, extra } = readView(view);
   if (view.length === 12 && !validExtra(kind, extra, count)) return false;
   return (turn === null ? breakdown !== null : seatIndex(turn, count)) && scores(totals)
     && scoreDetails(breakdown) && Array.isArray(sizes) && sizes.length === count

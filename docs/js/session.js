@@ -3,7 +3,8 @@
 // choice is kept per site, so a local copy and GitHub Pages keep their own.
 export { nicknamePattern } from "./protocol/messages.js";
 
-export const defaultEndpoint = "wss://testnet.ergo.chat/webirc";
+import { defaultEndpoint } from "./transport/endpoint.js";
+export { defaultEndpoint };
 const storageKey = "ircgames-irc";
 export const validEndpoint = value => {
   try {

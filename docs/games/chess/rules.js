@@ -107,3 +107,6 @@ export const initial = initialChessState;
 export function finished(state) {
   return outcome(state, new Chess(state.fen)) !== null;
 }
+
+export const animationMs = 1000;
+export const moveAnimationMs = move => typeof move === "string" && movePattern.test(move) ? animationMs : 0;

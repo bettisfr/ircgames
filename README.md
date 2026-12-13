@@ -29,11 +29,15 @@ The host's browser deals the deck and validates moves. The IRC channel topic car
 ## Repository layout
 
 - `docs/` is the static GitHub Pages source. It contains the catalog, game page and [artwork preview](https://bettisfr.github.io/ircgames/artwork.html).
-- `docs/games/` holds one folder per game: `rules.js` has the pure rules, `ui.js` draws the board, and `index.js` adapts both to the platform contract described in `docs/games/define.js`.
+- `docs/games/index.js` is the shared registry. Each game adapts its rules and metadata to the contract in `docs/games/define.js`. The catalog, artwork preview and play page use `docs/games/web.js` to attach the DOM renderers.
 - `docs/js/protocol/messages.js` defines every `ig1` message the frontend sends or accepts.
 - `docs/js/table/core.js` runs the table workflow without a page: lobby, seats, moves, rematches and reconnection. `docs/js/table/sync/` holds the two ways a table reaches its guests: public boards and private card hands. `docs/js/table/app.js` connects the workflow to the page.
 - `docs/js/transport/` and `docs/js/ui/` hold IRC messaging and shared controls.
 - `tests/` holds rules, protocol, table workflow and browser tests. The table tests run several players on an in-memory IRC network with a virtual clock.
+
+## Embedding the game engine
+
+Import `games` from `docs/games/index.js` to validate turns and play locally, or pass that registry to `createTable` from `docs/js/table/core.js` for IRC multiplayer. Neither loads any page code: a client supplies the connection, storage and UI callbacks. The web pages add each game's drawing from `docs/games/web.js`.
 
 ## Local setup
 

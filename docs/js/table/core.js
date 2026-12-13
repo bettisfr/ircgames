@@ -6,6 +6,7 @@ import { actionFrom } from "../transport/wire.js";
 import { format, LOBBY, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js";
 import { privateSync } from "./sync/private.js";
 import { publicSync } from "./sync/public.js";
+import { botDecision, randomPolicy } from "./bots.js";
 
 const browserTimers = {
   setTimeout: (callback, ms) => setTimeout(callback, ms),
@@ -45,7 +46,7 @@ export function createTable({
   games, nick, endpoint, requestedGame = "", saved = null, connect, storage, ui,
   timers = browserTimers, now = () => performance.now(), random = randomHex, drawSeat = randomSeat,
   reducedMotion = () => false, seatArrivalMs = 1800, clock = () => Date.now(),
-  botPick = randomSeat, botDelayMs = 900,
+  botPick = randomSeat, botDelayMs = 900, botPolicy = randomPolicy(botPick),
 }) {
   const defaultGame = "tris";
   let room = saved && validRoom(saved.channel) && (saved.game ?? defaultGame) === (requestedGame || defaultGame)
@@ -350,7 +351,7 @@ export function createTable({
   }
 
   // Host: when a bot is to move, it plays, after a pause and once the last move has
-  // been shown, a move picked at random among those the rules accept.
+  // been shown, the move its policy picks (see bots.js).
   function scheduleBot() {
     timers.clearTimeout(botTimer);
     if (!state || state.host !== nick || state.board == null || !state.bots) return;
@@ -362,12 +363,11 @@ export function createTable({
     botTimer = timers.setTimeout(() => {
       if (!state || state.rev !== rev || !ready || !joined) return;
       const bot = state.players[seat];
-      const moves = (game.botMoves?.(state.board, seat, state.starter ?? 0) ?? [])
-        .filter(move => moveChanges(bot, move) !== null);
-      // No move the rules accept (at Go, every free point a suicide or a repeat): the
-      // game's fallback, such as a pass.
-      if (moves.length) applyMove(bot, moves[botPick(moves.length)]);
-      else if (game.botFallback !== undefined) applyMove(bot, game.botFallback);
+      const move = botDecision({
+        game, board: state.board, seat, starter: state.starter ?? 0, policy: botPolicy,
+        accepts: candidate => moveChanges(bot, candidate) !== null,
+      });
+      if (move !== undefined) applyMove(bot, move);
     }, Math.max(0, animationUntil - now()) + botDelayMs);
   }
 

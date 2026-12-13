@@ -1,3 +1,4 @@
+import { seatRound } from "../ui/seats.js";
 import { gamePreview } from "../game-art.js";
 import { button, element } from "../ui/controls.js";
 import { t } from "../i18n.js";
@@ -261,32 +262,18 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
 function seatStrip({ game, state, nick, transition }, view, seat, turn, finished) {
   const starter = state.starter ?? 0;
   const own = seat >= 0 ? seat : 0;
-  const strip = element("div", "", "card-match-header seat-strip");
-  const round = element("div", "", "card-round");
-  const list = element("ul", "", "card-seats card-round-seats");
-  for (const index of [own, 1 - own]) {
+  const strip = element("div", "", "seat-strip board-seat-strip");
+  const { round } = seatRound([own, 1 - own].map(index => {
     const player = state.players[index];
-    const item = element("li", "", "card-seat-marked");
-    if (!finished && index === turn) {
-      item.classList.add("card-seat-active");
-      item.setAttribute("aria-current", "true");
-    }
-    const token = element("span", "", "card-seat-team seat-mark");
-    if (game.mark && game.markForSeat) token.append(game.mark(game.markForSeat(index, starter)));
-    const name = element("strong", player === nick ? t("chat.you") : player, "card-seat-name");
-    name.title = player === nick ? t("table.you", { name: player }) : player;
     const counter = game.seatCounter?.(view, index, { starter, board: transition?.board });
-    const count = element("span", counter ? String(counter.value) : "", "card-seat-count seat-counter");
-    if (counter) {
-      count.title = counter.label;
-      count.setAttribute("aria-label", counter.label);
-    }
-    item.append(token, name, element("span", "", "card-lead-slot"), count);
-    list.append(item);
-  }
-  const arrow = element("span", "⇄", "card-round-arrow");
-  arrow.setAttribute("aria-hidden", "true");
-  round.append(list, arrow);
+    return {
+      name: player === nick ? t("chat.you") : player,
+      title: player === nick ? t("table.you", { name: player }) : player,
+      mark: game.mark && game.markForSeat ? game.mark(game.markForSeat(index, starter)) : null,
+      count: counter?.value, countLabel: counter?.label,
+      active: !finished && index === turn,
+    };
+  }), "⇄");
   strip.append(round);
   return strip;
 }
@@ -342,8 +329,9 @@ export function renderTable(screen, context) {
       } else {
         // The game's name and its mode on one line: every seat is taken by now.
         const heading = element("div", "", `match-heading${game.privateHands ? " card-match-heading" : ""}`);
-        // A Go board size goes beside the mode: "1vs1 · 9×9".
-        const size = state.options?.size ? ` · ${state.options.size}×${state.options.size}` : "";
+        // What the game says of its options goes beside the mode, as Go's "1vs1 · 9×9".
+        const optionsLabel = game.optionsLabel?.(state.options);
+        const size = optionsLabel ? ` · ${optionsLabel}` : "";
         // "Leave the table" sits in the heading, beside the mode, in every game.
         const leave = button(t("table.leave"), "exit", commands.leave);
         leave.classList.add("match-leave");

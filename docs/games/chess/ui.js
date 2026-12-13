@@ -4,10 +4,9 @@ import { chessPiece } from "./piece.js";
 import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js";
 import { t } from "../../js/i18n.js";
 import { colorResult } from "../../js/ui/result.js";
-import { claimPrefix, claimReason, halfMoves, movePattern, nextState, notation, outcome,
+import { animationMs, claimPrefix, claimReason, halfMoves, movePattern, nextState, notation, outcome,
   seatColor, startingColors, turn } from "./rules.js";
 
-const animationMs = 1000;
 const pieceName = type => t(`chess.piece.${type}`);
 const startingSet = { q: 1, r: 2, b: 2, n: 2, p: 8 };
 const pieceValues = { q: 9, r: 5, b: 3, n: 3, p: 1, k: 0 };
@@ -42,7 +41,6 @@ function captures(engine, element) {
 }
 const colorName = color => t(color === "w" ? "color.white" : "color.black");
 
-export const moveAnimationMs = move => typeof move === "string" && movePattern.test(move) ? animationMs : 0;
 
 export function mark(index) {
   return chessPiece("k", startingColors[index]);

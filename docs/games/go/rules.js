@@ -120,3 +120,12 @@ export function action(board, seat, move, starter) {
   if (!result) return null;
   return { grid: result.grid, next: 1 - board.next, passes: 0, history: [...board.history, result.key] };
 }
+
+export const captureFadeMs = 900;
+// Captured stones fade away before the board settles; other moves need no pause.
+export function moveAnimationMs(_move, before, after) {
+  for (let point = 0; point < after.grid.length; point++) {
+    if (before.grid[point] !== "." && after.grid[point] === ".") return captureFadeMs;
+  }
+  return 0;
+}

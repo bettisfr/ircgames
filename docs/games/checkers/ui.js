@@ -2,14 +2,12 @@
 import { button as controlButton } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
 import { t } from "../../js/i18n.js";
-import { canRequestCount, checkersMoves, colorOf, king, pieceColors, position,
+import { markForSeat, hopAnimationMs, canRequestCount, checkersMoves, colorOf, king, pieceColors, position,
   finished, result, samePath, seatForColor, squareAt, start, turn } from "./rules.js";
 
-const hopAnimationMs = 1000;
 const colorKeys = ["white", "black"];
 const colorName = color => t(`color.${colorKeys[color]}`);
 
-export const moveAnimationMs = move => Array.isArray(move) ? hopAnimationMs * (move.length - 1) : 0;
 
 function pieceNode(piece) {
   const element = document.createElement("span");
@@ -174,4 +172,11 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     else if (state.offer !== state.color) controls.append(actionButton(t("checkers.acceptDraw"), "save", "accept", play));
   }
   return [status, board, rules, controls];
+}
+
+export function seatCounter(state, seat, { starter, board }) {
+  const color = markForSeat(seat, starter);
+  const opponent = pieceColors[1 - color];
+  const count = start.split(opponent).length - (board ?? state).squares.toLowerCase().split(opponent).length;
+  return { value: count, label: t("checkers.taken", { count }) };
 }

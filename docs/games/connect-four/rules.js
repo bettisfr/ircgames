@@ -80,3 +80,5 @@ export function action(board, seat, column, starter) {
   if (cell < 0) return null;
   return board.slice(0, cell) + marks[markForSeat(seat, starter)] + board.slice(cell + 1);
 }
+
+export const moveAnimationMs = 500;

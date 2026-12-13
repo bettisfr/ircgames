@@ -1,6 +1,5 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
-import { mark, moveAnimationMs, preview, render } from "./ui.js";
 
 export const go = defineGame({
   title: "Go",
@@ -33,8 +32,6 @@ export const go = defineGame({
     return points.length ? points : ["pass"];
   },
   botFallback: "pass",
-  mark,
-  moveAnimationMs,
-  preview,
-  render,
+  optionsLabel: options => options?.size ? `${options.size}×${options.size}` : "",
+  moveAnimationMs: rules.moveAnimationMs,
 });
