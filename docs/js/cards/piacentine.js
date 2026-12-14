@@ -18,9 +18,9 @@ const symbols = {
     ["disc", "M8 11h16v3H8zM10 26h12v2H10z"],
   ],
   clubs: [
-    ["ink", "M24 3c4-2 7 2 5 5l-8 9-2 5-9 7-5-4 5-10 4-2Z"],
-    ["accent", "M23 4c3-2 6 1 5 3l-5 5-4-4z"],
-    ["disc", "m11 18 2-3 3 2-3 4z"],
+    ["ink", "M16 2c3 0 5 2 5 5l-1 8-2 4v8l-2 3-2-3v-8l-2-4-1-8c0-3 2-5 5-5Z"],
+    ["accent", "M16 4c2 0 3 1 3 3l-.5 4h-5l-.5-4c0-2 1-3 3-3Z"],
+    ["disc", "m16 13 2 3-2 3-2-3Z"],
   ],
   swords: [
     ["ink", "m16 1 3.5 5-1.6 15h-3.8L12.5 6Z"],
@@ -52,10 +52,12 @@ const courts = {
     ["court-skin", "M22 16h11l1 5 3 3-4 1-2 5h-7l-4-5Z"],
     ["ink", "M18 19c-3-4-2-8 1-10l11-2 8 6-2 5Z"],
     ["disc", "m19 17 16-2 4 3-3 2-17 1Z"],
-    ["court-horse", "M30 63c3-10 7-19 13-27h9l2-7 4 5 6-3-1 8 5 8 4 6-3 5-6 1-7-6-7-2-6 12Z"],
-    ["court-line", "m41 52 5-11 11-5m2 6 2 1m2 9 4 2M29 22h1M40 60l9-9 13-1"],
-    ["disc", "m37 58 6-10 3 3-6 10Z"],
+    ["court-line", "M29 22h1"],
     ["ink", "m35 31 12 2 9-6 5-5 5 4-5 6-12 9-14-3Z"],
+    ["court-mane", "M22 63c4-7 6-16 13-22 4-4 9-6 16-6l-3 12c-8 2-12 7-14 16Z"],
+    ["court-horse", "M27 63c5-10 8-17 17-24l8-5 1-10 6 8 6-4-1 9 2 5 6 9-1 5-6 3-6-2-5-5-6 1-7 10Z"],
+    ["court-line", "M40 60c3-7 6-12 13-15m4-8 3 3m5 13 3-1"],
+    ["court-eye", "M60 42a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"],
     ["disc", "m58 25 3-4 6 3-3 4Z"],
     ["court-skin court-hand", "m62 26 1-4 2-3 2 1-1 3 3-1 1 2-4 5Z"],
   ] },
@@ -88,27 +90,25 @@ function motif(suit, parent, x, y, size) {
 function courtArt(suit, rank, art) {
   const inset = "translate(38 63) scale(.92) translate(-38 -63)";
   const king = rank === 10;
-  const offset = king ? " translate(-5 4)" : "";
-  const front = svgNode("g", { class: "court-half", transform: inset + offset });
+  const pose = king ? " translate(-5 4)"
+    : rank === 8 ? " translate(38 0) scale(.82 1) translate(-38 0)" : "";
+  const front = svgNode("g", { class: "court-half", transform: inset + pose });
   for (const [paint, d] of courts[rank].illustration) {
     svgNode("path", { class: paint, d }, front);
   }
   const mirrored = front.cloneNode(true);
-  mirrored.setAttribute("transform", `${inset} rotate(180 38 63)${offset}`);
+  mirrored.setAttribute("transform", `${inset} rotate(180 38 63)${pose}`);
   if (king) {
     svgNode("g", { class: "king-cut-top" }, art).append(front);
     svgNode("g", { class: "king-cut-bottom" }, art).append(mirrored);
   } else {
     art.append(mirrored, front);
   }
-  motif(suit, art, 54.5, 8, 17);
-}
-
-function aceCoins(art) {
-  const eagle = svgNode("g", { transform: "translate(38 63) scale(1.16) translate(-38 -63)" }, art);
-  svgNode("path", { class: "ink", d: "m38 32 8 9 17-11-3 16-8 12 11 8-14 3-11 20-11-20-14-3 11-8-8-12-3-16 17 11z" }, eagle);
-  svgNode("path", { class: "accent", d: "m32 26 4 3 2-5 2 5 4-3-2 8h-8z" }, eagle);
-  motif("coins", eagle, 25, 50, 26);
+  // One suit emblem per half, above the raised hand and clear of the rank.
+  const emblems = svgNode("g", { class: "court-emblems" }, art);
+  motif(suit, emblems, 49, 6.5, 24);
+  const reverse = svgNode("g", { transform: "rotate(180 38 63)" }, emblems);
+  motif(suit, reverse, 49, 6.5, 24);
 }
 
 export function createCardFace(suit, rank) {
@@ -119,11 +119,10 @@ export function createCardFace(suit, rank) {
   card.dataset.suit = suit;
   const art = svgNode("svg", { viewBox: "0 0 76 126", "aria-hidden": "true" }, card);
   for (const [x, y, rotate] of [[12, 19, ""], [64, 107, "rotate(180 64 107)"]]) {
-    const corner = svgNode("text", { x, y, transform: rotate, class: "card-rank", "text-anchor": "middle" }, art);
+    const corner = svgNode("text", { x, y, transform: rotate, class: court ? "card-rank card-rank-court" : "card-rank", "text-anchor": "middle" }, art);
     corner.textContent = short;
   }
   if (court) courtArt(suit, rank, art);
-  else if (rank === 1 && suit === "coins") aceCoins(art);
   else {
     const rows = pipRows[rank - 1];
     const size = pipSizes[rank - 1];
