@@ -22,10 +22,11 @@
 }
 .card-face svg { display: block; position: relative; width: 100%; }
 .card-rank { fill: var(--card-ink); font: bold 10px Georgia, serif; }
-.card-rank-court { font-size: 12px; }
 .card-face .ink { fill: var(--card-ink); }
 .card-face .disc { fill: var(--card-gold); }
 .card-face .accent { fill: var(--card-accent); }
+.card-face .sword-ridge { fill: #6f9cb1; }
+.card-face .cup-inner { fill: #762c25; }
 .court-half .court-skin { fill: #f5d2a3; }
 .court-half .court-horse { fill: #e6c19a; stroke: var(--card-ink); stroke-width: 1.25; stroke-linejoin: round; }
 .court-half .court-mane, .court-half .court-eye { fill: #493328; }
