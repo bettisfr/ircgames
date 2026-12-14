@@ -17,7 +17,9 @@ export const randomPolicy = pick => ({ moves }) => moves[pick(moves.length)];
 
 // What a bot in this seat decides: the move to make, or undefined when there is none.
 // accepts(move) says whether the rules take it on the real board.
-export const botLevels = game => ["random", ...Object.keys(game.botLevels ?? {})];
+// A game may give its own random bot (game.botLevels.random), such as one that knows
+// when to pass; it stays the first, plain "random" level.
+export const botLevels = game => ["random", ...Object.keys(game.botLevels ?? {}).filter(id => id !== "random")];
 export const validBotLevel = (game, level) => level !== "random" && Object.hasOwn(game.botLevels ?? {}, level);
 
 export function botDecision({ game, board, seat, starter, accepts, policy, pick }) {

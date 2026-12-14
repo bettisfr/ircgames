@@ -24,7 +24,8 @@
 //                      accept and lets the bot's policy pick one (js/table/bots.js)
 //   botFallback        the move a bot makes when the rules accept none of those, such as a pass
 //   botLevels          { id: policy } bots stronger than the random one, that the host may
-//                      seat instead; a policy is as in js/table/bots.js
+//                      seat instead; a policy is as in js/table/bots.js. A "random" entry
+//                      replaces the plain random bot (Go's knows when to pass)
 //   moveAnimationMs    a number or (move, before, after) → milliseconds; 0
 //   optionsLabel(options) → a short label for the chosen options beside the mode, such as "9×9"
 //   markForSeat(seat, starter), firstMark  identify each seat’s playing side

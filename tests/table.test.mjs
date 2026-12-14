@@ -127,7 +127,7 @@ test("Go boards too large for the topic arrive as steps and as a chunked snapsho
   const world = createWorld();
   const host = world.player("hostess", { game: "go" });
   let guest = world.player("visitor", { game: "go" });
-  seat(world, [host, guest]);
+  seat(world, [host, guest], { options: { size: 19 } });
   host.table.commands.start();
   world.run(100);
   const topic = JSON.parse(world.channels.get([...world.channels.keys()].find(name => name !== "#ircgames-lobby")).topic);
@@ -280,7 +280,7 @@ for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checker
     world.run(100);
     assert.equal(host.state.players.filter(Boolean).length, seats);
     assert.ok(host.state.players.slice(1).every(player => /^bot-\d$/.test(player)));
-    if (gameId === "go") assert.equal(host.state.options.size, 19);
+    if (gameId === "go") assert.equal(host.state.options.size, 9);
     host.table.commands.start();
     world.run(100);
     const game = host.view.game;

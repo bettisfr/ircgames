@@ -183,10 +183,10 @@ export function createWorld() {
 }
 
 // Seats the given players at a table the first one hosts.
-export function seat(world, [host, ...guests], { mode, teams } = {}) {
+export function seat(world, [host, ...guests], { mode, teams, options } = {}) {
   world.run(100);
   const game = host.view.game;
-  host.table.commands.create(mode ?? Object.keys(game.modes)[0]);
+  host.table.commands.create(mode ?? Object.keys(game.modes)[0], undefined, options);
   world.run(100);
   guests.forEach((guest, index) => {
     guest.table.commands.list();

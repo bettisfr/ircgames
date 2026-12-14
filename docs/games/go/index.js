@@ -1,13 +1,14 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
+import { easyPolicy, mediumPolicy, randomPolicy, strongPolicy } from "./bot.js";
 
 export const go = defineGame({
   title: "Go",
   category: "board",
   firstMark: "black",
   modes: { duel: { label: "1vs1", seats: 2 } },
-  // The goban: the full 19×19 or the quick 9×9.
-  options: [{ id: "size", choices: [9, 19], default: 19 }],
+  // The goban: the quick 9×9 by default, or the full 19×19.
+  options: [{ id: "size", choices: [9, 19], default: 9 }],
   initial: ({ options } = {}) => rules.initial(options?.size),
   restart: (board, { options } = {}) => rules.initial(options?.size ?? Math.sqrt(board.grid.length)),
   action: (board, move, { seat, starter }) => rules.action(board, seat, move, starter),
@@ -16,10 +17,9 @@ export const go = defineGame({
   validLastMove: rules.validLastMove,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
-  // Any empty point but its own eyes (which would only throw its groups away); it
-  // passes once the other player has passed, or when nothing else is left.
+  // Any empty point but its own eyes (which would only throw its groups away), and a
+  // pass once the other player has passed; nothing left, a pass.
   botMoves: board => {
-    if (board.passes) return ["pass"];
     const size = Math.sqrt(board.grid.length);
     const own = "BW"[board.next];
     const points = [...board.grid].flatMap((cell, point) => {
@@ -29,8 +29,10 @@ export const go = defineGame({
         .filter(([r, c]) => r >= 0 && r < size && c >= 0 && c < size);
       return neighbors.every(([r, c]) => board.grid[r * size + c] === own) ? [] : [point];
     });
-    return points.length ? points : ["pass"];
+    return points.length ? (board.passes ? ["pass", ...points] : points) : ["pass"];
   },
+  // The random bot passes once the other player has passed; the others decide.
+  botLevels: { random: randomPolicy, easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy },
   botFallback: "pass",
   optionsLabel: options => options?.size ? `${options.size}×${options.size}` : "",
   moveAnimationMs: rules.moveAnimationMs,
