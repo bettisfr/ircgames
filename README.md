@@ -62,3 +62,7 @@ For browser tests without a public IRC network, run `npm install`, `npx playwrig
 Browsers join the public IRC channel `#ircgames-lobby`. Selecting **Join** asks for open tables for the chosen game. Hosts reply directly with their table details. Each table uses a temporary channel, whose topic holds seats, revision and any board state that fits. For larger states, the host sends moves as compact updates and supplies a chunked snapshot when a guest reconnects. The host's browser validates moves.
 
 The acceptance test supports both a local IRC server and the public test setup through `IRCGAMES_TEST_URL`. On a shared network, follow the network's policies for lobby and table traffic. The prototype uses session nicknames and allows table members to write the topic so the host can reconnect. The game waits for the host to return after a disconnect.
+
+## License
+
+IRC Games is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).

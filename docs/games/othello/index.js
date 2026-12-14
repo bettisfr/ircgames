@@ -1,5 +1,6 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
+import { easyPolicy, mediumPolicy, strongPolicy } from "./bot.js";
 
 export const othello = defineGame({
   title: "Othello",
@@ -14,6 +15,7 @@ export const othello = defineGame({
   moveNotice: rules.moveNotice,
   turn: rules.turn,
   markForSeat: rules.markForSeat,
-  botMoves: () => [...Array(rules.size * rules.size).keys()],
+  botMoves: state => rules.legalMoves(state),
+  botLevels: { easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy },
   moveAnimationMs: rules.moveAnimationMs,
 });

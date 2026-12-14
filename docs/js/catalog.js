@@ -1,6 +1,6 @@
 import { webGames as games } from "../games/web.js";
 import { gamePreview } from "./game-art.js";
-import { nicknamePattern } from "./session.js";
+import { nicknamePattern, rememberNick, rememberedNick } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
 import { onLanguageChange, t } from "./i18n.js";
 import { readableName } from "./names.js";
@@ -12,9 +12,12 @@ const lists = {
 const profile = document.querySelector("#profile");
 const input = document.querySelector("#nickname");
 const status = document.querySelector("#profile-status");
-// A new player gets a readable name to keep or change; it is saved on the way to a game.
-let suggested = sessionStorage.getItem("nick") ? null : readableName();
-input.value = sessionStorage.getItem("nick") || suggested;
+// A new player gets a readable name to keep or change; it is saved on the way to a
+// game, and remembered in this browser for the next visit.
+const known = sessionStorage.getItem("nick") || rememberedNick();
+if (known) sessionStorage.setItem("nick", known);
+let suggested = known ? null : readableName();
+input.value = known || suggested;
 let profileMessage = "";
 
 function saveNickname() {
@@ -29,6 +32,7 @@ function saveNickname() {
     if (name) sessionStorage.setItem("nick", name);
     else sessionStorage.removeItem("nick");
   }
+  rememberNick(name);
   input.value = name;
   return true;
 }

@@ -50,3 +50,27 @@ export const configuredEndpoint = chosen && validEndpoint(chosen) ? chosen : def
 export const customEndpoint = configuredEndpoint !== defaultEndpoint;
 // The server's address without the protocol, for labels: "testnet.ergo.chat".
 export const endpointHost = value => new URL(value).host;
+
+// The nickname a player chose, kept in this browser (not a cookie: it never goes to a
+// server) so a new tab or a new visit starts with it. Each tab still holds the name it
+// plays under in sessionStorage.
+const nickKey = "ircgames-nick";
+export function rememberedNick() {
+  try {
+    return localStorage.getItem(nickKey);
+  } catch {
+    return null;
+  }
+}
+export function rememberNick(name) {
+  try {
+    if (name) localStorage.setItem(nickKey, name);
+    else localStorage.removeItem(nickKey);
+  } catch {
+    // Without storage the name lasts as long as the tab.
+  }
+}
+// The name this tab plays under: the one it had, else the one remembered, else a new one.
+export function tabNick(fresh) {
+  return sessionStorage.nick ||= rememberedNick() || fresh();
+}

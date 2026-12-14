@@ -84,7 +84,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, notic
     button.onclick = () => play(cell);
     grid.append(button);
   });
-  return [status, ...details, grid];
+  return [status, grid, ...details];
 }
 
 export function seatCounter(state, seat, { starter }) {

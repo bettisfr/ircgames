@@ -1,5 +1,6 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
+import { easyPolicy, mediumPolicy, strongPolicy } from "./bot.js";
 
 export const checkers = defineGame({
   title: "Italian checkers",
@@ -14,5 +15,6 @@ export const checkers = defineGame({
   turn: rules.turn,
   markForSeat: rules.markForSeat,
   botMoves: state => rules.checkersMoves(state.squares, state.color).map(move => move.path),
+  botLevels: { easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy },
   moveAnimationMs: rules.moveAnimationMs,
 });

@@ -6,7 +6,7 @@ import { actionFrom } from "../transport/wire.js";
 import { format, LOBBY, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js";
 import { privateSync } from "./sync/private.js";
 import { publicSync } from "./sync/public.js";
-import { botDecision, randomPolicy } from "./bots.js";
+import { botDecision, randomPolicy, validBotLevel } from "./bots.js";
 
 const browserTimers = {
   setTimeout: (callback, ms) => setTimeout(callback, ms),
@@ -87,6 +87,10 @@ export function createTable({
           && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < (1 << mode.seats) - 1))
           && (item.bots === undefined || (Number.isInteger(item.bots) && item.bots > 0 && item.bots < (1 << mode.seats)
             && item.players.every((player, seat) => !((item.bots >> seat) & 1) || (player !== null && player !== item.host))))
+          // A stronger bot's level, by seat (null: random); only for bot seats.
+          && (item.botLevels === undefined || (Array.isArray(item.botLevels) && item.botLevels.length === mode.seats
+            && item.botLevels.some(Boolean) && item.botLevels.every((level, seat) => level === null
+              || (((item.bots ?? 0) >> seat) & 1 && validBotLevel(game, level)))))
           && (item.board === null || (item.players.every(Boolean) &&
             (item.remote === true ? item.board === undefined
               : audience === null || !game.privateHands
@@ -183,20 +187,23 @@ export function createTable({
     },
     play,
     // Host, before the start: a random bot takes a free seat.
-    addBot(seat) {
+    // level: "random", or one of the game's botLevels.
+    addBot(seat, level = "random") {
       if (!state || state.host !== nick || state.board !== null || state.players[seat] !== null) return;
+      const game = games[gameId];
+      if (level !== "random" && !validBotLevel(game, level)) return;
       const name = botNames.find(candidate => !state.players.includes(candidate));
       if (!name) return;
       const players = [...state.players];
       players[seat] = name;
-      publish({ players, bots: (state.bots ?? 0) | (1 << seat) });
+      publish({ players, bots: (state.bots ?? 0) | (1 << seat), botLevels: withLevel(seat, level === "random" ? null : level) });
     },
     removeBot(seat) {
       if (!state || state.host !== nick || state.board !== null || !((state.bots ?? 0) >> seat & 1)) return;
       const players = [...state.players];
       players[seat] = null;
       const bots = (state.bots ?? 0) & ~(1 << seat);
-      publish({ players, bots: bots || undefined });
+      publish({ players, bots: bots || undefined, botLevels: withLevel(seat, null) });
     },
     rematch() {
       if (state.host === nick) acceptRematch(nick, state.round ?? 0);
@@ -342,6 +349,13 @@ export function createTable({
     }, duration);
   }
 
+  // The bot levels with this seat's set (null: random), or undefined when all are random.
+  function withLevel(seat, level) {
+    const levels = state.botLevels ? [...state.botLevels] : state.players.map(() => null);
+    levels[seat] = level;
+    return levels.some(Boolean) ? levels : undefined;
+  }
+
   function publish(changes, step) {
     updateState({ ...state, ...changes, rev: state.rev + 1 });
     syncFor(gameId).publish(io, step);
@@ -360,15 +374,32 @@ export function createTable({
     const seat = game.turn(state.board, state.starter ?? 0);
     if (!Number.isInteger(seat) || !((state.bots >> seat) & 1)) return;
     const rev = state.rev;
+    // The bot starts thinking once the last move has been shown, and plays no sooner
+    // than a short pause after it, however fast it decides: a bot that thinks long
+    // (an engine in a worker) thinks during the pause.
+    const earliest = Math.max(animationUntil, now()) + botDelayMs;
     botTimer = timers.setTimeout(() => {
       if (!state || state.rev !== rev || !ready || !joined) return;
       const bot = state.players[seat];
-      const move = botDecision({
-        game, board: state.board, seat, starter: state.starter ?? 0, policy: botPolicy,
+      const level = state.botLevels?.[seat];
+      const decided = botDecision({
+        game, board: state.board, seat, starter: state.starter ?? 0, pick: botPick,
+        policy: level ? game.botLevels[level] : botPolicy,
         accepts: candidate => moveChanges(bot, candidate) !== null,
       });
-      if (move !== undefined) applyMove(bot, move);
-    }, Math.max(0, animationUntil - now()) + botDelayMs);
+      // By the time it answers the table may have moved on, or been left.
+      const play = move => {
+        if (!state || state.rev !== rev || !ready || !joined || move === undefined) return;
+        if (moveChanges(bot, move) !== null) applyMove(bot, move);
+      };
+      const playInTime = move => {
+        const wait = earliest - now();
+        if (wait > 0) botTimer = timers.setTimeout(() => play(move), wait);
+        else play(move);
+      };
+      if (typeof decided?.then === "function") decided.then(playInTime);
+      else playInTime(decided);
+    }, Math.max(0, animationUntil - now()));
   }
 
   function moveChanges(sender, action) {

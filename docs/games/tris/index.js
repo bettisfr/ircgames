@@ -1,5 +1,6 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
+import { easyPolicy, perfectPolicy } from "./bot.js";
 
 export const tris = defineGame({
   title: "Tic-tac-toe",
@@ -13,4 +14,5 @@ export const tris = defineGame({
   turn: rules.turn,
   markForSeat: rules.markForSeat,
   botMoves: () => [...Array(9).keys()],
+  botLevels: { easy: easyPolicy, perfect: perfectPolicy },
 });

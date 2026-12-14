@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createWorld, playTurn, seat } from "./support/world.mjs";
 import { games } from "../docs/games/index.js";
 import { captureOptions, fishing, playableCards } from "../docs/games/cards/rules.js";
+import { markForSeat as trisMark, result as trisResult } from "../docs/games/tris/rules.js";
 
 // States compared as they travel over IRC, where undefined fields disappear.
 const sameState = (actual, expected) => assert.deepEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(JSON.stringify(expected)));
@@ -289,8 +290,10 @@ for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checker
       if (board.breakdown) host.table.commands.play("deal");
       else if (game.turn(board, host.state.starter ?? 0) === 0) {
         const moves = game.botMoves(board, 0, host.state.starter ?? 0).filter(move => game.action(board, move, context()) !== null);
-        // At Go the host passes after a while, and the bot then passes too.
-        host.table.commands.play(gameId === "go" && step > 60 ? "pass" : moves[step % moves.length]);
+        // At Go the host passes after a while, and the bot then passes too. At checkers
+        // random kings may go round for ever: after a long while the host resigns.
+        host.table.commands.play(gameId === "go" && step > 60 ? "pass"
+          : gameId === "checkers" && step > 2000 ? "resign" : moves[step % moves.length]);
       }
       world.run(3000);
     }
@@ -302,6 +305,39 @@ for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checker
     assert.equal(game.finished(host.state.board), false);
   });
 }
+
+test("the host may seat the unbeatable tris bot: guests see its level, and it never loses", () => {
+  const world = createWorld();
+  const host = world.player("hostess");
+  const guest = world.player("watcher");
+  seat(world, [host]);
+  host.table.commands.addBot(1, "nonsense");
+  world.run(100);
+  assert.deepEqual(host.state.players, ["hostess", null]);
+  host.table.commands.addBot(1, "perfect");
+  world.run(100);
+  assert.deepEqual(host.state.botLevels, [null, "perfect"]);
+  guest.table.commands.enter(host.view.room);
+  world.run(500);
+  assert.deepEqual(guest.state.botLevels, [null, "perfect"]);
+  host.table.commands.start();
+  world.run(100);
+  const game = host.view.game;
+  // Several matches, each one starting in turn: the host always plays the first free
+  // cell, and never wins.
+  for (let match = 0; match < 6; match++) {
+    for (let step = 0; step < 20 && !game.finished(host.state.board); step++) {
+      const board = host.state.board;
+      if (game.turn(board, host.state.starter ?? 0) === 0) host.table.commands.play(board.indexOf("."));
+      world.run(3000);
+    }
+    assert.ok(game.finished(host.state.board));
+    assert.notEqual(trisResult(host.state.board), trisMark(0, host.state.starter ?? 0), "the bot lost");
+    host.table.commands.rematch();
+    world.run(100);
+  }
+  assert.deepEqual(host.state.botLevels, [null, "perfect"]);
+});
 
 test("a bot's seat can be emptied again, and nobody on IRC can move for a bot", () => {
   const world = createWorld();
@@ -349,5 +385,52 @@ test("a Go bot with no legal point left passes instead of waiting forever", () =
     assert.equal(host.state.board.passes, 1);
   } finally {
     games.go = go;
+  }
+});
+
+test("a bot that answers later plays its move, and its answer is dropped once the host has left", async () => {
+  const saved = games.tris;
+  // A level whose answer the test releases by hand.
+  let release;
+  games.tris = { ...saved, botLevels: { ...saved.botLevels, later: ({ moves }) => new Promise(resolve => { release = () => resolve(moves.at(-1)); }) } };
+  const tris = games.tris;
+  try {
+    const world = createWorld();
+    const host = world.player("hostess");
+    seat(world, [host], { starter: 0 });
+    host.table.commands.addBot(1, "later");
+    world.run(100);
+    host.table.commands.start();
+    world.run(100);
+    const starter = host.state.starter ?? 0;
+    if (tris.turn(host.state.board, starter) === 0) {
+      host.table.commands.play(0);
+      world.run(100);
+    }
+    world.run(3000);
+    // The bot is thinking: nothing yet.
+    const before = host.state.rev;
+    assert.equal(typeof release, "function");
+    release();
+    await new Promise(resolve => setImmediate(resolve));
+    world.run(10);
+    assert.equal(host.state.rev, before + 1, "the late move was played");
+
+    // Now the table moves on while the bot thinks: its answer is dropped.
+    release = null;
+    const free = host.state.board.indexOf(".");
+    host.table.commands.play(free);
+    world.run(3000);
+    assert.equal(typeof release, "function");
+    // The host leaves while the bot thinks: its answer comes to no table, and is dropped.
+    host.table.commands.leave();
+    world.run(10);
+    assert.equal(host.state, null);
+    release();
+    await new Promise(resolve => setImmediate(resolve));
+    world.run(10);
+    assert.equal(host.state, null, "a late answer after leaving is dropped");
+  } finally {
+    games.tris = saved;
   }
 });

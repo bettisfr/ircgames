@@ -5,7 +5,7 @@ import { games } from "../../games/index.js";
 import { webGames } from "../../games/web.js";
 import { tableChat } from "./chat.js";
 import { myTurn, renderTable, seatArrivalMs } from "./view.js";
-import { configuredEndpoint, customEndpoint } from "../session.js";
+import { configuredEndpoint, customEndpoint, tabNick } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
 import { createTable } from "./core.js";
 import { onLanguageChange, t } from "../i18n.js";
@@ -39,7 +39,7 @@ function labelDialog() {
 }
 labelDialog();
 
-const nick = sessionStorage.nick ||= readableName();
+const nick = tabNick(readableName);
 identity.textContent = nick;
 
 // An invitation link (?table=<id>#game) seats the player straight at that table.

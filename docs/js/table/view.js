@@ -1,4 +1,5 @@
 import { seatRound } from "../ui/seats.js";
+import { botLevels } from "./bots.js";
 import { gamePreview } from "../game-art.js";
 import { button, element } from "../ui/controls.js";
 import { t } from "../i18n.js";
@@ -209,8 +210,9 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
     else if (index === starter) label.textContent += ` · ${t("table.starts")}`;
     const details = element("div", "", "waiting-seat-details");
     const bot = Boolean(((state.bots ?? 0) >> index) & 1);
+    const level = state.botLevels?.[index] ?? "random";
     details.append(label, element("strong", player === nick ? t("table.you", { name: player })
-      : bot ? t("table.botName", { name: player }) : player || t("table.openSeat")));
+      : bot ? t("table.botName", { name: player, level: t(`bot.level.${level}`) }) : player || t("table.openSeat")));
     item.append(token, details);
     // The host may seat a random bot in a free seat, to try a game alone, and take it out.
     // (Short labels, so the seat keeps its room; the full action is the button's name.)
@@ -220,7 +222,10 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
       control.title = name;
       return control;
     };
-    if (hosting && !player) item.append(seatButton(t("table.bot"), t("table.addBot"), "create", () => commands.addBot(index)));
+    // A game with stronger bots: the button opens a small menu of levels.
+    const levels = botLevels(game);
+    if (hosting && !player && levels.length === 1) item.append(seatButton(t("table.bot"), t("table.addBot"), "create", () => commands.addBot(index)));
+    else if (hosting && !player) item.append(botMenu(levels, index, !ready || !joined, level => commands.addBot(index, level)));
     else if (hosting && bot) item.append(seatButton("", t("table.removeBot"), "cancel", () => commands.removeBot(index)));
     seats.append(item);
   });
@@ -259,6 +264,52 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
 // The players of a board game, as in the card games: you first, the other player at
 // your right, the arrow between; each with their mark and the game's counter (discs,
 // pieces taken). The seat to move lights up, so no "your turn" line is needed.
+// "+ Bot ▾": a menu of the game's bot levels under the button. It stays open across
+// redraws, and closes on a choice, on Escape or on a tap elsewhere.
+let openBotMenu = null;
+function botMenu(levels, seat, disabled, choose) {
+  const wrap = element("div", "", "bot-menu");
+  const toggle = button(t("table.bot"), "create", () => {
+    openBotMenu = openBotMenu === seat ? null : seat;
+    show(openBotMenu === seat);
+  }, { disabled });
+  toggle.classList.add("bot-menu-toggle");
+  toggle.setAttribute("aria-haspopup", "menu");
+  toggle.setAttribute("aria-label", t("table.addBot"));
+  const menu = element("div", "", "bot-menu-list");
+  menu.setAttribute("role", "menu");
+  menu.append(...levels.map(id => {
+    const option = element("button", t(`bot.level.${id}`), "bot-menu-item");
+    option.type = "button";
+    option.setAttribute("role", "menuitem");
+    option.setAttribute("aria-label", t("table.addBotLevel", { level: t(`bot.level.${id}`) }));
+    option.onclick = () => {
+      openBotMenu = null;
+      choose(id);
+    };
+    return option;
+  }));
+  function show(open) {
+    menu.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    const close = event => {
+      if (event.type === "keydown" ? event.key !== "Escape" : wrap.contains(event.target)) return;
+      openBotMenu = null;
+      show(false);
+      if (event.type === "keydown") toggle.focus();
+    };
+    // From the next tick, so the tap that opened it does not close it.
+    setTimeout(() => {
+      document.addEventListener("pointerdown", close, { once: true, capture: true });
+      document.addEventListener("keydown", close, { once: true });
+    });
+  }
+  show(!disabled && openBotMenu === seat);
+  wrap.append(toggle, menu);
+  return wrap;
+}
+
 function seatStrip({ game, state, nick, transition }, view, seat, turn, finished) {
   const starter = state.starter ?? 0;
   const own = seat >= 0 ? seat : 0;
@@ -298,6 +349,10 @@ function boardView(screen, actions, context, seat) {
       if (status?.matches(".your-turn, .waiting-turn") && !status.matches(".game-status-event")) status.classList.add("game-status-quiet");
     }
   }
+  // The board never moves: what the status line tells (the end, check, a pass) shows
+  // under it, not above.
+  const statusAt = game.privateHands ? -1 : nodes.findIndex(node => node.matches?.(".game-status"));
+  if (statusAt >= 0 && statusAt + 1 < nodes.length) nodes.splice(statusAt + 1, 0, ...nodes.splice(statusAt, 1));
   screen.append(...nodes);
   if (game.finished(state.board) && seat >= 0) {
     const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
@@ -333,11 +388,12 @@ export function renderTable(screen, context) {
         const optionsLabel = game.optionsLabel?.(state.options);
         const size = optionsLabel ? ` · ${optionsLabel}` : "";
         // "Leave the table" sits in the heading, beside the mode, in every game.
-        const leave = button(t("table.leave"), "exit", commands.leave);
+        // An arrow out of a frame and a short word, on every screen; the full action is
+        // its name, for screen readers and as a tooltip.
+        const leave = button(t("table.leaveShort"), "exit", commands.leave);
         leave.classList.add("match-leave");
-        // On phones only the door shows (the words stay for screen readers and as a tooltip).
         leave.title = t("table.leave");
-        leave.lastChild.replaceWith(element("span", t("table.leave"), "match-leave-text"));
+        leave.setAttribute("aria-label", t("table.leave"));
         heading.append(title, leave, element("span", game.modes[state.mode].label + size, "waiting-count"));
         screen.append(heading);
         if (state.remote) {

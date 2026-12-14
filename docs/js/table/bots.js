@@ -4,18 +4,36 @@
 // (a search, or a model trained by reinforcement learning) can take the random
 // one's place without touching the table.
 //
-//   policy({ game, view, seat, starter, moves }) → one of moves
+//   policy({ game, view, seat, starter, moves, pick }) → one of moves, or a promise of one
+//
+// A policy may think elsewhere (an engine in a worker) and answer later; a move it
+// gives that is not one of moves, or a failure, falls back to a random move.
+//
+// pick(n) is a random index below n, for a policy to break ties. A game offers its
+// own stronger policies as game.botLevels; "random" is always there.
 
 // The baseline: any legal move, at random.
 export const randomPolicy = pick => ({ moves }) => moves[pick(moves.length)];
 
 // What a bot in this seat decides: the move to make, or undefined when there is none.
 // accepts(move) says whether the rules take it on the real board.
-export function botDecision({ game, board, seat, starter, accepts, policy }) {
+export const botLevels = game => ["random", ...Object.keys(game.botLevels ?? {})];
+export const validBotLevel = (game, level) => level !== "random" && Object.hasOwn(game.botLevels ?? {}, level);
+
+export function botDecision({ game, board, seat, starter, accepts, policy, pick }) {
   const view = game.view(board, seat);
   const moves = (game.botMoves?.(view, seat, starter) ?? []).filter(accepts);
   // No move the rules accept (at Go, every free point a suicide or a repeat): the
   // game's fallback, such as a pass.
   if (!moves.length) return game.botFallback;
-  return policy({ game, view, seat, starter, moves });
+  const fallback = () => moves[pick(moves.length)];
+  const key = JSON.stringify;
+  const checked = move => moves.some(candidate => key(candidate) === key(move)) ? move : fallback();
+  let chosen;
+  try {
+    chosen = policy({ game, view, seat, starter, moves, pick });
+  } catch {
+    return fallback();
+  }
+  return typeof chosen?.then === "function" ? chosen.then(checked, fallback) : checked(chosen);
 }
