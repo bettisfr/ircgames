@@ -1,8 +1,9 @@
 import { moveAnimationMs } from "./timing.js";
 import { defineGame } from "../define.js";
 import { accusiModes, applyCardMove, briscolaMatches, captureOptions, cardRules, finished, matchTarget, playableCards, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
-import { asView, isView, privateView, validBoard, validView } from "./views.js";
+import { asView, isView, privateView, readView, validBoard, validView } from "./views.js";
 import * as briscolaBots from "./briscola-bot.js";
+import { expertPolicy as briscolaExpert } from "./briscola-net.js";
 import * as tressetteBots from "./tressette-bot.js";
 import * as scopaBots from "./scopa-bot.js";
 
@@ -12,7 +13,10 @@ const teams = { label: "2vs2", seats: 4 };
 // Guests only ever hold a view (an array); the host holds the whole board.
 // The bots each game offers beyond the random one.
 const levels = {
-  briscola: { easy: briscolaBots.easyPolicy, medium: briscolaBots.mediumPolicy, strong: briscolaBots.strongPolicy },
+  // The expert's network was trained for two players; at four it plays as the strong bot.
+  briscola: { easy: briscolaBots.easyPolicy, medium: briscolaBots.mediumPolicy, strong: briscolaBots.strongPolicy,
+    expert: context => readView(context.view).sizes.length === 2
+      ? briscolaExpert(context) : briscolaBots.strongPolicy(context) },
   tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy },
   scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },

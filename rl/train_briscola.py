@@ -160,6 +160,8 @@ def main():
     parser.add_argument("--entropy", type=float, default=0.01)
     parser.add_argument("--every", type=int, default=50)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--start", type=int, default=1, help="with --resume and no checkpoint: the iteration to count from")
+    parser.add_argument("--resume", action="store_true", help="go on from the last checkpoint in --out")
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -169,9 +171,27 @@ def main():
     net = Net(args.hidden).to(device)
     optimizer = torch.optim.Adam(net.parameters(), lr=args.lr)
     pool = [copy.deepcopy(net).eval()]
+    first = 1
+    if args.resume:
+        saved = torch.load(out / "checkpoint.pt", map_location=device) if (out / "checkpoint.pt").exists() else None
+        if saved:
+            net.load_state_dict(saved["net"])
+            optimizer.load_state_dict(saved["optimizer"])
+            pool = []
+            for state in saved["pool"]:
+                old = Net(args.hidden).to(device)
+                old.load_state_dict(state)
+                pool.append(old.eval())
+            first = saved["iteration"] + 1
+        else:
+            # A run from before checkpoints: the weights alone.
+            net.load_state_dict(torch.load(out / "net.pt", map_location=device))
+            pool = [copy.deepcopy(net).eval()]
+            first = args.start
+        print(f"resumed at iteration {first}", flush=True)
     print(f"device {device}, {sum(p.numel() for p in net.parameters())} weights", flush=True)
     started = time.time()
-    for it in range(1, args.iters + 1):
+    for it in range(first, args.iters + 1):
         # Half the time against itself, half against an earlier copy, so it does not
         # learn to beat only its own latest habits.
         opponent = None if rng.random() < .5 else pool[rng.integers(len(pool))]
@@ -185,6 +205,9 @@ def main():
             print(f"it {it} {time.time() - started:.0f}s policy {policy_loss:.3f} value {value_loss:.3f} "
                   f"vs random {random_score} vs oldest {old_score}", flush=True)
             torch.save(net.state_dict(), out / "net.pt")
+            torch.save({"net": net.state_dict(), "optimizer": optimizer.state_dict(),
+                        "pool": [old.state_dict() for old in pool], "iteration": it}, out / "checkpoint.pt")
+            export(net, out / f"weights-{it}.json") if it % 1000 == 0 else None
             export(net, out / "weights.json")
 
 

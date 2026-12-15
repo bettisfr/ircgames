@@ -12,8 +12,8 @@ const decide = (level, board, seat) => {
 // Cards: suit * 10 + rank - 1, suits coins, cups, clubs, swords.
 const card = (rank, cardSuit) => cardSuit * 10 + rank - 1;
 
-test("briscola offers random, easy, medium and strong", () => {
-  assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong"]);
+test("briscola offers random, easy, medium, strong and expert", () => {
+  assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong", "expert"]);
 });
 
 test("briscola bots remember the cards played, not the hidden hands", () => {
