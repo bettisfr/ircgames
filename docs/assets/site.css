@@ -441,14 +441,17 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .waiting-art .mini-board, .waiting-art.preview-go .go-board { width: clamp(3.8rem, 15vw, 5.5rem); }
 #screen .waiting-art .mini-card { width: clamp(2.1rem, 8vw, 3rem); }
 .waiting-status { margin-top: .75rem; font-size: .9rem; }
+/* Each seat needs room for its label, name and the bot menu: two seats a row, four
+   as a two-by-two, one a row on a phone. */
 .waiting-seats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: .6rem;
   margin: .75rem 0 0;
   padding: 0;
   list-style: none;
 }
+.waiting-seats:has(> li:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), calc(50% - .3rem))); }
 .waiting-seats li {
   display: flex;
   align-items: center;

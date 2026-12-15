@@ -134,7 +134,6 @@
 }
 .card-pile:not(:has(.card-back)) { width: 5.2rem; }
 .card-pile:not(:has(.card-back)) .card-pile-trump { left: 1.1rem; }
-.card-pile .card-pile-drawn { opacity: .45; }
 .card-deck-text { display: grid; gap: .15rem; min-width: 0; }
 .card-deck-text p { margin: 0; }
 .card-trump-line { display: flex; align-items: baseline; gap: .4rem; font-size: 1.05rem; }

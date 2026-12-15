@@ -2,13 +2,25 @@ import { moveAnimationMs } from "./timing.js";
 import { defineGame } from "../define.js";
 import { accusiModes, applyCardMove, briscolaMatches, captureOptions, cardRules, finished, matchTarget, playableCards, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
 import { asView, isView, privateView, validBoard, validView } from "./views.js";
+import * as briscolaBots from "./briscola-bot.js";
+import * as tressetteBots from "./tressette-bot.js";
+import * as scopaBots from "./scopa-bot.js";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
 
 // Guests only ever hold a view (an array); the host holds the whole board.
+// The bots each game offers beyond the random one.
+const levels = {
+  briscola: { easy: briscolaBots.easyPolicy, medium: briscolaBots.mediumPolicy, strong: briscolaBots.strongPolicy },
+  tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy },
+  scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },
+  scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },
+};
+
 function cardGame(kind, title, modes, options) {
   return defineGame({
+    botLevels: levels[kind],
     title, category: "card", modes, privateHands: true, options,
     moveAnimationMs: moveAnimationMs(kind),
     initial: ({ seats, starter, options: chosen }) => startDeal(kind, seats, starter, [0, 0], 1, cardRules(kind, chosen)),
@@ -23,6 +35,14 @@ function cardGame(kind, title, modes, options) {
     },
     view: (board, seat) => isView(board) ? board : privateView(kind, board, seat),
     turn: board => asView(kind, board).turn,
+    // What every player has seen go: the cards each side has taken. The host's board
+    // has them; a guest's view does not, and a guest never runs a bot.
+    botMemory: board => isView(board) ? null : {
+      won: board.won.map(cards => [...cards]),
+      sweeps: [...board.sweeps], lastCapture: board.lastCapture, opening: board.opening,
+      // Tressette: the suits each seat has shown it lacks, and the cards each drew face up.
+      ...(board.voids ? { voids: [...board.voids], drawn: board.drawn.map(cards => [...cards]) } : {}),
+    },
     // A card the rules let this seat play; in scopa, with each capture it could make.
     // From the bot's own view: its hand and the table, never the other hands.
     botMoves: view => {

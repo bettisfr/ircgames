@@ -91,8 +91,12 @@ export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1,
   const trump = kind === "briscola" ? stock.at(-1) : null;
   // accusi: null until a player's first card, then what that player declared.
   const accusi = rules && rules.accusi !== "none" ? Array(seats).fill(null) : undefined;
+  // In tressette everyone sees, and a player remembers, who has shown no card of a suit
+  // led (voids, one bit per suit) and the cards each player drew face up (drawn).
+  const memory = kind === "tressette"
+    ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []) } : {};
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
-    won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules };
+    won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
 }
 
 export function captureOptions(table, card) {
@@ -216,6 +220,12 @@ function trickMove(kind, state, seat, card) {
   state.turn = (seat + 1) % seats;
   if (state.table.length < seats) return;
   const winner = (state.turn + trickWinner(kind, state.table, state.trump)) % seats;
+  // state.turn leads the trick again: card i was played by seat state.turn + i.
+  if (state.voids) {
+    state.table.forEach((card, index) => {
+      if (suit(card) !== suit(state.table[0])) state.voids[(state.turn + index) % seats] |= 1 << suit(state.table[0]);
+    });
+  }
   state.won[team(winner)].push(...state.table);
   // The trick in seat order (state.turn is its leader again): index i is seat i's card,
   // so the last trick can show who played what.
@@ -223,7 +233,10 @@ function trickMove(kind, state, seat, card) {
   state.table = [];
   state.turn = state.lastCapture = winner;
   state.shown = kind === "tressette" ? state.stock.slice(0, seats) : [];
-  if (state.stock.length) deal(state.stock, state.hands, 1, winner);
+  if (state.stock.length) {
+    state.stock.slice(0, seats).forEach((card, offset) => state.drawn?.[(winner + offset) % seats].push(card));
+    deal(state.stock, state.hands, 1, winner);
+  }
   if (!state.hands.some(hand => hand.length)) finish(kind, state);
 }
 

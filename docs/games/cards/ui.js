@@ -49,6 +49,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const shownHand = dealing && seat >= 0
     ? previousHand.filter(card => !table.includes(card) && !(last ?? []).includes(card))
     : drawing && previousHand ? hand.filter(card => previousHand.includes(card)) : hand;
+  // The stock as it was until the drawn cards leave it: they leave once the trick is gone.
+  const shownStock = drawing ? earlier.stock : stock;
   const leadTurn = taking ? earlier?.turn : turn;
   const playedCount = taking && previous ? trickLength(previous) : table.length;
   const lead = !isFishing && Number.isInteger(leadTurn)
@@ -143,14 +145,15 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const deckInfo = element("div", "", `card-deck-info card-deck-${kind}`);
   const pile = element("div", "", "card-pile");
   pile.setAttribute("aria-hidden", "true");
-  if (trump !== null) {
+  // Once drawn, the trump card is in a hand and no longer on the deck: the empty spot
+  // stays, so the last cards drawn still fly from where the deck was.
+  if (trump !== null && shownStock) {
     const face = cardFace(trump);
     face.classList.add("card-pile-trump");
-    if (!stock) face.classList.add("card-pile-drawn");
     pile.append(face);
   }
-  if (stock) pile.append(createCardBack());
-  if (pile.children.length) deckInfo.append(pile);
+  if (shownStock) pile.append(createCardBack());
+  if (pile.children.length || trump !== null) deckInfo.append(pile);
   const deckText = element("div", "", "card-deck-text");
   if (trump !== null) {
     const trumpLine = element("p", "", "card-trump-line");
@@ -158,7 +161,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     trumpLine.setAttribute("aria-label", `${t("cards.trump")}: ${cardLabel(trump)}`);
     deckText.append(trumpLine);
   }
-  deckText.append(element("p", t("cards.stock", { number, stock }), "muted"));
+  // A briscola of a single deal has no deal number worth showing.
+  const single = kind === "briscola" && bestOf === 1;
+  deckText.append(element("p", single ? t("cards.stockOnly", { stock: shownStock }) : t("cards.stock", { number, stock: shownStock }), "muted"));
   deckInfo.append(deckText);
   body.append(deckInfo);
   // Declarations, shown for a few seconds from when this page first sees them; the
@@ -338,7 +343,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   }
   // Once the stock is empty and its last drawn cards are gone, the row has nothing
   // left to show (briscola keeps it for the trump), so it goes all at once.
-  if (!stock && trump === null && !deckInfo.querySelector(".card-draws")) deckInfo.remove();
+  if (!shownStock && trump === null && !deckInfo.querySelector(".card-draws")) deckInfo.remove();
   if (last && !taking) {
     const summary = element("details", "", "card-last");
     // Every play redraws the table: the panel stays open if the player opened it.

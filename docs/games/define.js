@@ -22,6 +22,9 @@
 //   botMoves(view, seat, starter) → the moves a bot in this seat may try, from what the
 //                      seat sees (view(board, seat)); the table keeps those the rules
 //                      accept and lets the bot's policy pick one (js/table/bots.js)
+//   botMemory(board, seat) → what a player in this seat has seen played so far and may
+//                      remember (public facts only, never another seat's hand), handed
+//                      to the bot's policy as memory; for card games, the cards played
 //   botFallback        the move a bot makes when the rules accept none of those, such as a pass
 //   botLevels          { id: policy } bots stronger than the random one, that the host may
 //                      seat instead; a policy is as in js/table/bots.js. A "random" entry

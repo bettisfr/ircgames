@@ -4,7 +4,10 @@
 // (a search, or a model trained by reinforcement learning) can take the random
 // one's place without touching the table.
 //
-//   policy({ game, view, seat, starter, moves, pick }) → one of moves, or a promise of one
+//   policy({ game, view, seat, starter, moves, pick, memory }) → one of moves, or a promise of one
+//
+// memory is what the seat has seen played and may remember (game.botMemory), such as
+// the cards already gone in a card game; the view alone shows only the table now.
 //
 // A policy may think elsewhere (an engine in a worker) and answer later; a move it
 // gives that is not one of moves, or a failure, falls back to a random move.
@@ -33,7 +36,8 @@ export function botDecision({ game, board, seat, starter, accepts, policy, pick 
   const checked = move => moves.some(candidate => key(candidate) === key(move)) ? move : fallback();
   let chosen;
   try {
-    chosen = policy({ game, view, seat, starter, moves, pick });
+    const memory = game.botMemory?.(board, seat);
+    chosen = policy({ game, view, seat, starter, moves, pick, memory });
   } catch {
     return fallback();
   }
