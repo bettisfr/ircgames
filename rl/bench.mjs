@@ -3,10 +3,11 @@
 // Each deal is played twice, the net in either seat, so the cards even out.
 import { readFile } from "node:fs/promises";
 import { games } from "../docs/games/index.js";
-import { netCard, unpack } from "../docs/games/cards/briscola-net.js";
+import { expertCard, netCard, unpack } from "../docs/games/cards/briscola-net.js";
 import { startDeal } from "../docs/games/cards/rules.js";
 
-const [, , path, level = "strong", count = "200"] = process.argv;
+const [, , path, level = "strong", count = "200", mode = "net"] = process.argv;
+// mode: net, the network alone; search, the expert (the network inside the search).
 const net = unpack(JSON.parse(await readFile(path, "utf8")));
 const game = games.briscola;
 const pick = n => Math.floor(Math.random() * n);
@@ -21,7 +22,7 @@ for (let index = 0; index < Number(count); index++) {
       const view = game.view(board, seat);
       const moves = game.botMoves(view);
       const memory = game.botMemory(board, seat);
-      const move = seat === netSeat ? netCard(net, view, memory, seat, moves)
+      const move = seat === netSeat ? (mode === "search" ? expertCard(net, view, memory, seat, moves) : netCard(net, view, memory, seat, moves))
         : await other({ game, view, seat, starter: index % 2, moves, pick, memory });
       board = game.action(board, move, { seat, hostSeat: 0 });
     }
@@ -31,4 +32,4 @@ for (let index = 0; index < Number(count); index++) {
   }
 }
 const deals = wins + ties + losses;
-console.log(`net vs ${level}: ${wins}-${ties}-${losses} of ${deals} (${(100 * (wins + ties / 2) / deals).toFixed(1)}%), mean margin ${(2 * margin / deals).toFixed(1)}`);
+console.log(`${mode} vs ${level}: ${wins}-${ties}-${losses} of ${deals} (${(100 * (wins + ties / 2) / deals).toFixed(1)}%), mean margin ${(2 * margin / deals).toFixed(1)}`);
