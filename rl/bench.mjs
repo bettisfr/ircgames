@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { games } from "../docs/games/index.js";
 import { expertCard, expertMove, netCard, unpack } from "../docs/games/cards/briscola-net.js";
 import { startDeal } from "../docs/games/cards/rules.js";
+import { briscolaBotPolicy } from "./briscolabot.mjs";
 
 const [, , path, level = "strong", count = "200", mode = "net"] = process.argv;
 // mode: net, the network alone; end, the network and the exact endgame; value, that and
@@ -12,7 +13,10 @@ const [, , path, level = "strong", count = "200", mode = "net"] = process.argv;
 const net = unpack(JSON.parse(await readFile(path, "utf8")));
 const game = games.briscola;
 const pick = n => Math.floor(Math.random() * n);
-const other = level === "random" ? ({ moves }) => moves[pick(moves.length)] : game.botLevels[level];
+// level: one of the site's bots, or briscolabot / briscolabot-greedy (weights in BRISCOLABOT).
+const other = level === "random" ? ({ moves }) => moves[pick(moves.length)]
+  : level.startsWith("briscolabot") ? briscolaBotPolicy(JSON.parse(await readFile(process.env.BRISCOLABOT, "utf8")), { greedy: level.endsWith("greedy") })
+  : game.botLevels[level];
 let wins = 0, ties = 0, losses = 0, margin = 0;
 for (let index = 0; index < Number(count); index++) {
   const dealt = startDeal("briscola", 2, index % 2);
@@ -24,7 +28,8 @@ for (let index = 0; index < Number(count); index++) {
       const moves = game.botMoves(view);
       const memory = game.botMemory(board, seat);
       const move = seat === netSeat ? (mode === "search" ? expertCard(net, view, memory, seat, moves) : mode === "end" ? expertMove(net, view, memory, seat, moves)
-        : mode === "value" ? expertMove(net, view, memory, seat, moves, { search: true }) : netCard(net, view, memory, seat, moves))
+        : mode === "value" ? expertMove(net, view, memory, seat, moves, { search: true })
+        : mode === "strong" ? game.botLevels.strong({ game, view, seat, moves, memory }) : netCard(net, view, memory, seat, moves))
         : await other({ game, view, seat, starter: index % 2, moves, pick, memory });
       board = game.action(board, move, { seat, hostSeat: 0 });
     }
