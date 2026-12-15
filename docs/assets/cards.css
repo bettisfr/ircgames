@@ -1,7 +1,9 @@
-.card-face[data-suit="coins"] { --card-ink: #af3629; --card-gold: #e7ae38; --card-accent: #d78a28; }
-.card-face[data-suit="cups"] { --card-ink: #294d3f; --card-gold: #e3b94a; --card-accent: #b73d2b; }
-.card-face[data-suit="clubs"] { --card-ink: #6b4028; --card-gold: #c7924f; --card-accent: #944d32; }
-.card-face[data-suit="swords"] { --card-ink: #315773; --card-gold: #d3a749; --card-accent: #a75440; }
+/* The figures dress in the colours of their suit: the coins in gold and red, the cups
+   in red and green, the clubs in green and orange, the swords in blue and red. */
+.card-face[data-suit="coins"] { --card-ink: #d99a1c; --card-gold: #f2cf4a; --card-accent: #c23a2b; }
+.card-face[data-suit="cups"] { --card-ink: #c23a2b; --card-gold: #e7b53c; --card-accent: #1f4b37; }
+.card-face[data-suit="clubs"] { --card-ink: #2e5a2c; --card-gold: #e4cf3c; --card-accent: #d0562a; }
+.card-face[data-suit="swords"] { --card-ink: #2f5f9e; --card-gold: #e7b53c; --card-accent: #c9331f; }
 .card-face {
   position: relative;
   aspect-ratio: 76 / 126;
@@ -21,15 +23,16 @@
   pointer-events: none;
 }
 .card-face svg { display: block; position: relative; width: 100%; }
-.card-rank { fill: var(--card-ink); font: bold 10px Georgia, serif; }
 .card-face .ink { fill: var(--card-ink); }
 .card-face .disc { fill: var(--card-gold); }
 .card-face .accent { fill: var(--card-accent); }
 .card-face .sword-ridge { fill: #6f9cb1; }
 .card-face .cup-inner { fill: #762c25; }
 .court-half .court-skin { fill: #f5d2a3; }
-.court-half .court-horse { fill: #e6c19a; stroke: var(--card-ink); stroke-width: 1.25; stroke-linejoin: round; }
-.court-half .court-mane, .court-half .court-eye { fill: #493328; }
+/* A bay horse with a dark outline, to stand out against every suit's dress. */
+.court-half .court-horse { fill: #a5612f; stroke: #2b1d16; stroke-width: 1.3; stroke-linejoin: round; }
+.court-half .court-mane { fill: #231712; }
+.court-half .court-eye { fill: #fff4e0; stroke: #231712; stroke-width: .8; }
 .court-half .court-line {
   fill: none;
   stroke: #342b2a;
@@ -37,8 +40,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.king-cut-top { clip-path: inset(0 0 49.9% 0) view-box; }
-.king-cut-bottom { clip-path: inset(49.9% 0 0 0) view-box; }
+.court-cut-top { clip-path: inset(0 0 50% 0) view-box; }
+.court-cut-bottom { clip-path: inset(50% 0 0 0) view-box; }
+.court-sleeve { fill: none; stroke: var(--card-ink); stroke-width: 5; stroke-linecap: round; }
+.court-divider { fill: none; stroke: #342b2a; stroke-width: .6; }
 
 .card-back {
   aspect-ratio: 76 / 126;
