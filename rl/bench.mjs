@@ -3,11 +3,12 @@
 // Each deal is played twice, the net in either seat, so the cards even out.
 import { readFile } from "node:fs/promises";
 import { games } from "../docs/games/index.js";
-import { expertCard, netCard, unpack } from "../docs/games/cards/briscola-net.js";
+import { expertCard, expertMove, netCard, unpack } from "../docs/games/cards/briscola-net.js";
 import { startDeal } from "../docs/games/cards/rules.js";
 
 const [, , path, level = "strong", count = "200", mode = "net"] = process.argv;
-// mode: net, the network alone; search, the expert (the network inside the search).
+// mode: net, the network alone; end, the network and the exact endgame; value, that and
+// a search on the network's guess of the outcome; search, the network inside full rollouts.
 const net = unpack(JSON.parse(await readFile(path, "utf8")));
 const game = games.briscola;
 const pick = n => Math.floor(Math.random() * n);
@@ -22,7 +23,8 @@ for (let index = 0; index < Number(count); index++) {
       const view = game.view(board, seat);
       const moves = game.botMoves(view);
       const memory = game.botMemory(board, seat);
-      const move = seat === netSeat ? (mode === "search" ? expertCard(net, view, memory, seat, moves) : netCard(net, view, memory, seat, moves))
+      const move = seat === netSeat ? (mode === "search" ? expertCard(net, view, memory, seat, moves) : mode === "end" ? expertMove(net, view, memory, seat, moves)
+        : mode === "value" ? expertMove(net, view, memory, seat, moves, { search: true }) : netCard(net, view, memory, seat, moves))
         : await other({ game, view, seat, starter: index % 2, moves, pick, memory });
       board = game.action(board, move, { seat, hostSeat: 0 });
     }

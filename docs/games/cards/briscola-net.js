@@ -98,14 +98,16 @@ export function prepare(net) {
     layer.w.forEach((row, index) => out.set(row, index * cols));
     return { w: out, b: Float32Array.from(layer.b), rows: layer.w.length, cols };
   };
+  const value = net.layers[3];
   const ready = { hidden, columns, b1: Float32Array.from(first.b), second: flat(second), policy: flat(policy),
+    value: { w: Float32Array.from(value.w[0]), b: value.b[0] },
     h1: new Float32Array(hidden), h2: new Float32Array(second.b.length) };
   fast.set(net, ready);
   return ready;
 }
 
 // The score of each card in hand, for the seat to play in a deal the search imagines.
-export function quickScores(ready, state) {
+export function quickScores(ready, state, valueOnly = false) {
   const { hidden, columns, b1, second, policy, h1, h2 } = ready;
   const seat = state.turn;
   const other = 1 - seat;
@@ -133,6 +135,11 @@ export function quickScores(ready, state) {
     const base = row * second.cols;
     for (let col = 0; col < second.cols; col++) sum += second.w[base + col] * h1[col];
     h2[row] = sum < 0 ? 0 : sum;
+  }
+  if (valueOnly) {
+    let sum = ready.value.b;
+    for (let col = 0; col < h2.length; col++) sum += ready.value.w[col] * h2[col];
+    return sum;
   }
   return state.hands[seat].map(card => {
     let sum = policy.b[card];
@@ -243,7 +250,73 @@ export function expertCard(net, view, memory, seat, moves, { random = Math.rando
   return choices[Math.floor(random() * choices.length)];
 }
 
+// How the deal will end for seat, as the network guesses it (+1 a win, -1 a loss),
+// from whoever is to play.
+const guess = (ready, state, seat) => {
+  if (finished(state)) return Math.sign(state.points[seat] - 60);
+  const value = quickScores(ready, state, true);
+  return state.turn === seat ? value : -value;
+};
+
+// The state of the game from the bot's seat, with the hidden cards dealt at random.
+function imagine(view, memory, seat) {
+  const { hand, table, trump, stock, sizes } = readView(view);
+  const won = memory?.won ?? [[], []];
+  const owner = new Uint8Array(40);
+  won.forEach((cards, side) => { for (const card of cards) owner[card] = side + 1; });
+  const seen = new Set([...hand, ...table, ...won.flat(), ...(stock ? [trump] : [])]);
+  const unseen = Array.from({ length: 40 }, (_, card) => card).filter(card => !seen.has(card));
+  const base = { trump, lead: table.length ? table[0] : -1, turn: seat, owner,
+    points: [0, 1].map(side => won[side].reduce((sum, card) => sum + pointsOf(card), 0)) };
+  return random => {
+    const pool = [...unseen];
+    for (let index = pool.length - 1; index > 0; index--) {
+      const swap = Math.floor(random() * (index + 1));
+      [pool[index], pool[swap]] = [pool[swap], pool[index]];
+    }
+    const hands = [];
+    hands[seat] = [...hand];
+    hands[1 - seat] = pool.splice(0, sizes[1 - seat]);
+    return { ...base, hands, stock: stock ? [...pool.splice(0, stock - 1), trump] : [] };
+  };
+}
+
+// With the stock gone every card is known: the exact best card.
+function endgameCard(view, memory, seat, moves) {
+  const deal = imagine(view, memory, seat)(Math.random);
+  let best = moves[0], bestValue = -Infinity;
+  for (const card of moves) {
+    const state = copyState(deal);
+    playCard(state, card);
+    const value = solve(state, seat);
+    if (value > bestValue) [best, bestValue] = [card, value];
+  }
+  return best;
+}
+
+// The expert: the network's card while the stock lasts (or, with search, the card whose
+// imagined deals the network likes best), and the exact best card once it is gone.
+export function expertMove(net, view, memory, seat, moves, { search = false, budget = 120, random = Math.random } = {}) {
+  if (moves.length === 1) return moves[0];
+  if (!readView(view).stock) return endgameCard(view, memory, seat, moves);
+  if (!search) return netCard(net, view, memory, seat, moves);
+  const ready = prepare(net);
+  const deal = imagine(view, memory, seat);
+  const totals = new Map(moves.map(card => [card, 0]));
+  const deadline = performance.now() + budget;
+  for (let round = 0; round < 2000 && (round < 50 || performance.now() < deadline); round++) {
+    const sample = deal(random);
+    for (const card of moves) {
+      const state = copyState(sample);
+      playCard(state, card);
+      totals.set(card, totals.get(card) + guess(ready, state, seat));
+    }
+  }
+  const best = Math.max(...totals.values());
+  return moves.find(card => totals.get(card) >= best - 1e-9);
+}
+
 export const expertPolicy = async ({ view, seat, moves, memory }) => {
   if (moves.length === 1) return moves[0];
-  return expertCard(await loadNet(), view, memory, seat, moves);
+  return expertMove(await loadNet(), view, memory, seat, moves);
 };
