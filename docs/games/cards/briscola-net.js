@@ -10,12 +10,15 @@ const points = [0, 11, 0, 10, 0, 0, 0, 0, 2, 3, 4];
 const worth = cards => cards.reduce((sum, card) => sum + points[card % 10 + 1], 0);
 export const FEATURES = 209;
 
+export const MEMORY_FEATURES = FEATURES + 40 * 3 + 2;
+
 // What the seat to play sees: the same numbers, in the same places, as the training.
-export function features(view, memory, seat) {
+// With size MEMORY_FEATURES, also how the other player has played (rl/briscola.py).
+export function features(view, memory, seat, size = FEATURES) {
   const { hand, table, trump, stock } = readView(view);
   const won = memory?.won ?? [[], []];
   const [mine, theirs] = [won[seat % 2], won[1 - seat % 2]];
-  const x = new Float32Array(FEATURES);
+  const x = new Float32Array(size);
   for (const card of hand) x[card] = 1;
   if (table.length) x[40 + table[0]] = 1;
   // The trump card while under the stock, and after, in the other hand (who drew it was seen).
@@ -29,6 +32,20 @@ export function features(view, memory, seat) {
   x[206] = worth(theirs) / 120;
   x[207] = table.length ? 1 : 0;
   x[208] = hand.length / 3;
+  if (size > FEATURES) {
+    const other = 1 - seat % 2;
+    const trumpSuit = suit(trump);
+    for (const [leader, lead, answer] of memory?.tricks ?? []) {
+      const responder = 1 - leader;
+      const beats = suit(answer) === suit(lead) ? order.indexOf(answer % 10 + 1) > order.indexOf(lead % 10 + 1) : suit(answer) === trumpSuit;
+      if (leader === other) x[209 + lead] = 1;
+      if (responder !== other) continue;
+      x[(beats ? 249 : 289) + answer] = 1;
+      const plainLead = suit(lead) !== trumpSuit;
+      if (plainLead && pointsOf(lead) >= 10 && !beats) x[329] += .2;
+      if (plainLead && beats && suit(answer) === trumpSuit && pointsOf(lead) === 0) x[330] += .2;
+    }
+  }
   return x;
 }
 
@@ -45,9 +62,10 @@ function dense({ w, b }, input, relu) {
   return out;
 }
 
+// The hidden layers, then the card scores (the last layer is the outcome guess).
 export function scores(net, x) {
-  const [first, second, policy] = net.layers;
-  return dense(policy, dense(second, dense(first, x, true), true), false);
+  const hidden = net.layers.slice(0, -2);
+  return dense(net.layers.at(-2), hidden.reduce((input, layer) => dense(layer, input, true), x), false);
 }
 
 // From the site's file (rl/pack.py): each layer's weights as signed bytes, base64,
@@ -79,7 +97,7 @@ export function loadNet() {
 }
 
 export function netCard(net, view, memory, seat, moves) {
-  const out = scores(net, features(view, memory, seat));
+  const out = scores(net, features(view, memory, seat, net.features));
   return moves.reduce((best, card) => out[card] > out[best] ? card : best, moves[0]);
 }
 

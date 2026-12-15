@@ -18,14 +18,26 @@ SUIT = np.arange(CARDS) // 10
 
 # What a seat sees, as the network's input. Kept in step with the JS encoding.
 FEATURES = 40 * 5 + 4 + 5
+# With memory, also how the other player has played: the cards it led, those it
+# answered with and took the trick, those it answered with and lost; how often it let
+# a load (an ace or a three, not trumps) go, and how often it took a plain card with a
+# trump.
+MEMORY_FEATURES = FEATURES + 40 * 3 + 2
 
 
 class Deals:
     """A batch of deals. Make it from shuffled decks (shuffle) or from given hands and
     stock (traces from the JS rules)."""
 
-    def __init__(self, hands, stock, opening):
+    def __init__(self, hands, stock, opening, memory=False):
         n = len(stock)
+        self.memory = memory
+        # Per seat: cards led, cards answered with that took the trick, that lost it.
+        self.led = np.zeros((n, SEATS, CARDS), dtype=bool)
+        self.took = np.zeros((n, SEATS, CARDS), dtype=bool)
+        self.lost = np.zeros((n, SEATS, CARDS), dtype=bool)
+        self.let_load = np.zeros((n, SEATS))
+        self.trumped_plain = np.zeros((n, SEATS))
         self.n = n
         self.hands = np.zeros((n, SEATS, CARDS), dtype=bool)
         for seat in range(SEATS):
@@ -42,7 +54,7 @@ class Deals:
         self.plays = 0
 
     @classmethod
-    def shuffle(cls, n, rng):
+    def shuffle(cls, n, rng, memory=False):
         decks = np.argsort(rng.random((n, CARDS)), axis=1)
         opening = rng.integers(0, SEATS, n)
         hands = np.zeros((n, SEATS, 3), dtype=np.int64)
@@ -52,7 +64,7 @@ class Deals:
         stock = decks[:, 6:]
         # The card after the hands is turned up and goes under the stock.
         stock = np.concatenate([stock[:, 1:], stock[:, :1]], axis=1)
-        return cls(hands, stock, opening)
+        return cls(hands, stock, opening, memory)
 
     @property
     def over(self):
@@ -67,7 +79,7 @@ class Deals:
         rows = np.arange(self.n)
         seat = self.turn if seat is None else seat
         other = 1 - seat
-        x = np.zeros((self.n, FEATURES), dtype=np.float32)
+        x = np.zeros((self.n, MEMORY_FEATURES if self.memory else FEATURES), dtype=np.float32)
         x[:, 0:40] = self.hands[rows, seat]
         has_lead = self.lead >= 0
         x[rows[has_lead], 40 + self.lead[has_lead]] = 1
@@ -87,6 +99,12 @@ class Deals:
         x[:, 206] = self.points[rows, other] / 120
         x[:, 207] = has_lead
         x[:, 208] = self.hands[rows, seat].sum(1) / 3
+        if self.memory:
+            x[:, 209:249] = self.led[rows, other]
+            x[:, 249:289] = self.took[rows, other]
+            x[:, 289:329] = self.lost[rows, other]
+            x[:, 329] = self.let_load[rows, other] / 5
+            x[:, 330] = self.trumped_plain[rows, other] / 5
         return x
 
     def play(self, cards):
@@ -107,6 +125,13 @@ class Deals:
         beats = np.where(SUIT[answer] == SUIT[lead], STRENGTH[answer] > STRENGTH[lead],
                          SUIT[answer] == trump_suit)
         winner = np.where(beats, seat, 1 - seat)
+        # Known once the trick is done, as the site's memory has it.
+        self.led[rows, 1 - seat, lead] = True
+        self.took[rows[beats], seat[beats], answer[beats]] = True
+        self.lost[rows[~beats], seat[~beats], answer[~beats]] = True
+        load = (POINTS[lead] >= 10) & (SUIT[lead] != trump_suit)
+        self.let_load[rows, seat] += load & ~beats
+        self.trumped_plain[rows, seat] += beats & (SUIT[answer] == trump_suit) & (POINTS[lead] == 0) & (SUIT[lead] != trump_suit)
         taken = POINTS[lead] + POINTS[answer]
         self.points[rows, winner] += taken
         self.won[rows, winner, lead] = True

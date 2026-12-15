@@ -16,13 +16,20 @@ import numpy as np
 import torch
 from torch import nn
 
-from briscola import CARDS, FEATURES, Deals
+from briscola import CARDS, FEATURES, MEMORY_FEATURES, Deals
+
+
+MEMORY = False
 
 
 class Net(nn.Module):
-    def __init__(self, hidden):
+    def __init__(self, hidden, depth=2, features=FEATURES):
         super().__init__()
-        self.body = nn.Sequential(nn.Linear(FEATURES, hidden), nn.ReLU(), nn.Linear(hidden, hidden), nn.ReLU())
+        layers = []
+        for index in range(depth):
+            layers += [nn.Linear(features if index == 0 else hidden, hidden), nn.ReLU()]
+        self.body = nn.Sequential(*layers)
+        self.features = features
         self.policy = nn.Linear(hidden, CARDS)
         self.value = nn.Linear(hidden, 1)
 
@@ -54,7 +61,7 @@ def act(net, deals, device, greedy=False):
 def collect(net, opponent, n, device, rng):
     """n deals: the learner in every seat (opponent None) or in one seat per deal.
     Returns the learner's decisions, one per trick per learning seat."""
-    deals = Deals.shuffle(n, rng)
+    deals = Deals.shuffle(n, rng, MEMORY)
     learner = rng.integers(0, 2, n)
     store = {key: [] for key in ("x", "mask", "card", "logp", "value", "seat", "learning")}
     while not deals.over:
@@ -122,7 +129,7 @@ def update(net, optimizer, data, args):
 def match(net, opponent, n, device, rng):
     """Greedy net against opponent (None: random), n deals, half from each seat.
     Returns wins, ties, losses and the mean point margin."""
-    deals = Deals.shuffle(n, rng)
+    deals = Deals.shuffle(n, rng, MEMORY)
     mine = np.arange(n) % 2
     while not deals.over:
         _, _, cards, _, _ = act(net, deals, device, greedy=True)
@@ -141,8 +148,8 @@ def match(net, opponent, n, device, rng):
 
 
 def export(net, path):
-    layers = [net.body[0], net.body[2], net.policy, net.value]
-    data = {"features": FEATURES, "layers": [{"w": np.round(layer.weight.detach().cpu().numpy(), 5).tolist(),
+    layers = [*net.body[::2], net.policy, net.value]
+    data = {"features": net.features, "layers": [{"w": np.round(layer.weight.detach().cpu().numpy(), 5).tolist(),
                                               "b": np.round(layer.bias.detach().cpu().numpy(), 5).tolist()} for layer in layers]}
     path.write_text(json.dumps(data, separators=(",", ":")))
 
@@ -153,6 +160,8 @@ def main():
     parser.add_argument("--iters", type=int, default=2000)
     parser.add_argument("--deals", type=int, default=4096)
     parser.add_argument("--hidden", type=int, default=256)
+    parser.add_argument("--depth", type=int, default=2)
+    parser.add_argument("--memory", action="store_true", help="also see how the other player has played")
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--epochs", type=int, default=4)
     parser.add_argument("--minibatch", type=int, default=8192)
@@ -163,12 +172,15 @@ def main():
     parser.add_argument("--start", type=int, default=1, help="with --resume and no checkpoint: the iteration to count from")
     parser.add_argument("--resume", action="store_true", help="go on from the last checkpoint in --out")
     args = parser.parse_args()
+    global MEMORY
+    MEMORY = args.memory
+    features = MEMORY_FEATURES if MEMORY else FEATURES
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    net = Net(args.hidden).to(device)
+    net = Net(args.hidden, args.depth, features).to(device)
     optimizer = torch.optim.Adam(net.parameters(), lr=args.lr)
     pool = [copy.deepcopy(net).eval()]
     first = 1
@@ -179,7 +191,7 @@ def main():
             optimizer.load_state_dict(saved["optimizer"])
             pool = []
             for state in saved["pool"]:
-                old = Net(args.hidden).to(device)
+                old = Net(args.hidden, args.depth, features).to(device)
                 old.load_state_dict(state)
                 pool.append(old.eval())
             first = saved["iteration"] + 1

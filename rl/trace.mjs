@@ -2,7 +2,7 @@
 // simulator to replay and agree with: node rl/trace.mjs count > traces.json
 import { startDeal, applyCardMove } from "../docs/games/cards/rules.js";
 import { games } from "../docs/games/index.js";
-import { features } from "../docs/games/cards/briscola-net.js";
+import { features, MEMORY_FEATURES } from "../docs/games/cards/briscola-net.js";
 
 const game = games.briscola;
 
@@ -18,7 +18,7 @@ for (let index = 0; index < count; index++) {
   const seen = [];
   while (!board.breakdown) {
     const hand = board.hands[board.turn];
-    seen.push([...features(game.view(board, board.turn), game.botMemory(board, board.turn), board.turn)].flatMap((value, index) => value ? [[index, +value.toFixed(5)]] : []));
+    seen.push([...features(game.view(board, board.turn), game.botMemory(board, board.turn), board.turn, MEMORY_FEATURES)].flatMap((value, index) => value ? [[index, +value.toFixed(5)]] : []));
     const card = hand[Math.floor(Math.random() * hand.length)];
     moves.push(card);
     board = applyCardMove("briscola", board, board.turn, card);

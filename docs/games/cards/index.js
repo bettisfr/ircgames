@@ -46,6 +46,8 @@ function cardGame(kind, title, modes, options) {
       sweeps: [...board.sweeps], lastCapture: board.lastCapture, opening: board.opening,
       // Tressette: the suits each seat has shown it lacks, and the cards each drew face up.
       ...(board.voids ? { voids: [...board.voids], drawn: board.drawn.map(cards => [...cards]) } : {}),
+      // Briscola: the tricks so far, in play order, each with its leader first.
+      ...(board.tricks ? { tricks: board.tricks.map(trick => [...trick]) } : {}),
     },
     // A card the rules let this seat play; in scopa, with each capture it could make.
     // From the bot's own view: its hand and the table, never the other hands.

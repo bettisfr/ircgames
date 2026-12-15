@@ -12,7 +12,7 @@ from briscola import Deals, POINTS  # noqa: E402
 
 root = Path(__file__).parent.parent
 traces = json.loads(subprocess.run(["node", "rl/trace.mjs", "500"], cwd=root, capture_output=True, text=True, check=True).stdout)
-deals = Deals(np.array([t["hands"] for t in traces]), np.array([t["stock"] for t in traces]), np.array([t["opening"] for t in traces]))
+deals = Deals(np.array([t["hands"] for t in traces]), np.array([t["stock"] for t in traces]), np.array([t["opening"] for t in traces]), memory=True)
 assert (deals.trump == [t["trump"] for t in traces]).all()
 for step in range(40):
     x = deals.observe()

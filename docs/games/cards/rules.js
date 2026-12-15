@@ -93,8 +93,11 @@ export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1,
   const accusi = rules && rules.accusi !== "none" ? Array(seats).fill(null) : undefined;
   // In tressette everyone sees, and a player remembers, who has shown no card of a suit
   // led (voids, one bit per suit) and the cards each player drew face up (drawn).
+  // In briscola, the tricks so far in play order, each with its leader first: how each
+  // player has played is in sight of all, and the expert bot remembers it.
   const memory = kind === "tressette"
-    ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []) } : {};
+    ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []) }
+    : kind === "briscola" ? { tricks: [] } : {};
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
     won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
 }
@@ -227,6 +230,7 @@ function trickMove(kind, state, seat, card) {
     });
   }
   state.won[team(winner)].push(...state.table);
+  state.tricks?.push([state.turn, ...state.table]);
   // The trick in seat order (state.turn is its leader again): index i is seat i's card,
   // so the last trick can show who played what.
   state.last = [winner, ...state.table.map((_, index) => state.table[(index - state.turn + seats) % seats])];
