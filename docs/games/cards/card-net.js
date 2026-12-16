@@ -19,12 +19,15 @@ const firstStock = (kind, seats) => 40 - handSize(kind) * seats - (kind === "sco
 export const netName = (kind, seats) => fishing(kind) ? kind : `${kind}${seats}`;
 
 // Where each part of a seat's view goes in the network's input: { name: [start, size] }.
-export function layout(kind, seats) {
+// With memory (briscola): the cards each seat has played in tricks done, from this
+// seat round (itself first), and which other seat holds the trump card once drawn.
+export function layout(kind, seats, memory = false) {
   const others = seats - 1;
   const parts = fishing(kind)
     ? [["hand", 40], ["table", 40], ["mine", 40], ["theirs", 40], ["scalars", 6]]
     : [["hand", 40], ["table", 40 * others], ["known", 40 * others], ["mine", 40], ["theirs", 40], ["lead", 4],
-      kind === "briscola" ? ["trump", 44] : ["voids", 4 * others], ["scalars", 5]];
+      kind === "briscola" ? ["trump", 44] : ["voids", 4 * others], ["scalars", 5],
+      ...(memory ? [["played", 40 * seats], ["holder", others]] : [])];
   const out = {};
   let start = 0;
   for (const [name, size] of parts) {
@@ -34,11 +37,28 @@ export function layout(kind, seats) {
   return { at: out, size: start };
 }
 
-// What the seat to play sees, as the training laid it out.
-export function features(kind, view, memory, seat) {
+// Tressette: the cards another seat's declarations (accusi, in the rules' list: [0, suit]
+// a napoletana, [1, rank, count] a set) say it holds, as hand (the own) lets tell: a
+// napoletana's ace, two and three; all four of a set of four; a set of three's three
+// when hand has the fourth.
+export function shownCards(declared, hand) {
+  const cards = [];
+  for (const [type, value, count] of declared ?? []) {
+    if (type === 0) cards.push(value * 10, value * 10 + 1, value * 10 + 2);
+    else {
+      const set = [0, 1, 2, 3].map(cardSuit => cardSuit * 10 + value - 1);
+      if (count === 4 || set.some(card => hand.includes(card))) cards.push(...set.filter(card => !hand.includes(card)));
+    }
+  }
+  return cards;
+}
+
+// What the seat to play sees, as the training laid it out; rich: with the memory of the
+// play; declared: with what the declarations show (tressette).
+export function features(kind, view, memory, seat, rich = false, declared = false) {
   const { hand, table, trump, stock, sizes, revealed } = readView(view);
   const seats = sizes.length;
-  const { at, size } = layout(kind, seats);
+  const { at, size } = layout(kind, seats, rich);
   const x = new Float32Array(size);
   const won = memory?.won ?? [[], []];
   const [mine, theirs] = [won[seat % 2], won[1 - seat % 2]];
@@ -72,6 +92,7 @@ export function features(kind, view, memory, seat) {
     if (kind === "tressette") {
       // The cards it drew face up and has not played.
       for (const card of memory?.drawn?.[other] ?? []) if (!played.has(card)) x[start + card] = 1;
+      if (declared) for (const card of shownCards(memory?.accusi?.[other], hand)) if (!played.has(card)) x[start + card] = 1;
       const voids = memory?.voids?.[other] ?? 0;
       for (let cardSuit = 0; cardSuit < 4; cardSuit++) if (voids & (1 << cardSuit)) x[at.voids + (relative - 1) * 4 + cardSuit] = 1;
     } else if (relative === 2 && !stock) {
@@ -91,7 +112,28 @@ export function features(kind, view, memory, seat) {
   x[at.scalars + 2] = total(theirs) / whole;
   x[at.scalars + 3] = table.length / (seats - 1);
   x[at.scalars + 4] = hand.length / handSize(kind);
+  if (rich) {
+    const tricks = memory?.tricks ?? [];
+    for (const [leader, ...cards] of tricks) {
+      cards.forEach((card, index) => { x[at.played + ((leader + index - seat + 2 * seats) % seats) * 40 + card] = 1; });
+    }
+    // Briscola: the last cards of the stock went out after trick `draws`, its winner
+    // drawing first; the trump card, the stock's last, to the seat before the winner.
+    const draws = firstStock(kind, seats) / seats;
+    if (kind === "briscola" && tricks.length >= draws && !played.has(trump)) {
+      const holder = (trickWinner(tricks[draws - 1], trump) + seats - 1) % seats;
+      if (holder !== seat) x[at.holder + (holder - seat + seats) % seats - 1] = 1;
+    }
+  }
   return x;
+}
+
+// The seat that took a briscola trick [leader, ...cards].
+const order = [2, 4, 5, 6, 7, 8, 9, 10, 3, 1];
+function trickWinner([leader, ...cards], trump) {
+  const strength = card => (suit(card) === suit(trump) ? 20 : suit(card) === suit(cards[0]) ? 10 : -100) + order.indexOf(rank(card));
+  const best = cards.reduce((top, card, index) => strength(card) > strength(cards[top]) ? index : top, 0);
+  return (leader + best) % cards.length;
 }
 
 // What a scopa capture is worth to the rule that picks among them: a card, a coin,
@@ -131,7 +173,8 @@ export function loadCardNet(name) {
 
 // The card the network likes best of those allowed; in scopa, with the capture the rule picks.
 export function netMove(kind, net, view, memory, seat, moves) {
-  const out = scores(net, features(kind, view, memory, seat));
+  const rich = net.features === layout(kind, readView(view).sizes.length, true).size;
+  const out = scores(net, features(kind, view, memory, seat, rich, Boolean(net.declarations)));
   if (!fishing(kind)) return moves.reduce((best, card) => out[card] > out[best] ? card : best, moves[0]);
   const card = moves.map(([played]) => played).reduce((best, played) => out[played] > out[best] ? played : best, moves[0][0]);
   const options = moves.filter(([played]) => played === card).map(([, taken]) => taken);

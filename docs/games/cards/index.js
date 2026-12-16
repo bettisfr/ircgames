@@ -14,10 +14,10 @@ const teams = { label: "2vs2", seats: 4 };
 // Guests only ever hold a view (an array); the host holds the whole board.
 // The bots each game offers beyond the random one.
 const levels = {
-  // The expert's network was trained for two players; at four it plays as the strong bot.
+  // The expert is a network: for two players briscola-net.js's, for four card-net.js's.
   briscola: { easy: briscolaBots.easyPolicy, medium: briscolaBots.mediumPolicy, strong: briscolaBots.strongPolicy,
     expert: context => readView(context.view).sizes.length === 2
-      ? briscolaExpert(context) : briscolaBots.strongPolicy(context) },
+      ? briscolaExpert(context) : cardNetPolicy("briscola")(context) },
   // Tressette's experts, for two and for four, are networks (card-net.js) too.
   tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy,
     expert: cardNetPolicy("tressette") },
@@ -51,6 +51,8 @@ function cardGame(kind, title, modes, options) {
       sweeps: [...board.sweeps], lastCapture: board.lastCapture, opening: board.opening,
       // Tressette: the suits each seat has shown it lacks, and the cards each drew face up.
       ...(board.voids ? { voids: [...board.voids], drawn: board.drawn.map(cards => [...cards]) } : {}),
+      // Tressette: what each seat has declared (null until its first card).
+      ...(board.accusi ? { accusi: board.accusi.map(list => list && list.map(item => [...item])) } : {}),
       // Briscola: the tricks so far, in play order, each with its leader first.
       ...(board.tricks ? { tricks: board.tricks.map(trick => [...trick]) } : {}),
     },
