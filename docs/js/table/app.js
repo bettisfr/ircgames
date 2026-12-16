@@ -186,7 +186,43 @@ function render() {
     field?.focus();
     field?.setSelectionRange(...typing);
   }
+  fitBoard();
 }
+
+// On a wide screen the board takes the height that the rest of the page leaves it:
+// what sits above and below it is measured (it differs by game, and with the
+// controls of the moment), and the CSS sizes the board from it (--board-chrome).
+const wide = matchMedia("(min-width: 47rem)");
+const boards = ".board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board";
+// A row of buttons with its margin above (4.45rem).
+const actionsRoom = 4.45 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+let boardChrome = null;
+function fitBoard() {
+  const board = screen.querySelector(`:scope > :is(${boards})`);
+  if (!wide.matches || !board) {
+    screen.style.removeProperty("--board-chrome");
+    return;
+  }
+  const top = screen.getBoundingClientRect().top + scrollY;
+  // The rows of buttons under the board (a draw offer, play again) come and go:
+  // their room is always kept, so the board does not change size when they do.
+  const rows = [...screen.querySelectorAll(":scope > :is(.actions, [class$='-controls'])")];
+  const shown = rows.reduce((sum, row) => sum + row.offsetHeight + parseFloat(getComputedStyle(row).marginTop), 0);
+  // The result line at the end of a match is left out: the board stays as it was and
+  // the page grows under it instead.
+  const status = screen.querySelector(":scope > .game-status");
+  const result = status ? status.offsetHeight + parseFloat(getComputedStyle(status).marginTop) + parseFloat(getComputedStyle(status).marginBottom) : 0;
+  const rest = screen.offsetHeight - board.offsetHeight - shown - result + actionsRoom;
+  // Room under the panel: the page's own bottom margin and a little air.
+  const below = parseFloat(getComputedStyle(screen.closest("main")).paddingBottom) + 8;
+  // Within a match the room around the board only grows (a row of captures, a score
+  // that shows up), so the board shrinks at most once and never goes back and forth.
+  const key = `${location.hash}|${innerWidth}x${innerHeight}`;
+  const chrome = Math.ceil(top + rest + below);
+  boardChrome = boardChrome?.key === key ? { key, value: Math.max(boardChrome.value, chrome) } : { key, value: chrome };
+  screen.style.setProperty("--board-chrome", `${boardChrome.value}px`);
+}
+addEventListener("resize", fitBoard);
 
 render();
 onLanguageChange(() => {

@@ -613,6 +613,12 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   .table-layout:has(.chat[hidden]) { grid-template-columns: minmax(0, 1fr); }
   .chat { position: sticky; top: 1rem; }
   .chat ol { min-height: 14rem; max-height: calc(100svh - 14rem); }
+  /* During a match the chat runs as tall as the game beside it. */
+  .table-layout:has(.match-heading) { align-items: stretch; }
+  .table-layout:has(.match-heading) .chat:not(.chat-collapsed) { display: flex; flex-direction: column; }
+  .table-layout:has(.match-heading) .chat.chat-collapsed { align-self: start; }
+  .table-layout:has(.match-heading) .chat-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .table-layout:has(.match-heading) .chat ol { flex: 1; max-height: none; }
 }
 .chat-fab, .chat-peek { display: none; }
 @media (max-width: 46.99rem) {
@@ -777,11 +783,11 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
     max-width: none;
   }
   #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
-    --board: min(40rem, 100vw - 30rem, max(18rem, 100svh - var(--board-chrome, 27.5rem)));
+    --board: min(54rem, 100vw - 30rem, max(18rem, 100svh - var(--board-chrome, 27.5rem)));
     width: calc(var(--board) + 2.6rem);
     padding-inline: 1.3rem;
   }
-  #screen:has(> .board) { --board: 22rem; }
+  #screen:has(> .board) { --board: min(30rem, 100vw - 30rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
   #screen > .board { width: var(--board); }
   #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .game-status { width: 100%; }
 }

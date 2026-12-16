@@ -35,7 +35,8 @@ function captures(engine, element) {
     if (lead > 0) row.append(element("strong", `+${lead}`, "chess-captures-lead"));
     row.setAttribute("aria-label", `${t("chess.captures", { color: colorName(color) })}: ${
       [...pieces.children].length}${lead > 0 ? `, +${lead}` : ""}`);
-    if (pieces.children.length) panel.append(row);
+    // Both rows from the first move, even empty, so the board does not move when a piece is first taken.
+    panel.append(row);
   }
   return panel;
 }

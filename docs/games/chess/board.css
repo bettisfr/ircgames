@@ -94,6 +94,7 @@
 .chess-captures { display: grid; gap: .3rem; width: var(--board); margin-top: .55rem; font-size: .84rem; }
 .chess-captures-row { display: flex; align-items: center; gap: .5rem; min-height: 1.5rem; }
 .chess-captures-row > .muted { flex: 0 0 auto; min-width: 7.5rem; }
+.chess-captures-pieces:empty { visibility: hidden; }
 /* A tray in the light-square colour, so that both colours of piece read as they do on the board. */
 .chess-captures-pieces {
   display: flex;

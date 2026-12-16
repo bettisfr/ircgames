@@ -290,6 +290,17 @@
   .card-fan > .card-face { width: 4.6rem; }
   #screen:has(.card-table-content) .actions { margin-top: .7rem; }
 }
+/* Large screens: the cards grow with the height of the window, so a big monitor
+   is not left with small cards in the middle (a hand of ten still fits: the
+   columns shrink when they must). */
+@media (min-width: 64rem) and (min-height: 44rem) {
+  #screen:has(.card-table-content) { --card: clamp(5.4rem, 12.5svh, 9rem); }
+  /* Scopa keeps room for a table of many cards and the capture row under it. */
+  #screen:has(:is(.card-deck-scopa, .card-deck-scopone)) { --card: clamp(5rem, 9.5svh, 7rem); }
+  .card-hand-grid { grid-template-columns: repeat(var(--hand-count, 5), minmax(0, var(--card))); gap: .7rem; }
+  .card-trick-empty, .card-played .card-face { width: min(100%, calc(var(--card) * .93)); }
+  .card-fan > .card-face, .card-capture-played .card-played .card-face { width: calc(var(--card) * .85); }
+}
 /* The last trick or capture: centered, each card under its player's name. */
 .card-last .card-last-cards { justify-content: center; align-items: end; }
 .card-last-winner figcaption { font-weight: 750; }
@@ -352,6 +363,10 @@
 @media (min-width: 47rem) {
   .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem) minmax(15rem, 19rem); justify-content: center; }
   .table-layout:has(.card-table-content):has(.chat[hidden]) { grid-template-columns: minmax(0, 46rem); max-width: none; }
+}
+@media (min-width: 80rem) {
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem) minmax(15rem, 21rem); }
+  .table-layout:has(.card-table-content):has(.chat[hidden]) { grid-template-columns: minmax(0, 58rem); }
 }
 /* A card back flying from the deck to another player's seat. */
 .card-draw-back { position: fixed; z-index: 30; width: 2.4rem; translate: -50% -50%; pointer-events: none; }
