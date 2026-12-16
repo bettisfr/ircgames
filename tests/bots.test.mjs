@@ -38,7 +38,7 @@ test("games may label their options for the heading", () => {
   assert.equal(games.tris.optionsLabel, undefined);
 });
 
-test("the unbeatable tic-tac-toe bot never loses, whoever starts, against every reply", () => {
+test("the perfect tic-tac-toe bot never loses, whoever starts, against every reply", () => {
   const game = games.tris;
   const policy = game.botLevels.perfect;
   // Every game the other player can play against it: all their moves, every time.
@@ -71,7 +71,7 @@ test("the unbeatable tic-tac-toe bot never loses, whoever starts, against every 
   assert.ok(games_ > 100);
 });
 
-test("the unbeatable bot takes a win at once and blocks a threat", () => {
+test("the perfect tic-tac-toe bot takes a win at once and blocks a threat", () => {
   const policy = games.tris.botLevels.perfect;
   // X (seat 0, starter) to move: X X . / O O . / . . .  → wins at 2.
   assert.equal(policy({ view: "XX.OO....", seat: 0, starter: 0, moves: [2, 5, 6, 7, 8], pick: () => 0 }), 2);
@@ -95,6 +95,27 @@ for (const level of ["medium", "strong"]) {
     assert.equal(ask(".......".repeat(5) + "RRR.YY.", 1), 3);
   });
 }
+
+test("connect four, perfect: it wins every game it starts against the strong bot, quickly", async () => {
+  const { perfect, strong } = connectFour.botLevels;
+  for (let game = 0; game < 2; game++) {
+    const starter = game;
+    let board = connectFour.initial();
+    let slowest = 0;
+    while (!connectFour.finished(board)) {
+      const seat = connectFour.turn(board, starter);
+      const begun = performance.now();
+      const policy = seat === starter ? perfect : strong;
+      const move = await policy({ game: connectFour, view: board, seat, starter, moves: legalColumns(board, seat, starter), pick: fourPick });
+      if (seat === starter) slowest = Math.max(slowest, performance.now() - begun);
+      board = connectFour.action(board, move, { seat, starter });
+    }
+    // The perfect bot started, so it made the last move, and four.
+    assert.ok(winningLinesOf(board).length, `a draw: ${board}`);
+    assert.equal(board.replace(/[^R]/g, "").length, board.replace(/[^Y]/g, "").length + 1, `it lost: ${board}`);
+    assert.ok(slowest < 2000, `a move took ${slowest} ms`);
+  }
+});
 
 test("connect four: the strong bot beats the random one and the medium one, quickly", () => {
   const { medium, strong } = connectFour.botLevels;

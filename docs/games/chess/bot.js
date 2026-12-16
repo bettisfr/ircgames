@@ -66,6 +66,8 @@ const levels = {
   easy: { skill: 0, depth: 3 },
   medium: { skill: 6, movetime: 300 },
   strong: { skill: 20, movetime: 1000 },
+  // At full strength, thinking three times as long.
+  expert: { skill: 20, movetime: 3000 },
 };
 
 // The policies for each level, sharing one engine.

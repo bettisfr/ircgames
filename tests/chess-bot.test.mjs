@@ -31,7 +31,7 @@ const legal = state => chess.botMoves(state);
 test("every chess level answers a legal move, and the strong one mates in one", async () => {
   const levels = chessLevels(nodeEngine);
   const start = chess.initial();
-  for (const level of ["easy", "medium", "strong"]) {
+  for (const level of ["easy", "medium", "strong", "expert"]) {
     const move = await levels[level]({ view: start, moves: legal(start) });
     assert.ok(legal(start).includes(move), `${level}: ${move}`);
   }

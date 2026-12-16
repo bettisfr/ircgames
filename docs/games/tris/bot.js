@@ -1,4 +1,4 @@
-// The unbeatable tic-tac-toe bot: a full minimax search (the whole game fits in a few
+// The perfect tic-tac-toe bot: a full minimax search (the whole game fits in a few
 // thousand positions, remembered as they are met). Among equally good moves it picks
 // at random, so it never plays the same game twice, and it prefers a quicker win and
 // a later loss.

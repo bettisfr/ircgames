@@ -306,7 +306,7 @@ for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checker
   });
 }
 
-test("the host may seat the unbeatable tris bot: guests see its level, and it never loses", () => {
+test("the host may seat the perfect tris bot: guests see its level, and it never loses", () => {
   const world = createWorld();
   const host = world.player("hostess");
   const guest = world.player("watcher");
