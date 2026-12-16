@@ -10,7 +10,10 @@ const decide = (game, level, board, seat) => {
 };
 const card = (rank, cardSuit) => cardSuit * 10 + rank - 1;
 
-for (const id of ["tressette", "scopa", "scopone"]) {
+test("tressette offers random, easy, medium, strong and expert", () => {
+  assert.deepEqual(botLevels(games.tressette), ["random", "easy", "medium", "strong", "expert"]);
+});
+for (const id of ["scopa", "scopone"]) {
   test(`${id} offers random, easy, medium and strong`, () => {
     assert.deepEqual(botLevels(games[id]), ["random", "easy", "medium", "strong"]);
   });
@@ -20,7 +23,7 @@ for (const [id, seatsList] of [["tressette", [2, 4]], ["scopa", [2]], ["scopone"
   test(`${id} bots play whole deals legally`, async () => {
     const game = games[id];
     for (const seats of seatsList) {
-      for (const level of ["easy", "medium", "strong"]) {
+      for (const level of ["easy", "medium", "strong", ...(id === "tressette" ? ["expert"] : [])]) {
         let board = game.initial({ seats, starter: 0 });
         while (!board.breakdown) {
           const seat = board.turn;

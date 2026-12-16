@@ -4,6 +4,7 @@ import { accusiModes, applyCardMove, briscolaMatches, captureOptions, cardRules,
 import { asView, isView, privateView, readView, validBoard, validView } from "./views.js";
 import * as briscolaBots from "./briscola-bot.js";
 import { expertPolicy as briscolaExpert } from "./briscola-net.js";
+import { cardNetPolicy } from "./card-net.js";
 import * as tressetteBots from "./tressette-bot.js";
 import * as scopaBots from "./scopa-bot.js";
 
@@ -17,7 +18,9 @@ const levels = {
   briscola: { easy: briscolaBots.easyPolicy, medium: briscolaBots.mediumPolicy, strong: briscolaBots.strongPolicy,
     expert: context => readView(context.view).sizes.length === 2
       ? briscolaExpert(context) : briscolaBots.strongPolicy(context) },
-  tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy },
+  // Tressette's experts, for two and for four, are networks (card-net.js) too.
+  tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy,
+    expert: cardNetPolicy("tressette") },
   scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },
 };
