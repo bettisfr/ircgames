@@ -451,7 +451,23 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   padding: 0;
   list-style: none;
 }
-.waiting-seats:has(> li:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), calc(50% - .3rem))); }
+/* Two teams: a box each, side by side (one above the other on a phone), its seats inside. */
+.waiting-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: .75rem;
+  margin-top: .75rem;
+}
+.waiting-team {
+  padding: .6rem .7rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.waiting-team h3 { margin: 0 0 .5rem .15rem; font-size: .95rem; }
+.waiting-team-a h3 { color: var(--x); }
+.waiting-team-b h3 { color: var(--o); }
+.waiting-team .waiting-seats { grid-template-columns: 1fr; margin: 0; }
 .waiting-seats li {
   display: flex;
   align-items: center;
@@ -481,6 +497,15 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .waiting-seat-token > * { width: 1.35rem; }
 .waiting-seat-details { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .waiting-seat-label { color: var(--muted); font-size: .82rem; }
+/* Taken seats are solid, yours stands out, free ones are dashed and faint. */
+.waiting-seat-token { font-weight: 700; color: var(--accent-ink); }
+.waiting-seats .waiting-seat-taken .waiting-seat-token,
+.waiting-seats .waiting-seat-bot .waiting-seat-token { background: var(--o); }
+.waiting-seats .waiting-seat-mine { border: 2px solid var(--o); background: var(--turn-bg); padding: calc(.65rem - 1px) calc(.75rem - 1px); }
+.waiting-seats .waiting-seat-mine .waiting-seat-token { background: var(--x); }
+.waiting-seats .waiting-seat-open { background: transparent; border-style: dashed; }
+.waiting-seats .waiting-seat-open .waiting-seat-token { background: transparent; border: 1px dashed var(--border); }
+.waiting-seats .waiting-seat-open strong { color: var(--muted); font-weight: 500; }
 .players { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem .75rem; }
 .players li {
   display: flex;

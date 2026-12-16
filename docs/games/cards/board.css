@@ -197,7 +197,23 @@
 .card-match-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .card-match-side strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .card-match-side[class*="card-team-"] .card-match-name { color: var(--team); font-weight: 650; }
-/* Declarations made in this deal. */
+/* Declarations made in this deal: over the middle of the table, for six seconds,
+   so that nothing on the page moves (the scopa's note stays in its row). */
+.card-surface { position: relative; }
+.card-surface > .card-accusi {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 5;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  justify-content: center;
+  padding: .7rem 1rem;
+  font-size: 1.05rem;
+  box-shadow: 0 .6rem 1.8rem rgb(0 0 0 / .35);
+  pointer-events: none;
+}
 .card-accusi {
   display: flex;
   flex-wrap: wrap;
@@ -209,6 +225,7 @@
   background: color-mix(in srgb, var(--x) 12%, var(--panel));
   animation: card-accusi 6s ease both;
 }
+.card-surface > .card-accusi { background: color-mix(in srgb, var(--x) 18%, var(--panel)); }
 .card-accusi-label { color: var(--x); font-weight: 750; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
 .card-accuso strong { margin-inline-end: .15rem; }
 .card-accuso[class*="card-team-"] strong { color: var(--team); }

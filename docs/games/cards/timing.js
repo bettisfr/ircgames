@@ -14,8 +14,16 @@ export function trickLength(board) {
   return tableFacts(board).table.length;
 }
 
+// A fresh hand flies in from the deck card by card, then a back to each other seat
+// (motion.js): no one plays before it has landed.
+export function dealFlightMs(board) {
+  const sizes = tableFacts(board).sizes;
+  return 550 + 90 * (Math.max(...sizes) + sizes.length - 1) + 250;
+}
+
 function trickPauseDuration(_action, previous, next) {
   const seats = tableFacts(next).sizes.length;
+  if (cardsInHands(next) > cardsInHands(previous) + seats) return dealFlightMs(next);
   return trickLength(previous) === seats - 1 && trickLength(next) === 0 ? trickPause : 0;
 }
 
@@ -30,7 +38,7 @@ export const newCapture = (previous, next) => {
 };
 function capturePauseDuration(_action, previous, next) {
   if (newCapture(previous, next)) return capturePause;
-  return cardsInHands(next) > cardsInHands(previous) ? dealPause : 0;
+  return cardsInHands(next) > cardsInHands(previous) ? Math.max(dealPause, dealFlightMs(next)) : 0;
 }
 
 export const moveAnimationMs = kind => fishing(kind) ? capturePauseDuration : trickPauseDuration;

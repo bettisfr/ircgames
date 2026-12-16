@@ -1,4 +1,4 @@
-import { moveAnimationMs } from "./timing.js";
+import { dealFlightMs, moveAnimationMs } from "./timing.js";
 import { defineGame } from "../define.js";
 import { accusiModes, applyCardMove, briscolaMatches, captureOptions, cardRules, finished, matchTarget, playableCards, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
 import { asView, isView, privateView, readView, validBoard, validView } from "./views.js";
@@ -30,6 +30,8 @@ function cardGame(kind, title, modes, options) {
     botLevels: levels[kind],
     title, category: "card", modes, privateHands: true, options,
     moveAnimationMs: moveAnimationMs(kind),
+    // The first hand of a match, as it flies in.
+    dealAnimationMs: board => dealFlightMs(board),
     initial: ({ seats, starter, options: chosen }) => startDeal(kind, seats, starter, [0, 0], 1, cardRules(kind, chosen)),
     restart: (board, { starter, options: chosen }) => startDeal(kind, board.hands.length, starter, [0, 0], 1, cardRules(kind, chosen)),
     action: (board, move, { seat, hostSeat }) => applyCardMove(kind, board, seat, move, hostSeat),

@@ -30,7 +30,6 @@ export const randomSeat = count => crypto.getRandomValues(new Uint32Array(1))[0]
 // Seats a host may fill with the random bot: a mask, bit n for seat n.
 export const botSeats = state => state?.players.flatMap((player, seat) => ((state.bots ?? 0) >> seat) & 1 ? [seat] : []) ?? [];
 export const isBot = (state, player) => botSeats(state).some(seat => state.players[seat] === player);
-const botNames = ["bot-1", "bot-2", "bot-3"];
 export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
   .map(byte => byte.toString(16).padStart(2, "0")).join("");
 
@@ -186,13 +185,15 @@ export function createTable({
       publish({ board: game.initial({ seats: state.players.length, starter, options: state.options }), starter });
     },
     play,
-    // Host, before the start: a random bot takes a free seat.
-    // level: "random", or one of the game's botLevels.
-    addBot(seat, level = "random") {
+    // Host, before the start: a bot takes a free seat.
+    // level: "random", or one of the game's botLevels; label: its name in the host's
+    // language (as "forte"), which with the seat names the bot: "forte-2".
+    addBot(seat, level = "random", label = level) {
       if (!state || state.host !== nick || state.board !== null || state.players[seat] !== null) return;
       const game = games[gameId];
       if (level !== "random" && !validBotLevel(game, level)) return;
-      const name = botNames.find(candidate => !state.players.includes(candidate));
+      const named = `${label}-${seat + 1}`;
+      const name = [named, `bot-${seat + 1}`].find(candidate => validNick(candidate) && !state.players.includes(candidate));
       if (!name) return;
       const players = [...state.players];
       players[seat] = name;
@@ -333,6 +334,11 @@ export function createTable({
       if (previewMatches) return;
     }
     const game = games[next.game];
+    // A match begins, or begins again: a game whose first hand flies in (the cards)
+    // keeps the bots waiting until it has landed.
+    if (next.board != null && (previous?.board == null || previous.round !== next.round) && game?.dealAnimationMs) {
+      animationUntil = Math.max(animationUntil, now() + game.dealAnimationMs(next.board));
+    }
     if (previous?.board == null || next.board == null
         || previous.game !== next.game || previous.rev + 1 !== next.rev
         || previous.round !== next.round

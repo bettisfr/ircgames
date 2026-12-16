@@ -6,6 +6,8 @@
 //   node scripts/connect-four-book.mjs part SHARD SHARDS > part-SHARD.txt   (one share)
 //   node scripts/connect-four-book.mjs pack part-*.txt > docs/games/connect-four/connect-four-book.json
 import { readFile } from "node:fs/promises";
+import { boardKey } from "../docs/games/connect-four/perfect.js";
+import { dropCell, start } from "../docs/games/connect-four/rules.js";
 
 const vendor = new URL("../docs/games/connect-four/vendor/connect-four-ai/", import.meta.url);
 const FIRST = 8;
@@ -17,6 +19,13 @@ if (command === "part") {
   solver.initSync({ module: await readFile(new URL("connect_four_ai_wasm_bg.wasm", vendor)) });
   const player = new solver.AIPlayer(solver.Difficulty.IMPOSSIBLE);
   const position = moves => solver.Position.fromMoves(moves.map(column => column + 1).join(""));
+  const move = here => player.getMove(here);
+  // The board after moves (columns from 0), R first, as the site keeps it; its key in our book.
+  const key = moves => {
+    const board = [...start];
+    moves.forEach((column, index) => { board[dropCell(board.join(""), column)] = "RY"[index % 2]; });
+    return boardKey(board.join(""), "RY"[moves.length % 2]);
+  };
   // The positions with the bot to move and FIRST discs or more, reached from moves.
   const frontier = new Map();
   function walk(moves, botToMove) {
@@ -25,10 +34,10 @@ if (command === "part") {
       if (here.getMoves() >= 42) return;
       if (botToMove) {
         if (here.getMoves() >= FIRST) {
-          frontier.set(here.getKey(), moves);
+          frontier.set(key(moves), moves);
           return;
         }
-        const column = player.getMove(here);
+        const column = move(here);
         if (!here.isWinningMove(column)) walk([...moves, column], false);
       } else {
         for (let column = 0; column < 7; column++) {
@@ -46,8 +55,8 @@ if (command === "part") {
   function solve(moves) {
     const here = position(moves);
     try {
-      const column = player.getMove(here);
-      console.log(`${here.getKey().toString(36)} ${column}`);
+      const column = move(here);
+      console.log(`${key(moves)} ${column}`);
       if (here.isWinningMove(column) || here.getMoves() + 2 > LAST) return;
       here.play(column);
       for (let reply = 0; reply < 7; reply++) {

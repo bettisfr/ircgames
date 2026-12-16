@@ -169,7 +169,6 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   // Declarations, shown for a few seconds from when this page first sees them; the
   // deal's summary keeps their points.
   const declared = breakdown ? null : declarationsNote({ accusi, number, seat, players, teamsMode }, element);
-  if (declared) body.append(declared);
 
   const surface = element("div", "", "card-surface");
   const tableCards = element("div", "", "card-fan");
@@ -184,16 +183,20 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   let choices = [];
   let chosen = new Set();
   const handControls = new Map();
-  function playedCard(card, index) {
+  // A trick keeps a place for each seat: the own seat first, then the others in the
+  // order they play after it, whoever leads; the leader's place has the flag.
+  const firstPlace = seat >= 0 ? seat : 0;
+  const places = players.map((_, place) => (firstPlace + place) % players.length);
+  function playedCard(card, ownerSeat) {
     if (lead === null) return cardFace(card);
-    const ownerSeat = (lead + index) % players.length;
     const face = card === undefined ? element("span", "", "card-trick-empty") : cardFace(card);
-    return labeledCard(face, players[ownerSeat], element, index === 0, teamsMode ? ownerSeat % 2 : undefined);
+    return labeledCard(face, players[ownerSeat], element, ownerSeat === lead, teamsMode ? ownerSeat % 2 : undefined);
   }
   function showTable() {
     tableCards.replaceChildren();
     if (lead !== null) {
-      players.forEach((_, index) => tableCards.append(playedCard(table[index], index)));
+      // The table is in play order: the card of seat s is the (s - lead)-th played.
+      for (const owner of places) tableCards.append(playedCard(table[(owner - lead + players.length) % players.length], owner));
       return;
     }
     // An empty table (after a scopa) keeps one card's height: the table never shrinks.
@@ -283,12 +286,14 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     collectTrick([...tableCards.querySelectorAll(".card-taken"), playedCardItem], seatItems[taker], transition.started, capturePause);
   } else if (taking) {
     tableCards.classList.add("card-trick-taking");
-    // The last trick is stored in seat order; the table shows it in play order.
+    // The last trick is stored in seat order, each card in its seat's place.
     const trick = last.slice(1);
-    tableCards.append(...trick.map((_, index) => playedCard(trick[(lead + index) % trick.length], index)));
+    tableCards.append(...places.map(owner => playedCard(trick[owner], owner)));
     collectTrick(tableCards, seatItems[taker], transition.started, trickPause);
   }
 
+  // The declarations, over the table for a while, so nothing on the page moves.
+  if (declared) surface.append(declared);
   body.append(surface);
   // The own hand sits right under the table, where the cards go.
   if (shownHand.length || (dealing && seat >= 0)) {
@@ -379,8 +384,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     body.append(openHand);
   }
   // New cards since the last screen (a draw, a fresh hand): they fly from the deck.
+  // A deal nobody has played in yet (last is null) flies in whole on the table's first
+  // screen too: the first hand of a match.
   flyDrawnCards({ key: `${kind}|${players.join()}|${seat}`, hand: shownHand, sizes: shownSizes, seat, seatItems,
-    origin: body.contains(pile) ? pile : surface, body });
+    origin: body.contains(pile) ? pile : surface, body, fresh: !last && !breakdown });
   if (breakdown && (kind !== "briscola" || bestOf > 1) && !taking) {
     if (!over) {
       if (seat === hostSeat) body.append(button(t("cards.nextDeal"), "again", () => play("deal"), { disabled: !canPlay, primary: true }));

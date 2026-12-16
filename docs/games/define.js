@@ -30,6 +30,8 @@
 //                      seat instead; a policy is as in js/table/bots.js. A "random" entry
 //                      replaces the plain random bot (Go's knows when to pass)
 //   moveAnimationMs    a number or (move, before, after) → milliseconds; 0
+//   dealAnimationMs(board) → milliseconds the first position of a match takes to show
+//                      (a hand dealt), during which no bot plays
 //   optionsLabel(options) → a short label for the chosen options beside the mode, such as "9×9"
 //   markForSeat(seat, starter), firstMark  identify each seat’s playing side
 //

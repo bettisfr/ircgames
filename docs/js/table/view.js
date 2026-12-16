@@ -192,9 +192,12 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
   summary.append(heading, artwork);
   screen.append(summary);
   screen.append(element("h2", t("table.waitingRoom")));
-  const seats = element("ul", "", "waiting-seats");
   const starter = state.starter ?? 0;
+  // Two teams (four seats): each team in a box of its own, its two seats inside.
+  const teams = state.players.length === 4;
+  const lists = teams ? [0, 1].map(() => element("ul", "", "waiting-seats")) : [element("ul", "", "waiting-seats")];
   state.players.forEach((player, index) => {
+    const seats = lists[teams ? index % 2 : 0];
     const item = element("li");
     const elapsed = performance.now() - (seatArrivals?.get(index) ?? -Infinity);
     if (player && elapsed < seatArrivalMs) {
@@ -202,17 +205,19 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
       item.style.animationDuration = `${seatArrivalMs}ms`;
       item.style.animationDelay = `-${elapsed}ms`;
     }
+    const bot = Boolean(((state.bots ?? 0) >> index) & 1);
+    // Who sits here, at a glance: you, another player or a bot, or nobody yet.
+    item.classList.add(player === nick ? "waiting-seat-mine" : bot ? "waiting-seat-bot" : player ? "waiting-seat-taken" : "waiting-seat-open");
     const token = element("span", "", "waiting-seat-token");
     if (game.mark && game.markForSeat) token.append(game.mark(game.markForSeat(index, starter)));
+    // Without a mark (the card games), the player's initial.
+    else if (player) token.textContent = [...player][0].toUpperCase();
     const label = element("span", t("table.seat", { number: index + 1 }), "waiting-seat-label");
-    if (state.players.length === 4) label.textContent += ` · ${teamName(index % 2)}`;
     if (index === starter && game.firstMark) label.textContent += ` · ${t("table.startsAs", { mark: t(`color.${game.firstMark}`) })}`;
     else if (index === starter) label.textContent += ` · ${t("table.starts")}`;
     const details = element("div", "", "waiting-seat-details");
-    const bot = Boolean(((state.bots ?? 0) >> index) & 1);
-    const level = state.botLevels?.[index] ?? "random";
     details.append(label, element("strong", player === nick ? t("table.you", { name: player })
-      : bot ? t("table.botName", { name: player, level: t(`bot.level.${level}`) }) : player || t("table.openSeat")));
+      : bot ? t("table.botName", { name: player }) : player || t("table.openSeat")));
     item.append(token, details);
     // The host may seat a random bot in a free seat, to try a game alone, and take it out.
     // (Short labels, so the seat keeps its room; the full action is the button's name.)
@@ -224,12 +229,20 @@ function waitingRoom(screen, title, actions, context, seat, hosting) {
     };
     // A game with stronger bots: the button opens a small menu of levels.
     const levels = botLevels(game);
-    if (hosting && !player && levels.length === 1) item.append(seatButton(t("table.bot"), t("table.addBot"), "create", () => commands.addBot(index)));
-    else if (hosting && !player) item.append(botMenu(levels, index, !ready || !joined, level => commands.addBot(index, level)));
+    if (hosting && !player && levels.length === 1) item.append(seatButton(t("table.bot"), t("table.addBot"), "create", () => commands.addBot(index, "random", t("bot.level.random").toLowerCase())));
+    else if (hosting && !player) item.append(botMenu(levels, index, !ready || !joined, level => commands.addBot(index, level, t(`bot.level.${level}`).toLowerCase())));
     else if (hosting && bot) item.append(seatButton("", t("table.removeBot"), "cancel", () => commands.removeBot(index)));
     seats.append(item);
   });
-  screen.append(seats);
+  if (teams) {
+    const boxes = element("div", "", "waiting-teams");
+    lists.forEach((list, team) => {
+      const box = element("section", "", `waiting-team waiting-team-${team ? "b" : "a"}`);
+      box.append(element("h3", teamName(team)), list);
+      boxes.append(box);
+    });
+    screen.append(boxes);
+  } else screen.append(lists[0]);
   const full = playerCount === state.players.length;
   const teamFull = requestedTeam !== undefined && !openTeamSeats(state.players, requestedTeam);
   const message = hosting

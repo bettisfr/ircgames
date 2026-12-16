@@ -70,7 +70,13 @@ export function rememberNick(name) {
     // Without storage the name lasts as long as the tab.
   }
 }
-// The name this tab plays under: the one it had, else the one remembered, else a new one.
+// The name this tab plays under: the one it had, else the one remembered, else a new
+// one, remembered too, so that a player who comes straight to a table keeps it.
 export function tabNick(fresh) {
-  return sessionStorage.nick ||= rememberedNick() || fresh();
+  if (!sessionStorage.nick) {
+    const remembered = rememberedNick();
+    sessionStorage.nick = remembered || fresh();
+    if (!remembered) rememberNick(sessionStorage.nick);
+  }
+  return sessionStorage.nick;
 }

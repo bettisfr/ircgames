@@ -279,7 +279,7 @@ for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checker
     for (let index = 1; index < seats; index++) host.table.commands.addBot(index);
     world.run(100);
     assert.equal(host.state.players.filter(Boolean).length, seats);
-    assert.ok(host.state.players.slice(1).every(player => /^bot-\d$/.test(player)));
+    assert.ok(host.state.players.slice(1).every(player => /^random-\d$/.test(player)));
     if (gameId === "go") assert.equal(host.state.options.size, 9);
     host.table.commands.start();
     world.run(100);
@@ -342,11 +342,11 @@ test("the host may seat the perfect tris bot: guests see its level, and it never
 test("a bot's seat can be emptied again, and nobody on IRC can move for a bot", () => {
   const world = createWorld();
   const host = world.player("hostess");
-  const impostor = world.player("bot-1");
+  const impostor = world.player("random-2");
   seat(world, [host]);
   host.table.commands.addBot(1);
   world.run(100);
-  assert.deepEqual(host.state.players, ["hostess", "bot-1"]);
+  assert.deepEqual(host.state.players, ["hostess", "random-2"]);
   host.table.commands.removeBot(1);
   world.run(100);
   assert.deepEqual(host.state.players, ["hostess", null]);

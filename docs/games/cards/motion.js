@@ -42,11 +42,13 @@ function flyFromDeck(origin, cards, seats, started) {
   });
 }
 
-// New cards since the last screen of this table (key): a draw, a fresh hand. They fly
+// New cards since the last screen of this table (key), or all of a fresh deal shown
+// first: a draw, a fresh hand. They fly
 // from origin (the deck) to the own hand, found by data-card in body, and a back to
 // each other seat that grew.
-export function flyDrawnCards({ key, hand, sizes, seat, seatItems, origin, body }) {
-  const before = lastSeen?.key === key ? lastSeen : null;
+export function flyDrawnCards({ key, hand, sizes, seat, seatItems, origin, body, fresh = false }) {
+  // A fresh deal on a table's first screen: as if every hand had been empty.
+  const before = lastSeen?.key === key ? lastSeen : fresh ? { hand: [], sizes: sizes.map(() => 0) } : null;
   lastSeen = { key, hand: [...hand], sizes: [...sizes] };
   if (before) {
     const fresh = hand.filter(card => !before.hand.includes(card));
