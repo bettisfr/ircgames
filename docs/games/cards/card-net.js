@@ -13,7 +13,7 @@ const briscolaPoints = [0, 11, 0, 10, 0, 0, 0, 0, 2, 3, 4];
 const tressetteThirds = [0, 3, 1, 1, 0, 0, 0, 0, 1, 1, 1];
 const fishing = kind => kind === "scopa" || kind === "scopone";
 const handSize = kind => kind === "briscola" || kind === "scopa" ? 3 : 10;
-const firstStock = (kind, seats) => 40 - handSize(kind) * seats - (kind === "scopa" ? 4 : 0);
+export const firstStock = (kind, seats) => 40 - handSize(kind) * seats - (kind === "scopa" ? 4 : 0);
 
 // The network's file for a game and a number of players.
 export const netName = (kind, seats) => fishing(kind) ? kind : `${kind}${seats}`;

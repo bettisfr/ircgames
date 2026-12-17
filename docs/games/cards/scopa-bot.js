@@ -148,11 +148,11 @@ function sample(facts, seat, random) {
     opening: facts.opening, reBello: facts.reBello };
 }
 
-function rollout(state, side, unseen, random) {
+function rollout(state, side, unseen, random, rolloutMove) {
   let hidden = [...unseen];
   while (!over(state)) {
     const own = state.hands[state.turn];
-    const move = thumbMove(state, hidden.filter(card => !own.includes(card)), random);
+    const move = rolloutMove(state, hidden.filter(card => !own.includes(card)), random);
     hidden = hidden.filter(card => card !== move[0]);
     play(state, move);
   }
@@ -175,20 +175,22 @@ export const mediumPolicy = ({ view, seat, moves, memory, pick }) => {
 
 export const easyPolicy = withSlips(mediumPolicy, 3);
 
-export function searchMove(view, memory, seat, moves, { deals = 200, random = Math.random } = {}) {
+// rolloutMove(state, unseen, random) plays the deals out (the rules of thumb, or the
+// expert's network); budget: the milliseconds it may think, after eight deals.
+export function searchMove(view, memory, seat, moves, { deals = 200, random = Math.random, budget = 250, rolloutMove = thumbMove } = {}) {
   if (moves.length === 1) return moves[0];
   const facts = known(view, memory, seat);
   const side = team(seat);
   const totals = new Map(moves.map(move => [key(move), 0]));
-  // At most a quarter of a second: the page waits while it thinks.
-  const deadline = performance.now() + 250;
+  // Strong thinks at most a quarter of a second: the page waits while it thinks.
+  const deadline = performance.now() + budget;
   for (let round = 0; round < deals && (round < 8 || performance.now() < deadline); round++) {
     const deal = sample(facts, seat, random);
     const hidden = [...deal.hands.flat(), ...deal.stock].filter(card => !facts.hand.includes(card));
     for (const move of moves) {
       const state = copy(deal);
       play(state, move);
-      totals.set(key(move), totals.get(key(move)) + rollout(state, side, hidden.filter(card => card !== move[0]), random));
+      totals.set(key(move), totals.get(key(move)) + rollout(state, side, hidden.filter(card => card !== move[0]), random, rolloutMove));
     }
   }
   const best = Math.max(...totals.values());

@@ -2,11 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { games } from "../docs/games/index.js";
 import { botLevels } from "../docs/js/table/bots.js";
+import { expertPolicy as scopaExpert } from "../docs/games/cards/scopa-expert.js";
 
 const pick = n => Math.floor(Math.random() * n);
+// Scopa's expert thinks for a second a move; here a few milliseconds will do.
+const quickExperts = { scopa: scopaExpert("scopa", 5), scopone: scopaExpert("scopone", 5) };
 const decide = (game, level, board, seat) => {
   const view = game.view(board, seat);
-  return game.botLevels[level]({ game, view, seat, starter: 0, moves: game.botMoves(view), pick, memory: game.botMemory(board, seat) });
+  const quick = level === "expert" && Object.entries(games).find(([, other]) => other === game)?.[0];
+  const policy = quickExperts[quick] ?? game.botLevels[level];
+  return policy({ game, view, seat, starter: 0, moves: game.botMoves(view), pick, memory: game.botMemory(board, seat) });
 };
 const card = (rank, cardSuit) => cardSuit * 10 + rank - 1;
 
@@ -14,8 +19,8 @@ test("tressette offers random, easy, medium, strong and expert", () => {
   assert.deepEqual(botLevels(games.tressette), ["random", "easy", "medium", "strong", "expert"]);
 });
 for (const id of ["scopa", "scopone"]) {
-  test(`${id} offers random, easy, medium and strong`, () => {
-    assert.deepEqual(botLevels(games[id]), ["random", "easy", "medium", "strong"]);
+  test(`${id} offers random, easy, medium, strong and expert`, () => {
+    assert.deepEqual(botLevels(games[id]), ["random", "easy", "medium", "strong", "expert"]);
   });
 }
 
@@ -23,7 +28,7 @@ for (const [id, seatsList] of [["tressette", [2, 4]], ["scopa", [2]], ["scopone"
   test(`${id} bots play whole deals legally`, async () => {
     const game = games[id];
     for (const seats of seatsList) {
-      for (const level of ["easy", "medium", "strong", ...(id === "tressette" ? ["expert"] : [])]) {
+      for (const level of ["easy", "medium", "strong", "expert"]) {
         let board = game.initial({ seats, starter: 0 });
         while (!board.breakdown) {
           const seat = board.turn;

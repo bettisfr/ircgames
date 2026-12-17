@@ -7,6 +7,7 @@ import { expertPolicy as briscolaExpert } from "./briscola-net.js";
 import { cardNetPolicy } from "./card-net.js";
 import * as tressetteBots from "./tressette-bot.js";
 import * as scopaBots from "./scopa-bot.js";
+import { expertPolicy as scopaExpert } from "./scopa-expert.js";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
@@ -21,8 +22,12 @@ const levels = {
   // Tressette's experts, for two and for four, are networks (card-net.js) too.
   tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy,
     expert: cardNetPolicy("tressette") },
-  scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },
-  scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy },
+  // Scopa's experts search as strong does, with the network playing the deals out
+  // (scopa-expert.js): about a second a move.
+  scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
+    expert: scopaExpert("scopa") },
+  scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
+    expert: scopaExpert("scopone") },
 };
 
 function cardGame(kind, title, modes, options) {
