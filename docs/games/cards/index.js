@@ -25,11 +25,12 @@ const levels = {
   tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy,
     expert: cardNetPolicy("tressette") },
   // Scopa's experts search as strong does, with the network playing the deals out
-  // (scopa-expert.js): about a second a move, in a worker (experts.js).
+  // (scopa-expert.js), in a worker (experts.js): scopa a second a move; scopone, whose
+  // deals of ten cards a hand take longer to play out, up to four.
   scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
     expert: searchExpert("scopa", 1000) },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
-    expert: searchExpert("scopone", 1000) },
+    expert: searchExpert("scopone", 4000) },
 };
 
 function cardGame(kind, title, modes, options) {
