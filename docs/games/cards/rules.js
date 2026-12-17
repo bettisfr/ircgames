@@ -33,7 +33,7 @@ function deal(stock, hands, count, opening) {
 // Tressette declarations (accusi) in a starting hand: a napoletana (ace, two and three
 // of one suit) is worth 3; three aces, twos or threes are worth 3, all four 4. Each is
 // [type, suit or rank, points]: type 0 for a napoletana (with its suit), 1 for a set
-// (with its rank).
+// (with its rank); a set of three adds the suit it lacks, which the player names.
 export function declarations(hand) {
   const found = [];
   for (let cardSuit = 0; cardSuit < 4; cardSuit++) {
@@ -41,7 +41,8 @@ export function declarations(hand) {
   }
   for (const cardRank of [1, 2, 3]) {
     const count = hand.filter(card => rank(card) === cardRank).length;
-    if (count >= 3) found.push([1, cardRank, count]);
+    if (count === 4) found.push([1, cardRank, 4]);
+    else if (count === 3) found.push([1, cardRank, 3, [0, 1, 2, 3].find(cardSuit => !hand.includes(cardSuit * 10 + cardRank - 1))]);
   }
   return found;
 }
@@ -53,7 +54,7 @@ export function laterDeclarations(declared, hand) {
   for (const found of declarations(hand)) {
     const same = list.find(([type, value]) => type === found[0] && value === found[1]);
     if (!same) list.push(found);
-    else if (found[2] > same[2]) same[2] = found[2];
+    else if (found[2] > same[2]) same.splice(0, same.length, ...found);
   }
   return list;
 }
@@ -232,8 +233,8 @@ function trickMove(kind, state, seat, card) {
   state.won[team(winner)].push(...state.table);
   state.tricks?.push([state.turn, ...state.table]);
   // The trick in seat order (state.turn is its leader again): index i is seat i's card,
-  // so the last trick can show who played what.
-  state.last = [winner, ...state.table.map((_, index) => state.table[(index - state.turn + seats) % seats])];
+  // so the last trick can show who played what; then its leader, to show who began it.
+  state.last = [winner, ...state.table.map((_, index) => state.table[(index - state.turn + seats) % seats]), state.turn];
   state.table = [];
   state.turn = state.lastCapture = winner;
   state.shown = kind === "tressette" ? state.stock.slice(0, seats) : [];

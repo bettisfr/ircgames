@@ -9,10 +9,13 @@ const scores = value => Array.isArray(value) && value.length === 2 && value.ever
 const scoreDetails = value => value === null || (Array.isArray(value) && value.length === 2
   && value.every(line => Array.isArray(line) && [1, 2, 5, 6].includes(line.length) && line.every(points)));
 // Declarations: per seat, null before the first card, else a list of
-// [0, suit, 3] (napoletana) or [1, rank 1–3, 3 or 4] (three or four of a kind).
-const declaration = item => Array.isArray(item) && item.length === 3 && (item[0] === 0
-  ? Number.isInteger(item[1]) && item[1] >= 0 && item[1] < 4 && item[2] === 3
-  : item[0] === 1 && [1, 2, 3].includes(item[1]) && [3, 4].includes(item[2]));
+// [0, suit, 3] (napoletana) or [1, rank 1–3, 3 or 4] (three or four of a kind), a
+// three with the suit it lacks after it (older boards have none).
+const isSuit = value => Number.isInteger(value) && value >= 0 && value < 4;
+const declaration = item => Array.isArray(item) && (item[0] === 0
+  ? item.length === 3 && isSuit(item[1]) && item[2] === 3
+  : item[0] === 1 && [1, 2, 3].includes(item[1]) && (item.length === 3 ? [3, 4].includes(item[2])
+    : item.length === 4 && item[2] === 3 && isSuit(item[3])));
 const declared = (value, count) => Array.isArray(value) && value.length === count
   && value.every(list => list === null || (Array.isArray(list) && list.length <= 7 && list.every(declaration)));
 const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola"
@@ -36,6 +39,8 @@ const validExtra = (kind, value, count) => value !== null && typeof value === "o
   : validRules(kind, { target: value.target, accusi: value.accusi }) && withTally(value, ["target", "accusi", "declared"])
     && (value.declared === undefined || declared(value.declared, count)));
 const seatIndex = (value, count) => Number.isInteger(value) && value >= 0 && value < count;
+// The last play: [seat, card, ...taken] in scopa; [winner, card of each seat, leader]
+// in a trick (older boards have no leader).
 const lastPlay = (value, count) => value === null || (Array.isArray(value) && value.length >= 2
   && seatIndex(value[0], count) && cards(value.slice(1)));
 

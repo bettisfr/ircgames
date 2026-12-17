@@ -39,9 +39,9 @@ export function declarationsNote({ accusi, number, seat, players, teamsMode }, e
   for (const [index, list] of fresh) {
     const entry = element("span", "", `card-accuso${teamsMode ? ` card-team-${"ab"[index % 2]}` : ""}`);
     entry.append(element("strong", index === seat ? t("chat.you") : players[index]), " ",
-      list.map(([type, value, points]) => `${type === 0
+      list.map(([type, value, points, missing]) => `${type === 0
         ? t("cards.napoletana", { suit: suits[value].name })
-        : t("cards.sameRank", { rank: value, count: points })} (${points})`).join(", "));
+        : t("cards.sameRank", { rank: value, count: points, missing: suits[missing]?.name })} (${points})`).join(", "));
     line.append(entry);
   }
   // Redraw once it has faded, so it leaves the page even if nothing else happens.

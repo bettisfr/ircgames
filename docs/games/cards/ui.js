@@ -287,7 +287,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   } else if (taking) {
     tableCards.classList.add("card-trick-taking");
     // The last trick is stored in seat order, each card in its seat's place.
-    const trick = last.slice(1);
+    const trick = last.slice(1, 1 + players.length);
     tableCards.append(...places.map(owner => playedCard(trick[owner], owner)));
     collectTrick(tableCards, seatItems[taker], transition.started, trickPause);
   }
@@ -357,12 +357,17 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const lastKey = isFishing ? (last.length > 2 ? "cards.theyCaptured" : "cards.theyPlayed") : "cards.lastTrick";
     const text = t(lastKey, { name: players[last[0]] });
     if ((!isFishing || last.length > 2) && ownSide >= 0) summary.classList.add(last[0] % 2 === ownSide ? "card-last-ours" : "card-last-theirs");
-    // Each card with who played it: in a trick, seat by seat, the winning card
-    // marked; in a capture, the card played and then those taken.
+    // Each card with who played it: in a trick, in the order played, the leader's
+    // flagged and the winning card marked; in a capture, the card played and then
+    // those taken.
     const recent = element("div", "", "card-fan card-last-cards");
-    const played = last.slice(1).map((card, index) => {
+    const trickLead = isFishing ? null : last[1 + players.length] ?? null;
+    const order = isFishing ? last.slice(1).map((_, index) => index)
+      : players.map((_, offset) => trickLead === null ? offset : (trickLead + offset) % players.length);
+    const played = order.map(index => {
+      const card = last[1 + index];
       if (isFishing) return index === 0 ? labeledCard(cardFace(card), players[last[0]], element, false, teamsMode ? last[0] % 2 : undefined) : cardFace(card);
-      const item = labeledCard(cardFace(card), players[index], element, false, teamsMode ? index % 2 : undefined);
+      const item = labeledCard(cardFace(card), players[index], element, index === trickLead, teamsMode ? index % 2 : undefined);
       if (index === last[0]) item.classList.add("card-last-winner");
       return item;
     });

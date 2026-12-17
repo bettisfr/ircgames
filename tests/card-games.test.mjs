@@ -141,7 +141,8 @@ test("Only Briscola partners see each other's cards after the last draw", () => 
 test("Tressette finds the declarations in a hand", () => {
   // Ace, two and three of coins (0, 1, 2) and all four aces (0, 10, 20, 30).
   assert.deepEqual(declarations([0, 1, 2, 10, 20, 30, 5, 6, 7, 8]), [[0, 0, 3], [1, 1, 4]]);
-  assert.deepEqual(declarations([2, 12, 22, 4, 5]), [[1, 3, 3]]);
+  // Three threes lacking swords (3): the declaration names the suit.
+  assert.deepEqual(declarations([2, 12, 22, 4, 5]), [[1, 3, 3, 3]]);
   assert.deepEqual(declarations([0, 1, 12, 13]), []);
 });
 
@@ -168,15 +169,15 @@ test("Tressette declares with the first card and scores declarations at the end 
 
 test("Tressette with declarations also during the deal: drawn cards may complete one later", () => {
   // Three aces, then the fourth: a set of three grows to four, worth one point more.
-  assert.deepEqual(laterDeclarations([], [0, 10, 20, 5]), [[1, 1, 3]]);
-  assert.deepEqual(laterDeclarations([[1, 1, 3]], [0, 10, 20, 30]), [[1, 1, 4]]);
+  assert.deepEqual(laterDeclarations([], [0, 10, 20, 5]), [[1, 1, 3, 3]]);
+  assert.deepEqual(laterDeclarations([[1, 1, 3, 3]], [0, 10, 20, 30]), [[1, 1, 4]]);
   assert.deepEqual(laterDeclarations([[1, 1, 4]], [0, 10, 20, 30, 1, 2]), [[1, 1, 4], [0, 0, 3]]);
   const deal = { ...tressette.initial({ seats: 2, starter: 0, options: { target: 21, accusi: "always" } }), hands: [[0, 10, 5], [3, 4, 6]], stock: [] };
   const first = tressette.action(deal, 5, { seat: 0 });
   assert.deepEqual(first.accusi, [[], null]);
   // Later in the deal the hand holds three aces (as drawn): the next card declares them.
   const later = tressette.action({ ...first, table: [], turn: 0, hands: [[0, 10, 20, 7], [3, 4, 6]] }, 7, { seat: 0 });
-  assert.deepEqual(later.accusi, [[[1, 1, 3]], null]);
+  assert.deepEqual(later.accusi, [[[1, 1, 3, 3]], null]);
   assert.ok(tressette.validView(tressette.privateView(later, 1), 1, 2));
   // From the starting hand only, the same aces declare nothing.
   const initialOnly = { ...first, rules: { target: 21, accusi: "initial" } };
@@ -211,11 +212,11 @@ test("Declarations come only from the hand as dealt, with each player's first ca
   const board = { ...tressette.initial({ seats: 2, starter: 0 }),
     hands: [[0, 10, 20, 5, 6], [3, 8, 9, 15, 16]], stock: [30, 35] };
   const first = tressette.action(board, 5, { seat: 0 });
-  assert.deepEqual(first.accusi[0], [[1, 1, 3]]);
+  assert.deepEqual(first.accusi[0], [[1, 1, 3, 3]]);
   const second = tressette.action(first, 3, { seat: 1 });
   assert.ok(second.hands[0].includes(30));
   const later = tressette.action(second, 6, { seat: 0 });
-  assert.deepEqual(later.accusi[0], [[1, 1, 3]]);
+  assert.deepEqual(later.accusi[0], [[1, 1, 3, 3]]);
 });
 
 test("Table options are checked and default when missing", () => {
