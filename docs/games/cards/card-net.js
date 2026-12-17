@@ -152,6 +152,50 @@ export function bestCapture(table, options) {
     ? option : best);
 }
 
+// The network made quick for searches, which ask it for a card thousands of times: the
+// first layer by input, since few inputs are set; only the scores of the cards asked.
+const fast = new WeakMap();
+export function quickNet(net) {
+  if (!fast.has(net)) {
+    const [first, ...rest] = net.layers;
+    const inputs = first.w[0].length;
+    const columns = Array.from({ length: inputs }, (_, input) => Float32Array.from(first.w, row => row[input]));
+    fast.set(net, { columns, bias: Float32Array.from(first.b), hidden: rest.slice(0, -2), policy: rest.at(-2) });
+  }
+  return fast.get(net);
+}
+
+function dense({ w, b }, input) {
+  const out = new Float32Array(b.length);
+  for (let row = 0; row < b.length; row++) {
+    const weights = w[row];
+    let sum = b[row];
+    for (let col = 0; col < input.length; col++) sum += weights[col] * input[col];
+    out[row] = sum < 0 ? 0 : sum;
+  }
+  return out;
+}
+
+// Of cards, the one the network scores best, its inputs given as [input, value] pairs.
+export function quickBest(model, set, cards) {
+  let layer = Float32Array.from(model.bias);
+  for (const [input, value] of set) {
+    if (!value) continue;
+    const column = model.columns[input];
+    for (let row = 0; row < layer.length; row++) layer[row] += column[row] * value;
+  }
+  for (let row = 0; row < layer.length; row++) if (layer[row] < 0) layer[row] = 0;
+  for (const next of model.hidden) layer = dense(next, layer);
+  let best = cards[0], bestScore = -Infinity;
+  for (const card of cards) {
+    const weights = model.policy.w[card];
+    let sum = model.policy.b[card];
+    for (let col = 0; col < layer.length; col++) sum += weights[col] * layer[col];
+    if (sum > bestScore) [best, bestScore] = [card, sum];
+  }
+  return best;
+}
+
 const loading = new Map();
 export function loadCardNet(name) {
   if (!loading.has(name)) {

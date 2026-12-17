@@ -23,10 +23,10 @@ const team = seat => seat % 2;
 
 // The game as the search plays it: hands, the stock (drawn from the front, the trump
 // card last), the trick so far as [seat, card] pairs, who is to play, the points each
-// side has taken.
+// side has taken and the cards themselves.
 function copy(state) {
   return { ...state, hands: state.hands.map(hand => [...hand]), stock: [...state.stock],
-    table: state.table.map(play => [...play]), points: [...state.points] };
+    table: state.table.map(play => [...play]), points: [...state.points], won: state.won.map(cards => [...cards]) };
 }
 
 // The index in the trick of the card that takes it.
@@ -44,6 +44,7 @@ function play(state, card) {
   if (state.table.length < state.seats) return;
   const [winner] = state.table[winning(state.table, state.trumpSuit)];
   state.points[team(winner)] += state.table.reduce((sum, [, other]) => sum + pointsOf(other), 0);
+  for (const [, other] of state.table) state.won[team(winner)].push(other);
   state.table = [];
   state.turn = winner;
   if (state.stock.length) {
@@ -85,7 +86,7 @@ function thumbScores(state) {
   });
 }
 
-function thumbCard(state, random) {
+export function thumbCard(state, random) {
   const hand = state.hands[state.turn];
   if (hand.length === 1) return hand[0];
   const scores = thumbScores(state);
@@ -108,7 +109,7 @@ function known(view, memory, seat) {
   const points = [0, 0];
   (memory?.won ?? [[], []]).forEach((cards, side) => { points[side] = cards.reduce((sum, card) => sum + pointsOf(card), 0); });
   return {
-    seats, hand, sizes, stock, trump, partner, revealed, unseen, points,
+    seats, hand, sizes, stock, trump, partner, revealed, unseen, points, won: (memory?.won ?? [[], []]).map(cards => [...cards]),
     table: table.map((card, index) => [(leader + index) % seats, card]),
   };
 }
@@ -127,15 +128,15 @@ function sample(facts, seat, random) {
   });
   const stock = facts.stock ? [...pool.splice(0, facts.stock - 1), facts.trump] : [];
   return { seats: facts.seats, hands, stock, trumpSuit: suit(facts.trump), table: facts.table.map(play => [...play]),
-    turn: seat, points: [...facts.points] };
+    turn: seat, points: [...facts.points], won: facts.won.map(cards => [...cards]) };
 }
 
 // How good the end is for the side: the points ahead, and winning (over 60) above all.
 const outcome = (state, side) => state.points[side] - state.points[1 - side]
   + (state.points[side] > 60 ? 40 : state.points[1 - side] > 60 ? -40 : 0);
 
-function rollout(state, side, random) {
-  while (!over(state)) play(state, thumbCard(state, random));
+function rollout(state, side, random, rolloutCard) {
+  while (!over(state)) play(state, rolloutCard(state, random));
   return outcome(state, side);
 }
 
@@ -177,8 +178,9 @@ export const mediumPolicy = ({ view, seat, moves, memory, pick }) => choose(view
 
 export const easyPolicy = withSlips(mediumPolicy, 3);
 
-// Strong: the card that does best over many imagined deals.
-export function searchCard(view, memory, seat, moves, { deals = 500, random = Math.random } = {}) {
+// Strong: the card that does best over many imagined deals. budget: the milliseconds
+// it may take; rolloutCard: how the players play the deals out (the expert's network).
+export function searchCard(view, memory, seat, moves, { deals = 500, random = Math.random, budget = 250, rolloutCard = thumbCard } = {}) {
   if (moves.length === 1) return moves[0];
   const facts = known(view, memory, seat);
   const side = team(seat);
@@ -188,14 +190,14 @@ export function searchCard(view, memory, seat, moves, { deals = 500, random = Ma
   // Without a stock, a single hidden hand is no secret: it holds all the unseen cards.
   const hidden = facts.sizes.filter((size, other) => size && other !== seat && other !== facts.partner).length;
   const count = exact ? (hidden <= 1 ? 1 : Math.min(deals, 40)) : deals;
-  // At most a quarter of a second: the page waits while it thinks.
-  const deadline = performance.now() + 250;
+  // Strong takes at most a quarter of a second: the page waits while it thinks.
+  const deadline = performance.now() + budget;
   for (let round = 0; round < count && (round < 8 || performance.now() < deadline); round++) {
     const deal = sample(facts, seat, random);
     for (const card of moves) {
       const state = copy(deal);
       play(state, card);
-      totals.set(card, totals.get(card) + (exact ? minimax(state, side, -Infinity, Infinity) : rollout(state, side, random)));
+      totals.set(card, totals.get(card) + (exact ? minimax(state, side, -Infinity, Infinity) : rollout(state, side, random, rolloutCard)));
     }
   }
   const best = Math.max(...totals.values());

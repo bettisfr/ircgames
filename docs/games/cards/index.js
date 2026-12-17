@@ -7,27 +7,29 @@ import { expertPolicy as briscolaExpert } from "./briscola-net.js";
 import { cardNetPolicy } from "./card-net.js";
 import * as tressetteBots from "./tressette-bot.js";
 import * as scopaBots from "./scopa-bot.js";
-import { expertPolicy as scopaExpert } from "./scopa-expert.js";
+import { searchExpert } from "./experts.js";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
 
 // Guests only ever hold a view (an array); the host holds the whole board.
 // The bots each game offers beyond the random one.
+const briscolaTeams = searchExpert("briscola", 4000);
 const levels = {
-  // The expert is a network: for two players briscola-net.js's, for four card-net.js's.
+  // The expert: for two players briscola-net.js's network; for four, strong's search
+  // with card-net.js's network playing the deals out (briscola-expert.js), up to four
+  // seconds a move, in a worker (experts.js).
   briscola: { easy: briscolaBots.easyPolicy, medium: briscolaBots.mediumPolicy, strong: briscolaBots.strongPolicy,
-    expert: context => readView(context.view).sizes.length === 2
-      ? briscolaExpert(context) : cardNetPolicy("briscola")(context) },
+    expert: context => readView(context.view).sizes.length === 2 ? briscolaExpert(context) : briscolaTeams(context) },
   // Tressette's experts, for two and for four, are networks (card-net.js) too.
   tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy,
     expert: cardNetPolicy("tressette") },
   // Scopa's experts search as strong does, with the network playing the deals out
-  // (scopa-expert.js): about a second a move.
+  // (scopa-expert.js): about a second a move, in a worker (experts.js).
   scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
-    expert: scopaExpert("scopa") },
+    expert: searchExpert("scopa", 1000) },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
-    expert: scopaExpert("scopone") },
+    expert: searchExpert("scopone", 1000) },
 };
 
 function cardGame(kind, title, modes, options) {
