@@ -177,14 +177,15 @@ export const easyPolicy = withSlips(mediumPolicy, 3);
 
 // rolloutMove(state, unseen, random) plays the deals out (the rules of thumb, or the
 // expert's network); budget: the milliseconds it may think, after eight deals.
-export function searchMove(view, memory, seat, moves, { deals = 200, random = Math.random, budget = 250, rolloutMove = thumbMove } = {}) {
+export function searchMove(view, memory, seat, moves, { deals = 200, random = Math.random, budget = 250, rolloutMove = thumbMove, stats = null } = {}) {
   if (moves.length === 1) return moves[0];
   const facts = known(view, memory, seat);
   const side = team(seat);
   const totals = new Map(moves.map(move => [key(move), 0]));
   // Strong thinks at most a quarter of a second: the page waits while it thinks.
   const deadline = performance.now() + budget;
-  for (let round = 0; round < deals && (round < 8 || performance.now() < deadline); round++) {
+  let round = 0;
+  for (; round < deals && (round < 8 || performance.now() < deadline); round++) {
     const deal = sample(facts, seat, random);
     const hidden = [...deal.hands.flat(), ...deal.stock].filter(card => !facts.hand.includes(card));
     for (const move of moves) {
@@ -193,6 +194,8 @@ export function searchMove(view, memory, seat, moves, { deals = 200, random = Ma
       totals.set(key(move), totals.get(key(move)) + rollout(state, side, hidden.filter(card => card !== move[0]), random, rolloutMove));
     }
   }
+  // stats: an object that gets how many deals the search imagined.
+  if (stats) stats.deals = round;
   const best = Math.max(...totals.values());
   const choices = moves.filter(move => totals.get(key(move)) >= best - 1e-9);
   return choices[Math.floor(random() * choices.length)];

@@ -34,8 +34,8 @@ export function netRolloutMove(net, kind) {
   };
 }
 
-// budget: the milliseconds a move may take.
-export const expertPolicy = (kind, budget = 1000) => async ({ view, seat, moves, memory }) => {
+// budget: the milliseconds a move may take; deals: the most deals it imagines.
+export const expertPolicy = (kind, budget = 1000, deals = 200) => async ({ view, seat, moves, memory }) => {
   const net = await loadCardNet(netName(kind, readView(view).sizes.length));
-  return searchMove(view, memory, seat, moves, { budget, rolloutMove: netRolloutMove(net, kind) });
+  return searchMove(view, memory, seat, moves, { budget, deals, rolloutMove: netRolloutMove(net, kind) });
 };

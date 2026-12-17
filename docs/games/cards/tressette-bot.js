@@ -203,7 +203,9 @@ export const mediumPolicy = ({ view, seat, moves, memory, pick }) => {
 
 export const easyPolicy = withSlips(mediumPolicy, 3);
 
-export function searchCard(view, memory, seat, moves, { deals = 300, random = Math.random } = {}) {
+// Strong: the card that does best over many imagined deals. budget: the milliseconds
+// it may take; stats: an object that gets how many deals it imagined.
+export function searchCard(view, memory, seat, moves, { deals = 300, random = Math.random, budget = 250, stats = null } = {}) {
   if (moves.length === 1) return moves[0];
   const facts = known(view, memory, seat);
   const side = team(seat);
@@ -213,9 +215,10 @@ export function searchCard(view, memory, seat, moves, { deals = 300, random = Ma
   // Exactly, with no hidden hand, one deal says it all.
   const count = exact ? (hidden <= 1 ? 1 : 40) : deals;
   const totals = new Map(moves.map(card => [card, 0]));
-  // At most a quarter of a second: the page waits while it thinks.
-  const deadline = performance.now() + 250;
-  for (let round = 0; round < count && (round < 8 || performance.now() < deadline); round++) {
+  // Strong takes at most a quarter of a second: the page waits while it thinks.
+  const deadline = performance.now() + budget;
+  let round = 0;
+  for (; round < count && (round < 8 || performance.now() < deadline); round++) {
     const deal = sample(facts, seat, random);
     if (!deal) continue;
     for (const card of moves) {
@@ -224,6 +227,7 @@ export function searchCard(view, memory, seat, moves, { deals = 300, random = Ma
       totals.set(card, totals.get(card) + (exact ? minimax(state, side, -Infinity, Infinity) : rollout(state, side, random)));
     }
   }
+  if (stats) stats.deals = round;
   const best = Math.max(...totals.values());
   const choices = moves.filter(card => totals.get(card) >= best - 1e-9);
   return choices[Math.floor(random() * choices.length)];
