@@ -6,8 +6,10 @@ import { games } from "../docs/games/index.js";
 import { bestCapture, features } from "../docs/games/cards/card-net.js";
 import { readView } from "../docs/games/cards/views.js";
 
-const shapes = { briscola4: ["briscola", 4], tressette2: ["tressette", 2], tressette4: ["tressette", 4], scopa: ["scopa", 2], scopone: ["scopone", 4] };
+const shapes = { briscola4: ["briscola", 4], briscola4m: ["briscola", 4], tressette2: ["tressette", 2], tressette4: ["tressette", 4], tressette2d: ["tressette", 2], tressette4d: ["tressette", 4], scopa: ["scopa", 2], scopone: ["scopone", 4] };
 const [kind, seats] = shapes[process.argv[2]];
+const memory = process.argv[2].endsWith("m");
+const declared = /^tressette.d$/.test(process.argv[2]);
 const game = games[kind];
 const count = Number(process.argv[3] ?? 200);
 const traces = [];
@@ -20,7 +22,7 @@ for (let index = 0; index < count; index++) {
   while (!board.breakdown) {
     const seat = board.turn;
     const view = game.view(board, seat);
-    seen.push([...features(kind, view, game.botMemory(board, seat), seat)].flatMap((value, index) => value ? [[index, +value.toFixed(5)]] : []));
+    seen.push([...features(kind, view, game.botMemory(board, seat), seat, memory, declared)].flatMap((value, index) => value ? [[index, +value.toFixed(5)]] : []));
     const options = game.botMoves(view);
     const cards = [...new Set(options.map(move => Array.isArray(move) ? move[0] : move))];
     const card = cards[Math.floor(Math.random() * cards.length)];

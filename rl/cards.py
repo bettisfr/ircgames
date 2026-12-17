@@ -31,7 +31,8 @@ CAPTURE_WORTH = np.array([1 + 2 * (SUIT[c] == 0) + 10 * (c == 6) + 3 * (c == 9) 
 SWEEP_WORTH = 20
 
 # The games trained, by name: (kind, seats).
-GAMES = {"briscola4": ("briscola", 4), "tressette2": ("tressette", 2), "tressette4": ("tressette", 4),
+GAMES = {"briscola4": ("briscola", 4), "briscola4m": ("briscola", 4), "tressette2": ("tressette", 2), "tressette4": ("tressette", 4),
+         "tressette2d": ("tressette", 2), "tressette4d": ("tressette", 4),
          "scopa": ("scopa", 2), "scopone": ("scopone", 4)}
 
 
@@ -48,14 +49,28 @@ def first_stock(kind, seats):
     return CARDS - hand_size(kind) * seats - (4 if kind == "scopa" else 0)
 
 
-def layout(kind, seats):
-    """Where each part of a seat's view goes in the network's input: {name: (start, size)}."""
+def rich(name):
+    """A game trained with a memory of the play: who played each card, who holds the trump card."""
+    return name.endswith("m")
+
+
+def declaring(name):
+    """A tressette trained seeing the declarations (accusi): the cards they show are known."""
+    return name.startswith("tressette") and name.endswith("d")
+
+
+def layout(kind, seats, memory=False):
+    """Where each part of a seat's view goes in the network's input: {name: (start, size)}.
+    With memory (briscola): the cards each seat has played in tricks done, from this
+    seat round (itself first), and which other seat holds the trump card once drawn."""
     others = seats - 1
     if fishing(kind):
         parts = [("hand", 40), ("table", 40), ("mine", 40), ("theirs", 40), ("scalars", 6)]
     else:
         parts = [("hand", 40), ("table", 40 * others), ("known", 40 * others), ("mine", 40), ("theirs", 40), ("lead", 4),
                  ("trump", 44) if kind == "briscola" else ("voids", 4 * others), ("scalars", 5)]
+        if memory:
+            parts += [("played", 40 * seats), ("holder", others)]
     out, start = {}, 0
     for name, size in parts:
         out[name] = (start, size)
@@ -87,8 +102,10 @@ class Deals:
     """A batch of deals of one game. Make it from shuffled decks (shuffle) or from
     given hands, stock and table (traces from the JS rules)."""
 
-    def __init__(self, kind, seats, hands, stock, table, opening):
+    def __init__(self, kind, seats, hands, stock, table, opening, memory=False, declared=False):
         n = len(opening)
+        self.memory = memory
+        self.declared = declared
         rows = np.arange(n)
         self.kind, self.seats, self.n, self.rows = kind, seats, n, rows
         self.fishing = fishing(kind)
@@ -118,6 +135,18 @@ class Deals:
             # Tressette: the suits each seat has shown it lacks; the cards each drew face up.
             self.voids = np.zeros((n, seats, 4), dtype=bool)
             self.drawn_by = np.zeros((n, seats, CARDS), dtype=bool)
+            # With memory: the cards each seat played in tricks done; who drew the trump card.
+            self.played_by = np.zeros((n, seats, CARDS), dtype=bool)
+            self.holder = np.full(n, -1)
+            # Tressette's declarations, made with each seat's first card from the hand as
+            # dealt (the rules' "initial"): the napoletane (ace, two and three of a suit)
+            # and, for aces, twos and threes, how many of the four the seat holds.
+            self.dealt = self.hands.copy()
+            self.spoken = np.zeros((n, seats), dtype=bool)
+            self.napoletane = np.stack([self.dealt[:, :, [suit * 10, suit * 10 + 1, suit * 10 + 2]].all(2)
+                                        for suit in range(4)], 2)
+            self.sets = np.stack([self.dealt[:, :, [suit * 10 + rank for suit in range(4)]].sum(2)
+                                  for rank in range(3)], 2)
 
     @classmethod
     def shuffle(cls, name, n, rng):
@@ -142,7 +171,7 @@ class Deals:
         if kind == "briscola":
             # The card after the hands is turned up and goes under the stock.
             stock = np.concatenate([stock[:, 1:], stock[:, :1]], axis=1)
-        return cls(kind, seats, hands, stock, table, opening)
+        return cls(kind, seats, hands, stock, table, opening, rich(name), declaring(name))
 
     @property
     def over(self):
@@ -164,7 +193,7 @@ class Deals:
         """(n, features) what the seat to play (or seat) sees."""
         rows, seats = self.rows, self.seats
         seat = self.turn if seat is None else seat
-        parts, size = layout(self.kind, seats)
+        parts, size = layout(self.kind, seats, self.memory)
         x = np.zeros((self.n, size), dtype=np.float32)
         x[:, :40] = self.hands[rows, seat]
         mine, theirs = self.won[rows, seat % 2], self.won[rows, 1 - seat % 2]
@@ -193,7 +222,10 @@ class Deals:
             other = (seat + relative) % seats
             start = at("known") + (relative - 1) * 40
             if self.kind == "tressette":
-                x[:, start:start + 40] = self.drawn_by[rows, other] & self.hands[rows, other]
+                known = self.drawn_by[rows, other].copy()
+                if self.declared:
+                    known |= self.shown(seat, other)
+                x[:, start:start + 40] = known & self.hands[rows, other]
             elif relative == 2 and not self.stock_left:
                 # Briscola for four: with the stock gone, partners show each other their hands.
                 x[:, start:start + 40] = self.hands[rows, other]
@@ -211,12 +243,42 @@ class Deals:
         x[:, scalars + 2] = (theirs * worth).sum(1) / whole
         x[:, scalars + 3] = played / (seats - 1)
         x[:, scalars + 4] = self.hands[rows, seat].sum(1) / hand_size(self.kind)
+        if self.memory:
+            for relative in range(seats):
+                other = (seat + relative) % seats
+                x[:, at("played") + relative * 40:at("played") + relative * 40 + 40] = self.played_by[rows, other]
+            # The trump card, drawn and not yet played, in another hand.
+            if self.kind == "briscola":
+                held = (self.holder >= 0) & (self.holder != seat) & self.hands[rows, np.maximum(self.holder, 0), self.trump]
+                relative = (self.holder - seat) % seats
+                x[rows[held], at("holder") + relative[held] - 1] = 1
         return x
+
+    def shown(self, seat, other):
+        """(n, 40) the cards other's declarations tell seat it holds (or held), once
+        other has played its first card: a napoletana's three; all four of a set of
+        four; a set of three's three when seat holds the fourth."""
+        rows = self.rows
+        out = np.zeros((self.n, CARDS), dtype=bool)
+        spoken = self.spoken[rows, other]
+        for suit in range(4):
+            has = spoken & self.napoletane[rows, other, suit]
+            for rank in range(3):
+                out[has, suit * 10 + rank] = True
+        for rank in range(3):
+            cards = [suit * 10 + rank for suit in range(4)]
+            count = self.sets[rows, other, rank]
+            mine = self.hands[rows, seat][:, cards]
+            sure = spoken & ((count == 4) | ((count == 3) & mine.any(1)))
+            out[:, cards] |= sure[:, None] & ~mine
+        return out
 
     def play(self, cards):
         """Plays cards[i] for the seat to play in deal i."""
         rows, seat = self.rows, self.turn
         assert self.legal()[rows, cards].all(), "a card the rules do not allow"
+        if not self.fishing:
+            self.spoken[rows, seat] = True
         self.hands[rows, seat, cards] = False
         self.turn = (seat + 1) % self.seats
         self.plays += 1
@@ -245,6 +307,7 @@ class Deals:
                 off = SUIT[trick[:, position]] != lead[:, 0]
                 self.voids[rows[off], player[off], lead[off, 0]] = True
             self.won[rows, winner % 2, trick[:, position]] = True
+            self.played_by[rows, player, trick[:, position]] = True
         self.trick = np.full((self.n, seats), -1)
         self.turn = self.leader = self.last_winner = winner
         if self.stock_left:
@@ -253,6 +316,8 @@ class Deals:
                 drawer = (winner + offset) % seats
                 self.hands[rows, drawer, card] = True
                 self.drawn_by[rows, drawer, card] = True
+            if self.kind == "briscola" and self.drawn + seats == self.first_stock:
+                self.holder = (winner + seats - 1) % seats
             self.drawn += seats
 
     def _fish(self, seat, cards):

@@ -18,4 +18,6 @@ for layer in data["layers"]:
     q = np.round(w / scale[:, None]).astype(np.int8)
     layers.append({"rows": w.shape[0], "cols": w.shape[1], "scale": [float(f"{s:.6g}") for s in scale],
                    "w": base64.b64encode(q.tobytes()).decode(), "b": [round(float(b), 5) for b in layer["b"]]})
-json.dump({"features": data["features"], "layers": layers}, open(target, "w"), separators=(",", ":"))
+# A tressette net trained seeing the declarations says so (card-net.js reads them then).
+extra = {"declarations": True} if "--declarations" in sys.argv else {}
+json.dump({"features": data["features"], **extra, "layers": layers}, open(target, "w"), separators=(",", ":"))

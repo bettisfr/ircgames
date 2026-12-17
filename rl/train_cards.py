@@ -18,7 +18,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from cards import CARDS, GAMES, Deals, layout
+from cards import CARDS, GAMES, Deals, layout, rich
 
 
 GAME = None
@@ -173,7 +173,7 @@ def main():
     args = parser.parse_args()
     global GAME
     GAME = args.game
-    features = layout(*GAMES[GAME])[1]
+    features = layout(*GAMES[GAME], rich(GAME))[1]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
