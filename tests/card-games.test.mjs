@@ -3,6 +3,8 @@ import test from "node:test";
 import { briscola, scopa, scopone, tressette } from "../docs/games/cards/index.js";
 import { captureOptions, declarations, fishing, laterDeclarations, orderedHand, playableCards } from "../docs/games/cards/rules.js";
 import { topicFor } from "../docs/js/transport/wire.js";
+import { botCall, callsFor } from "../docs/games/cards/parlate.js";
+import { botDecision } from "../docs/js/table/bots.js";
 
 const games = { briscola, scopa, scopone, tressette };
 
@@ -187,14 +189,14 @@ test("Tressette with declarations also during the deal: drawn cards may complete
 test("Boards saved before declarations existed are still valid", () => {
   const { accusi, rules, ...older } = tressette.initial({ seats: 2, starter: 0 });
   assert.ok(Array.isArray(accusi));
-  assert.deepEqual(rules, { target: 21, accusi: "initial" });
+  assert.deepEqual(rules, { target: 21, accusi: "initial", parlate: true });
   assert.ok(tressette.validState(older, 2));
   assert.equal(tressette.privateView(older, 0).length, 11);
 });
 
 test("A tressette table plays to the chosen target, with or without declarations", () => {
   const none = tressette.initial({ seats: 2, starter: 0, options: { target: 31, accusi: "none" } });
-  assert.deepEqual(none.rules, { target: 31, accusi: "none" });
+  assert.deepEqual(none.rules, { target: 31, accusi: "none", parlate: true });
   assert.equal(none.accusi, undefined);
   const played = tressette.action({ ...none, hands: [[0, 1, 2], [3, 4, 5]], stock: [] }, 0, { seat: 0 });
   assert.equal(played.accusi, undefined);
@@ -220,11 +222,11 @@ test("Declarations come only from the hand as dealt, with each player's first ca
 });
 
 test("Table options are checked and default when missing", () => {
-  assert.deepEqual(tressette.chooseOptions({ target: 41 }), { target: 41, accusi: "initial" });
-  assert.deepEqual(tressette.chooseOptions({ target: 99, accusi: "x" }), { target: 21, accusi: "initial" });
+  assert.deepEqual(tressette.chooseOptions({ target: 41 }), { target: 41, accusi: "initial", parlate: true });
+  assert.deepEqual(tressette.chooseOptions({ target: 99, accusi: "x" }), { target: 21, accusi: "initial", parlate: true });
   assert.ok(tressette.validOptions(undefined));
-  assert.ok(tressette.validOptions({ target: 31, accusi: "none" }));
-  assert.ok(tressette.validOptions({ target: 31, accusi: "always" }));
+  assert.ok(tressette.validOptions({ target: 31, accusi: "none", parlate: false }));
+  assert.ok(tressette.validOptions({ target: 31, accusi: "always", parlate: true }));
   assert.ok(!tressette.validOptions({ target: 31, accusi: "sometimes" }));
   assert.ok(!tressette.validOptions({ target: 31 }));
   assert.ok(!briscola.validOptions({ target: 31, accusi: "always" }));
@@ -281,4 +283,58 @@ test("Briscola best of 3 deals on until a side wins two deals, and a tied deal c
   assert.deepEqual(briscola.privateView(match, 1)[11], { bestOf: 3 });
   assert.ok(briscola.validView(briscola.privateView(match, 1), 1, 2));
   assert.ok(!briscola.validView([...briscola.privateView(match, 1).slice(0, 11), { bestOf: 4 }], 1, 2));
+});
+
+test("Parlate: the leader is offered only what is true of the suit it leads", () => {
+  // Coins (suit 0): the ace is 0, the two 1, the three 2, the four 3, the king 9.
+  assert.deepEqual(callsFor([2, 3, 4, 5], 0), ["busso", "pezzi:3:4"]);
+  assert.deepEqual(callsFor([3, 4, 15], 0), ["liscio"]);
+  assert.deepEqual(callsFor([3, 4, 15], 1), ["volo"]);
+  assert.deepEqual(callsFor([1, 0, 9], 0), ["chiedo:3", "pezzi:2A:3"]);
+  // A two third with the king: "ho il due", or "ribusso".
+  assert.deepEqual(callsFor([1, 9, 3], 0), ["due", "ribusso"]);
+  assert.deepEqual(callsFor([3, 4, 5, 6, 7], 0), ["lisce:5"]);
+});
+
+test("Parlate: the leader declares with its card, the call stays for the trick and then goes to the last", () => {
+  const start = tressette.initial({ seats: 4, starter: 0 });
+  const board = { ...start, hands: [[2, 3, 4, 5], [6, 7, 8, 10], [11, 12, 13, 14], [16, 17, 18, 19]], stock: [] };
+  assert.equal(tressette.action(board, [2, "tre"], { seat: 0 }), null);
+  const led = tressette.action(board, [2, "busso"], { seat: 0 });
+  assert.deepEqual(led.call, [0, "busso"]);
+  // Everyone sees it (the board here holds only some cards, so it is no whole board).
+  const view = tressette.privateView(led, 1);
+  assert.deepEqual(view[11].call, [0, "busso"]);
+  assert.ok(tressette.validView(view, 1, 4));
+  // Only the leader speaks.
+  assert.equal(tressette.action(led, [6, "liscio"], { seat: 1 }), null);
+  const done = [[6, 1], [11, 2], [16, 3]].reduce((state, [card, seat]) => tressette.action(state, card, { seat }), led);
+  assert.equal(done.call, null);
+  assert.deepEqual(done.lastCall, [0, "busso"]);
+  // The deal keeps every call, for all to see.
+  assert.deepEqual(done.calls, [[0, 2, "busso"]]);
+  assert.deepEqual(tressette.privateView(done, 3)[11].calls, [[0, 2, "busso"]]);
+  // Two players do not speak.
+  const duel = tressette.initial({ seats: 2, starter: 0 });
+  assert.equal(duel.call, undefined);
+  assert.equal(tressette.action({ ...duel, hands: [[2, 3, 4, 5], [6, 7]], stock: [] }, [2, "busso"], { seat: 0 }), null);
+});
+
+test("Parlate: bots that lead say a true call, the random one sometimes none", () => {
+  const hand = [2, 3, 4, 5, 9, 11, 13, 21, 25, 35];
+  assert.equal(botCall(hand, 2, "strong", () => 0), "bussoLungo");
+  assert.equal(botCall(hand, 35, "medium", () => 0), "volo");
+  assert.equal(botCall(hand, 2, "easy", () => 1), null);
+  assert.equal(botCall(hand, 2, "random", n => n - 1), null);
+  const start = tressette.initial({ seats: 4, starter: 0 });
+  const board = { ...start, hands: [hand, [6, 7, 8, 10, 12, 14, 15, 16, 17, 18], [19, 20, 22, 23, 24, 26, 27, 28, 29, 30], [31, 32, 33, 34, 36, 37, 38, 39, 0, 1]], stock: [] };
+  const accepts = move => tressette.action(board, move, { seat: 0 }) !== null;
+  const move = botDecision({ game: tressette, board, seat: 0, starter: 0, accepts, pick: () => 0, level: "strong",
+    policy: () => 2 });
+  assert.deepEqual(move, [2, "bussoLungo"]);
+  assert.ok(accepts(move));
+  // Following, or in a duel, a bot says nothing.
+  const led = tressette.action(board, move, { seat: 0 });
+  assert.equal(botDecision({ game: tressette, board: led, seat: 1, starter: 0, accepts: () => true, pick: () => 0,
+    level: "strong", policy: ({ moves }) => moves[0] }), 6);
 });

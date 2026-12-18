@@ -8,6 +8,7 @@ import { cardNetPolicy } from "./card-net.js";
 import * as tressetteBots from "./tressette-bot.js";
 import * as scopaBots from "./scopa-bot.js";
 import { searchExpert } from "./experts.js";
+import { botCall } from "./parlate.js";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
@@ -64,6 +65,15 @@ function cardGame(kind, title, modes, options) {
       // Briscola: the tricks so far, in play order, each with its leader first.
       ...(board.tricks ? { tricks: board.tricks.map(trick => [...trick]) } : {}),
     },
+    // Tressette in pairs: a bot that leads a trick says something of its suit (parlate.js).
+    ...(kind === "tressette" ? {
+      botSpeech: (view, move, { level, pick }) => {
+        const { hand, table, extra, sizes } = asView(kind, view);
+        if (!Number.isInteger(move) || sizes.length !== 4 || !extra?.parlate || table.length) return move;
+        const call = botCall(hand, move, level, pick);
+        return call ? [move, call] : move;
+      },
+    } : {}),
     // A card the rules let this seat play; in scopa, with each capture it could make.
     // From the bot's own view: its hand and the table, never the other hands.
     botMoves: view => {
@@ -84,6 +94,8 @@ export const briscola = cardGame("briscola", "Briscola", { duel, teams }, [
 const tressetteOptions = [
   { id: "target", choices: tressetteTargets, default: 21 },
   { id: "accusi", choices: accusiModes, default: "initial" },
+  // In pairs only: the leader of a trick may declare about its suit (parlate.js).
+  { id: "parlate", choices: [true, false], default: true },
 ];
 export const tressette = cardGame("tressette", "Tressette", { duel, teams }, tressetteOptions);
 // Scopa and scopone: the points to reach, and whether the king of coins scores.

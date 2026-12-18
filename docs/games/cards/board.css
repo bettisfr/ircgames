@@ -79,12 +79,18 @@
 .card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
 .card-hand-grid {
   display: grid;
-  grid-template-columns: repeat(var(--hand-count, 5), minmax(0, 4rem));
+  /* Each column as wide as in a full hand (--hand-full cards), at most --hand-card. */
+  --hand-card: 4rem;
+  --hand-gap: .45rem;
+  gap: var(--hand-gap);
+  grid-template-columns: repeat(var(--hand-count, 5),
+    min(var(--hand-card), calc((100% - (var(--hand-full, 5) - 1) * var(--hand-gap)) / var(--hand-full, 5))));
   justify-content: center;
 }
 /* On phones a hand of more than five cards takes two even rows (5 + 5, 5 + 4). */
 @media (max-width: 46.99rem) {
-  .card-hand-grid { grid-template-columns: repeat(var(--hand-half, 5), minmax(0, 4rem)); gap: .4rem; }
+  .card-hand-grid { --hand-gap: .4rem; grid-template-columns: repeat(var(--hand-half, 5),
+    min(var(--hand-card), calc((100% - (var(--hand-full-half, 5) - 1) * var(--hand-gap)) / var(--hand-full-half, 5)))); }
 }
 .card-hand-grid .card-action { width: 100%; min-width: 0; }
 .card-action .card-face { pointer-events: none; }
@@ -197,8 +203,8 @@
 .card-match-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .card-match-side strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .card-match-side[class*="card-team-"] .card-match-name { color: var(--team); font-weight: 650; }
-/* Declarations made in this deal: over the middle of the table, for six seconds,
-   so that nothing on the page moves (the scopa's note stays in its row). */
+/* A note over the middle of the table, for six seconds, so that nothing on the page
+   moves (the scopa's sweep note stays in its row). */
 .card-surface { position: relative; }
 .card-surface > .card-accusi {
   position: absolute;
@@ -303,7 +309,7 @@
   .card-deck-info .card-draws { margin-inline-start: 0; flex-direction: column; align-items: flex-start; }
   .card-deck-info .card-draws > p { max-width: none; }
   .card-trick-empty, .card-played .card-face { width: min(100%, 5rem); }
-  .card-hand-grid { grid-template-columns: repeat(var(--hand-count, 5), minmax(0, 5.4rem)); gap: .55rem; }
+  .card-hand-grid { --hand-card: 5.4rem; --hand-gap: .55rem; }
   .card-fan > .card-face { width: 4.6rem; }
   #screen:has(.card-table-content) .actions { margin-top: .7rem; }
 }
@@ -314,7 +320,7 @@
   #screen:has(.card-table-content) { --card: clamp(5.4rem, 12.5svh, 9rem); }
   /* Scopa keeps room for a table of many cards and the capture row under it. */
   #screen:has(:is(.card-deck-scopa, .card-deck-scopone)) { --card: clamp(5rem, 9.5svh, 7rem); }
-  .card-hand-grid { grid-template-columns: repeat(var(--hand-count, 5), minmax(0, var(--card))); gap: .7rem; }
+  .card-hand-grid { --hand-card: var(--card); --hand-gap: .7rem; }
   .card-trick-empty, .card-played .card-face { width: min(100%, calc(var(--card) * .93)); }
   .card-fan > .card-face, .card-capture-played .card-played .card-face { width: calc(var(--card) * .85); }
 }
@@ -387,3 +393,41 @@
 }
 /* A card back flying from the deck to another player's seat. */
 .card-draw-back { position: fixed; z-index: 30; width: 2.4rem; translate: -50% -50%; pointer-events: none; }
+
+/* Tressette in pairs: the menu to choose a call under the hand, and the last trick's call. */
+.card-call-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .9rem; }
+.card-call-label { margin-inline-end: .25rem; font-weight: 700; }
+.card-call-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.1rem; padding: .25rem .7rem;
+  border-radius: 999px; font-size: .88rem; white-space: nowrap; }
+.card-call-chip[aria-pressed="true"] { background: var(--o); border-color: var(--o); color: var(--accent-ink); font-weight: 700; }
+.card-call-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding-inline-start: .5rem; border-inline-start: 1px solid var(--border); }
+/* The suit's pip, small, in each call. */
+.card-call-chip .suit-icon, .card-calls-chip .suit-icon { flex: none; width: 1.05rem; height: 1.05rem; }
+.card-calls-chip .card-calls-chip .card-calls-now .card-call-chosen { margin: 0; font-size: .85rem; }
+.card-call-chosen:empty { display: none; }
+.card-last .card-call { display: block; margin-top: .4rem; font-size: .9rem; }
+.card-last .card-call-meaning { font-size: .85rem; }
+/* Every call of the deal, under the trick: one compact line per player who spoke,
+   wrapping on phones; a tap on a call tells what it means. */
+.card-notes { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .4rem 1.2rem;
+  padding-top: .45rem; border-top: 1px solid var(--border); font-size: .82rem; }
+.card-calls { display: grid; gap: .25rem; min-width: 0; }
+/* The declarations in a column on the right, one player a line. */
+.card-accusi-list { grid-column: 2; display: grid; justify-items: end; gap: .15rem; min-width: 0; text-align: end; }
+@media (max-width: 46.99rem) { .card-notes { grid-template-columns: minmax(0, 1fr); } .card-accusi-list { grid-column: 1; } }
+.card-accusi-list .card-accusi-label { font-size: .72rem; }
+.card-calls-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .3rem; min-width: 0; }
+.card-calls-name { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--team); font-weight: 750; }
+.card-calls-name::after { content: ":"; }
+.card-calls-chip { display: inline-flex; align-items: center; gap: .3rem; min-height: 1.7rem; padding: .1rem .5rem;
+  border-radius: 999px; font-size: .8rem; white-space: nowrap; }
+.card-calls-chip.card-calls-now { background: var(--o); border-color: var(--o); color: var(--accent-ink); font-weight: 700; }
+.card-calls-meaning { margin: 0; font-size: .8rem; }
+.card-calls-meaning:empty { display: none; }
+/* A declaration just made glows in the row for a few seconds. */
+.card-accuso-new { padding: .05rem .4rem; border-radius: .4rem; animation: card-accuso-new 6s ease both; }
+@keyframes card-accuso-new {
+  0%, 70% { background: color-mix(in srgb, var(--x) 28%, transparent); }
+  100% { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .card-accuso-new { animation: none; } }

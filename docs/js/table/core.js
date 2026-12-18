@@ -390,7 +390,7 @@ export function createTable({
       const level = state.botLevels?.[seat];
       const decided = botDecision({
         game, board: state.board, seat, starter: state.starter ?? 0, pick: botPick,
-        policy: level ? game.botLevels[level] : game.botLevels?.random ?? botPolicy,
+        policy: level ? game.botLevels[level] : game.botLevels?.random ?? botPolicy, level: level ?? "random",
         accepts: candidate => moveChanges(bot, candidate) !== null,
       });
       // By the time it answers the table may have moved on, or been left.

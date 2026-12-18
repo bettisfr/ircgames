@@ -1,7 +1,7 @@
 // Card table interface: hands, tricks, captures, scores and trick pauses. The pieces
 // live beside it: faces.js (one card), motion.js (cards in flight), declarations.js
 // (accusi), deal-table.js (a deal's points).
-import { createCardBack, suits } from "../../js/cards/piacentine.js";
+import { createCardBack, createSuitIcon, suits } from "../../js/cards/piacentine.js";
 import { button } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
 import { captureOptions, finished, fishing, matchTarget, orderedHand, playableCards, suit, targets } from "./rules.js";
@@ -9,13 +9,38 @@ import { capturePause, cardsInHands, handSizes, newCapture, trickLength, trickPa
 import { asView, canSeePartner, readView } from "./views.js";
 import { cardButton, cardFace, cardLabel, labeledCard, trickLeaderFlag } from "./faces.js";
 import { collectTrick, flyDrawnCards } from "./motion.js";
-import { declarationsNote } from "./declarations.js";
+import { accusiList } from "./declarations.js";
+import { callMeaning, callName, callsFor } from "./parlate.js";
 import { dealTable } from "./deal-table.js";
 import { seatRound } from "../../js/ui/seats.js";
 import { t } from "../../js/i18n.js";
 
 // Whether the player keeps the last trick open, across redraws.
 let lastTrickOpen = false;
+// Tressette in pairs: the call the player chose for the trick it leads, across redraws,
+// until it plays ({ key, suit, call }; key tells the deal and the trick).
+let pendingCall = null;
+// Tressette in pairs: the call of the trick on the table, in the row under it, with
+// who said it and what it means; it goes with its trick.
+function currentCall([speaker, call], card, { seat, players }, element) {
+  const box = element("div", "", "card-calls");
+  const line = element("div", "", `card-calls-line card-team-${"ab"[speaker % 2]}`);
+  const chip = element("span", "", "card-calls-chip card-calls-now");
+  chip.append(createSuitIcon(suits[suit(card)].id), callName(call));
+  chip.setAttribute("aria-label", `${callName(call)}, ${suits[suit(card)].name}`);
+  line.append(element("span", speaker === seat ? t("chat.you") : players[speaker], "card-calls-name"), chip);
+  box.append(line, element("p", t(...callMeaning(call)), "card-calls-meaning muted"));
+  return box;
+}
+
+// A call as the table shows it: who said it, what, and what it means.
+function spokenCall([speaker, call], text, element) {
+  const line = element("span", "", "card-call");
+  line.title = t(...callMeaning(call));
+  line.append(element("span", text, "muted"), " ", element("strong", `«${callName(call)}»`), " ",
+    element("span", t(...callMeaning(call)), "card-call-meaning muted"));
+  return line;
+}
 
 export function renderTable(kind, view, { seat, starter = 0, canPlay, players, hostSeat = 0, transition }, play, element) {
   const { turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed, extra } = readView(view);
@@ -168,7 +193,6 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   body.append(deckInfo);
   // Declarations, shown for a few seconds from when this page first sees them; the
   // deal's summary keeps their points.
-  const declared = breakdown ? null : declarationsNote({ accusi, number, seat, players, teamsMode }, element);
 
   const surface = element("div", "", "card-surface");
   const tableCards = element("div", "", "card-fan");
@@ -190,7 +214,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   function playedCard(card, ownerSeat) {
     if (lead === null) return cardFace(card);
     const face = card === undefined ? element("span", "", "card-trick-empty") : cardFace(card);
-    return labeledCard(face, players[ownerSeat], element, ownerSeat === lead, teamsMode ? ownerSeat % 2 : undefined);
+    const item = labeledCard(face, players[ownerSeat], element, ownerSeat === lead, teamsMode ? ownerSeat % 2 : undefined);
+    return item;
   }
   function showTable() {
     tableCards.replaceChildren();
@@ -244,7 +269,27 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       : (mine ? t("cards.youLead") : t("cards.theyLead", { name: players[lead] }));
     surfaceHeader.append(element("span", leadText, "card-trick-lead muted"));
   }
+
   surface.append(surfaceHeader, tableCards, note);
+  // Tressette: under the trick, one row of notes, there from the deal's first card
+  // (saying when it is empty), so the table never jumps: the trick's call on the
+  // left, the declarations (accusi) on the right; on phones the declarations wrap below.
+  const withCalls = extra?.parlate === true;
+  const withAccusi = accusi !== undefined;
+  // The call of the trick on the table; once that trick is taken, it stays until the
+  // next one is led (the leader's card is in the last trick, by seat).
+  const shownCall = table.length && !taking ? (extra?.call ? [extra.call, table[0]] : null)
+    : extra?.lastCall && last ? [extra.lastCall, last[1 + extra.lastCall[0]]] : null;
+  const callsBox = !withCalls || breakdown ? null : shownCall
+    ? currentCall(shownCall[0], shownCall[1], { seat, players }, element)
+    : element("span", t("cards.noCalls"), "card-calls muted");
+  const accusiBox = !withAccusi || breakdown ? null
+    : accusiList({ accusi, number, seat, players, teamsMode }, element) ?? element("span", t("cards.noAccusi"), "card-accusi-list muted");
+  if (callsBox || accusiBox) {
+    const notes = element("div", "", "card-notes");
+    notes.append(...[callsBox, accusiBox].filter(Boolean));
+    surface.append(notes);
+  }
   if (!taking && (table.length || lead !== null || isFishing)) showTable();
   else if (taking && isFishing && table.length) showTable();
   else if (!taking) tableCards.append(element("span", t("cards.empty"), "muted"));
@@ -292,8 +337,6 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     collectTrick(tableCards, seatItems[taker], transition.started, trickPause);
   }
 
-  // The declarations, over the table for a while, so nothing on the page moves.
-  if (declared) surface.append(declared);
   body.append(surface);
   // The own hand sits right under the table, where the cards go.
   if (shownHand.length || (dealing && seat >= 0)) {
@@ -302,11 +345,25 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     // Columns for one row on wide screens, and for two even rows on phones.
     handCards.style.setProperty("--hand-count", shownHand.length);
     handCards.style.setProperty("--hand-half", shownHand.length > 5 ? Math.ceil(shownHand.length / 2) : shownHand.length);
+    // The cards keep the size of a whole hand as it empties (ten in tressette and
+    // scopone, three in briscola and scopa): columns are sized for the full hand.
+    const fullHand = Math.max(shownHand.length, kind === "tressette" || kind === "scopone" ? 10 : 3);
+    handCards.style.setProperty("--hand-full", fullHand);
+    handCards.style.setProperty("--hand-full-half", fullHand > 5 ? Math.ceil(fullHand / 2) : fullHand);
     const legal = playableCards(kind, shownHand, table);
+    // Tressette in pairs: leading a trick, the player may first choose a call from those
+    // true of its hand; then only the cards of that suit can be played.
+    const speaking = active && kind === "tressette" && extra?.parlate === true && !table.length && !taking && seat >= 0;
+    const callKey = `${number}|${shownHand.length}`;
+    if (!speaking || pendingCall?.key !== callKey) pendingCall = null;
+    const controls = [];
+    const allowed = card => active && legal.includes(card) && (!pendingCall || suit(card) === pendingCall.suit);
     for (const card of orderedHand(kind, shownHand, trump)) {
       const control = cardButton(card, () => {
         if (!isFishing) {
-          play(card);
+          const chosenCall = pendingCall;
+          pendingCall = null;
+          play(chosenCall && suit(card) === chosenCall.suit ? [card, chosenCall.call] : card);
           return;
         }
         // A card with nothing or only one thing to take is played at once; with a
@@ -321,12 +378,57 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
         chosen = new Set();
         showTable();
       }, element);
-      control.disabled = !active || !legal.includes(card);
+      control.disabled = !allowed(card);
+      controls.push([card, control]);
       control.dataset.card = card;
       if (isFishing) handControls.set(card, control);
       handCards.append(control);
     }
     own.append(element("h2", t("cards.hand")), handCards);
+    if (speaking) {
+      // A row of chips: mute, then each call true of the hand, its suit by its color;
+      // under them what the chosen call means.
+      const picker = element("div", "", "card-call-picker");
+      picker.setAttribute("role", "group");
+      picker.setAttribute("aria-label", t("cards.speak"));
+      const meaning = element("p", "", "card-call-chosen muted");
+      const chips = [];
+      const choose = chosen => {
+        pendingCall = chosen;
+        for (const [value, chip] of chips) chip.setAttribute("aria-pressed", String(value === chosen?.call && chip.dataset.suit === String(chosen?.suit)));
+        chips[0][1].setAttribute("aria-pressed", String(!chosen));
+        meaning.textContent = chosen ? `${suits[chosen.suit].name}: ${t(...callMeaning(chosen.call))}` : "";
+        for (const [card, control] of controls) control.disabled = !allowed(card);
+      };
+      const chip = (label, value, cardSuit) => {
+        const node = element("button", "", "card-call-chip");
+        node.type = "button";
+        if (cardSuit !== undefined) {
+          node.dataset.suit = cardSuit;
+          node.title = `${suits[cardSuit].name}: ${t(...callMeaning(value))}`;
+          node.append(createSuitIcon(suits[cardSuit].id));
+        }
+        node.append(label);
+        node.onclick = () => choose(value === null || (pendingCall?.call === value && pendingCall.suit === cardSuit)
+          ? null : { key: callKey, suit: cardSuit, call: value });
+        chips.push([value, node]);
+        return node;
+      };
+      picker.append(element("span", t("cards.speak"), "card-call-label"), chip(t("cards.mute"), null));
+      // The calls grouped by suit, each call with the suit's pip (the suit's name is
+      // for screen readers and in the tooltip).
+      for (let cardSuit = 0; cardSuit < 4; cardSuit++) {
+        const calls = callsFor(shownHand, cardSuit);
+        if (!calls.length) continue;
+        const group = element("span", "", "card-call-group");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", suits[cardSuit].name);
+        for (const option of calls) group.append(chip(callName(option), option, cardSuit));
+        picker.append(group);
+      }
+      own.append(picker, meaning);
+      choose(pendingCall);
+    }
     body.append(own);
   }
   // While a trick is being collected, the cards drawn after the previous trick stay:
@@ -379,6 +481,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     }
     recent.append(...played);
     summary.append(element("summary", text), recent);
+    const lastCall = isFishing ? null : extra?.lastCall;
+    if (lastCall) summary.append(spokenCall(lastCall, t("cards.lastCall", { name: lastCall[0] === seat ? t("chat.you") : players[lastCall[0]] }), element));
     body.append(summary);
   }
   if (partner?.length) {

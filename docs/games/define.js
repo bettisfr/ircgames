@@ -25,6 +25,8 @@
 //   botMemory(board, seat) → what a player in this seat has seen played so far and may
 //                      remember (public facts only, never another seat's hand), handed
 //                      to the bot's policy as memory; for card games, the cards played
+//   botSpeech(view, move, { level, pick }) → the move a bot chose, with what it says
+//                      added if the game lets it speak (tressette's calls), else move
 //   botFallback        the move a bot makes when the rules accept none of those, such as a pass
 //   botLevels          { id: policy } bots stronger than the random one, that the host may
 //                      seat instead; a policy is as in js/table/bots.js. A "random" entry

@@ -25,15 +25,25 @@ export const randomPolicy = pick => ({ moves }) => moves[pick(moves.length)];
 export const botLevels = game => ["random", ...Object.keys(game.botLevels ?? {}).filter(id => id !== "random")];
 export const validBotLevel = (game, level) => level !== "random" && Object.hasOwn(game.botLevels ?? {}, level);
 
-export function botDecision({ game, board, seat, starter, accepts, policy, pick }) {
+// level is the bot's level ("random" when none), for a game whose bots speak as they
+// play (game.botSpeech): it adds that to the move chosen.
+export function botDecision({ game, board, seat, starter, accepts, policy, pick, level = "random" }) {
   const view = game.view(board, seat);
+  const speak = move => {
+    if (move === undefined || !game.botSpeech) return move;
+    try {
+      return game.botSpeech(view, move, { level, pick });
+    } catch {
+      return move;
+    }
+  };
   const moves = (game.botMoves?.(view, seat, starter) ?? []).filter(accepts);
   // No move the rules accept (at Go, every free point a suicide or a repeat): the
   // game's fallback, such as a pass.
   if (!moves.length) return game.botFallback;
-  const fallback = () => moves[pick(moves.length)];
+  const fallback = () => speak(moves[pick(moves.length)]);
   const key = JSON.stringify;
-  const checked = move => moves.some(candidate => key(candidate) === key(move)) ? move : fallback();
+  const checked = move => moves.some(candidate => key(candidate) === key(move)) ? speak(move) : fallback();
   let chosen;
   try {
     const memory = game.botMemory?.(board, seat);

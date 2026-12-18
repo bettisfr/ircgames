@@ -1,3 +1,4 @@
+import { callTrue } from "./parlate.js";
 const deck = Array.from({ length: 40 }, (_, card) => card);
 export const rank = card => card % 10 + 1;
 export const suit = card => Math.floor(card / 10);
@@ -79,6 +80,8 @@ export function cardRules(kind, options = {}) {
   return {
     target: tressetteTargets.includes(options?.target) ? options.target : 21,
     accusi: accusiModes.includes(options?.accusi) ? options.accusi : "initial",
+    // In pairs, the player who leads a trick may declare (parlate.js).
+    parlate: typeof options?.parlate === "boolean" ? options.parlate : true,
   };
 }
 
@@ -96,8 +99,12 @@ export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1,
   // led (voids, one bit per suit) and the cards each player drew face up (drawn).
   // In briscola, the tricks so far in play order, each with its leader first: how each
   // player has played is in sight of all, and the expert bot remembers it.
+  // Tressette in pairs with parlate: what the leader of the trick on the table said
+  // (call), and of the last trick (lastCall), as [seat, call], or null; and every call
+  // of the deal (calls), as [seat, card led, call], so no one need remember them.
   const memory = kind === "tressette"
-    ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []) }
+    ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []),
+      ...(rules?.parlate && seats === 4 ? { call: null, lastCall: null, calls: [] } : {}) }
     : kind === "briscola" ? { tricks: [] } : {};
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
     won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
@@ -263,7 +270,11 @@ export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
   }
   if (board.turn !== seat) return null;
   const isFishing = fishing(kind);
-  const card = isFishing && Array.isArray(move) ? move[0] : move;
+  // Tressette in pairs: the leader may play [card, call], declaring (parlate.js).
+  const calling = kind === "tressette" && Array.isArray(move);
+  if (calling && (move.length !== 2 || board.call === undefined || board.table.length
+    || !callTrue(move[1], board.hands[seat], move[0]))) return null;
+  const card = (isFishing || calling) && Array.isArray(move) ? move[0] : move;
   if (!playableCards(kind, board.hands[seat], board.table).includes(card)) return null;
   let taken = [];
   if (isFishing) {
@@ -278,6 +289,16 @@ export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
   else if (state.accusi && state.rules?.accusi === "always") state.accusi[seat] = laterDeclarations(state.accusi[seat], state.hands[seat]);
   state.hands[seat] = state.hands[seat].filter(other => other !== card);
   if (isFishing) fishingMove(kind, state, seat, card, taken);
-  else trickMove(kind, state, seat, card);
+  else {
+    const leading = !state.table.length;
+    if (leading && state.call !== undefined) state.call = calling ? [seat, move[1]] : null;
+    if (calling) state.calls = [...(state.calls ?? []), [seat, card, move[1]]];
+    trickMove(kind, state, seat, card);
+    // The trick done, its call goes with it, to the last trick.
+    if (!leading && !state.table.length && state.call !== undefined) {
+      state.lastCall = state.call;
+      state.call = null;
+    }
+  }
   return state;
 }

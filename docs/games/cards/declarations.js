@@ -1,5 +1,5 @@
-// Accusi: each declaration shows for a few seconds from when this tab first sees it
-// (kept across reloads), so one made later in the deal shows alone.
+// Accusi: the deal's declarations, in the row of notes under the table; each glows for
+// a few seconds from when this tab first sees it (kept across reloads).
 import { suits } from "../../js/cards/piacentine.js";
 import { t } from "../../js/i18n.js";
 
@@ -22,29 +22,33 @@ function rememberSeen(key, time) {
   }
 }
 
-// The note of the declarations still fresh, or null; it removes itself once faded.
-export function declarationsNote({ accusi, number, seat, players, teamsMode }, element) {
+const accusoText = ([type, value, points, missing]) => `${type === 0
+  ? t("cards.napoletana", { suit: suits[value].name })
+  : t("cards.sameRank", { rank: value, count: points, missing: suits[missing]?.name })} (${points})`;
+
+// Every declaration of the deal, for as long as it lasts: one entry per player who
+// declared, for the row of notes under the table; null if none.
+// A declaration made in the last few seconds glows for a while, so it is noticed.
+export function accusiList({ accusi, number, seat, players, teamsMode }, element) {
   const now = Date.now();
-  const seenAt = (index, item) => declarationSeen.get(`${number}:${index}:${JSON.stringify(item)}`);
-  const fresh = (accusi ?? []).map((list, index) => [index, (list ?? []).filter(item => {
-    const key = `${number}:${index}:${JSON.stringify(item)}`;
-    if (!declarationSeen.has(key)) rememberSeen(key, now);
-    return now - declarationSeen.get(key) < declarationMs;
-  })]).filter(([, list]) => list.length);
-  if (!fresh.length) return null;
-  const line = element("div", "", "card-accusi");
-  const firstSeen = Math.min(...fresh.flatMap(([index, list]) => list.map(item => seenAt(index, item))));
-  line.style.animationDelay = `-${Math.round(now - firstSeen)}ms`;
-  line.append(element("span", t("cards.accusi"), "card-accusi-label"));
-  for (const [index, list] of fresh) {
+  const made = (accusi ?? []).map((list, index) => [index, list ?? []]).filter(([, list]) => list.length);
+  if (!made.length) return null;
+  const box = element("div", "", "card-accusi-list");
+  box.append(element("span", t("cards.accusi"), "card-accusi-label"));
+  for (const [index, list] of made) {
     const entry = element("span", "", `card-accuso${teamsMode ? ` card-team-${"ab"[index % 2]}` : ""}`);
-    entry.append(element("strong", index === seat ? t("chat.you") : players[index]), " ",
-      list.map(([type, value, points, missing]) => `${type === 0
-        ? t("cards.napoletana", { suit: suits[value].name })
-        : t("cards.sameRank", { rank: value, count: points, missing: suits[missing]?.name })} (${points})`).join(", "));
-    line.append(entry);
+    entry.append(element("strong", index === seat ? t("chat.you") : players[index]), " ", list.map(accusoText).join(", "));
+    const seen = list.map(item => {
+      const key = `${number}:${index}:${JSON.stringify(item)}`;
+      if (!declarationSeen.has(key)) rememberSeen(key, now);
+      return declarationSeen.get(key);
+    });
+    const age = now - Math.max(...seen);
+    if (age < declarationMs) {
+      entry.classList.add("card-accuso-new");
+      entry.style.animationDelay = `-${age}ms`;
+    }
+    box.append(entry);
   }
-  // Redraw once it has faded, so it leaves the page even if nothing else happens.
-  setTimeout(() => { if (line.isConnected) line.remove(); }, declarationMs - (now - firstSeen));
-  return line;
+  return box;
 }

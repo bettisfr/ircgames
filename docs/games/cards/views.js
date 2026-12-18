@@ -2,6 +2,8 @@
 // A view is [turn, scores, breakdown, hand sizes, own hand, table, trump, stock size,
 // last play, deal number, revealed cards, and for tressette { target, accusi, declared }
 // (the table's rules and the declarations so far)].
+import { validCall } from "./parlate.js";
+
 const isCard = card => Number.isInteger(card) && card >= 0 && card < 40;
 const cards = value => Array.isArray(value) && value.length <= 40 && value.every(isCard);
 const points = value => Number.isSafeInteger(value) && value >= 0;
@@ -21,7 +23,8 @@ const declared = (value, count) => Array.isArray(value) && value.length === coun
 const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola"
   ? Object.keys(value).length === 1 && [1, 3, 5].includes(value.bestOf)
   : kind === "tressette"
-    ? Object.keys(value).length === 2 && [21, 31, 41].includes(value.target) && ["none", "initial", "always"].includes(value.accusi)
+    ? [21, 31, 41].includes(value.target) && ["none", "initial", "always"].includes(value.accusi)
+      && (Object.keys(value).length === 2 || (Object.keys(value).length === 3 && typeof value.parlate === "boolean"))
     : Object.keys(value).length === 2 && [11, 21, 31].includes(value.target) && typeof value.reBello === "boolean");
 // A finished scopa deal: per side, cards taken, coins taken and the primiera.
 // A finished deal, per side: in scopa cards, coins and primiera; in briscola and
@@ -36,8 +39,18 @@ const validExtra = (kind, value, count) => value !== null && typeof value === "o
   ? validRules(kind, { bestOf: value.bestOf }) && withTally(value, ["bestOf"])
   : kind !== "tressette"
   ? validRules(kind, { target: value.target, reBello: value.reBello }) && withTally(value, ["target", "reBello"])
-  : validRules(kind, { target: value.target, accusi: value.accusi }) && withTally(value, ["target", "accusi", "declared"])
+  : validRules(kind, { target: value.target, accusi: value.accusi })
+    && withTally(value, ["target", "accusi", "declared", "parlate", "call", "lastCall", "calls"])
+    && (value.calls === undefined || spokenAll(value.calls, count))
+    && (value.parlate === undefined || typeof value.parlate === "boolean")
+    && (value.call === undefined || spoken(value.call, count)) && (value.lastCall === undefined || spoken(value.lastCall, count))
     && (value.declared === undefined || declared(value.declared, count)));
+// Every call of the deal: [seat, card led, call], at most one a trick.
+const spokenAll = (value, count) => Array.isArray(value) && value.length <= 20 && value.every(item => Array.isArray(item)
+  && item.length === 3 && seatIndex(item[0], count) && isCard(item[1]) && validCall(item[2]));
+// What the leader of a trick said (parlate.js): [seat, call], or null.
+const spoken = (value, count) => value === null || (Array.isArray(value) && value.length === 2
+  && seatIndex(value[0], count) && validCall(value[1]));
 const seatIndex = (value, count) => Number.isInteger(value) && value >= 0 && value < count;
 // The last play: [seat, card, ...taken] in scopa; [winner, card of each seat, leader]
 // in a trick (older boards have no leader).
@@ -53,6 +66,8 @@ export function validBoard(board, count, kind) {
       || !(board.trump === null || isCard(board.trump)) || !lastPlay(board.last, count)
       || !(board.lastCapture === null || seatIndex(board.lastCapture, count)) || !points(board.number) || !cards(board.shown)
       || !(board.accusi === undefined || declared(board.accusi, count))
+      || !(board.call === undefined || spoken(board.call, count)) || !(board.lastCall === undefined || spoken(board.lastCall, count))
+      || !(board.calls === undefined || spokenAll(board.calls, count))
       || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa"]).some(game => validRules(game, board.rules)))
       || !(board.tally === undefined || validTally(board.tally))) return false;
   const all = [...board.hands.flat(), ...board.stock, ...board.table, ...board.won.flat()];
@@ -91,7 +106,8 @@ function viewRules(kind, board) {
   if (kind !== "tressette" || !(board.rules || board.accusi)) return undefined;
   return {
     target: board.rules?.target ?? 21, accusi: board.rules?.accusi ?? "initial",
-    ...(board.accusi ? { declared: board.accusi } : {}), ...tally,
+    ...(board.accusi ? { declared: board.accusi } : {}),
+    ...(board.call !== undefined ? { parlate: true, call: board.call, lastCall: board.lastCall, calls: board.calls ?? [] } : {}), ...tally,
   };
 }
 

@@ -359,3 +359,14 @@ export function cardFace(suit, rank) {
   figure.append(createCardFace(suit.id, rank), caption);
   return figure;
 }
+
+// A small mark of a suit, its pip as on the cards, to stand beside text (an inline SVG
+// in a 32-unit square).
+export function createSuitIcon(suit) {
+  const svg = svgNode("svg", { viewBox: "0 0 32 32", class: `suit-icon suit-icon-${suit}`, "aria-hidden": "true", focusable: "false" });
+  // Clubs and swords are slim: drawn diagonally and wider, so they read when small.
+  if (suit === "clubs") motif(suit, svg, 1, 1, 30, 35, 1.35);
+  else if (suit === "swords") pipSword(svg, 16, 16, 38, 35, .95);
+  else motif(suit, svg, 0, 0, 32);
+  return svg;
+}
