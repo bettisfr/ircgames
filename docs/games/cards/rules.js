@@ -100,11 +100,11 @@ export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1,
   // In briscola, the tricks so far in play order, each with its leader first: how each
   // player has played is in sight of all, and the expert bot remembers it.
   // Tressette in pairs with parlate: what the leader of the trick on the table said
-  // (call), and of the last trick (lastCall), as [seat, call], or null; and every call
-  // of the deal (calls), as [seat, card led, call], so no one need remember them.
+  // (call), and of the last trick (lastCall), as [seat, call], or null; every call of
+  // the deal (calls), as [seat, card led, call]; the cards each seat played (plays).
   const memory = kind === "tressette"
     ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []),
-      ...(rules?.parlate && seats === 4 ? { call: null, lastCall: null, calls: [] } : {}) }
+      ...(rules?.parlate && seats === 4 ? { call: null, lastCall: null, calls: [], plays: Array.from({ length: seats }, () => []) } : {}) }
     : kind === "briscola" ? { tricks: [] } : {};
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
     won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
@@ -293,6 +293,9 @@ export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
     const leading = !state.table.length;
     if (leading && state.call !== undefined) state.call = calling ? [seat, move[1]] : null;
     if (calling) state.calls = [...(state.calls ?? []), [seat, card, move[1]]];
+    // With calls, the cards each seat played, in order, as all have seen: what a call
+    // said of a suit's length, less what its speaker played of it since.
+    if (state.plays) state.plays = state.plays.map((cards, other) => other === seat ? [...cards, card] : cards);
     trickMove(kind, state, seat, card);
     // The trick done, its call goes with it, to the last trick.
     if (!leading && !state.table.length && state.call !== undefined) {

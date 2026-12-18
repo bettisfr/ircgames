@@ -13,6 +13,7 @@
 // When few cards are left it plays the deals out exactly (minimax).
 import { withSlips } from "../bot-kit.js";
 import { readView } from "./views.js";
+import { lengthTold, piecesTold } from "./parlate.js";
 
 const rank = card => card % 10 + 1;
 const suit = card => Math.floor(card / 10);
@@ -67,16 +68,30 @@ function outcome(state, side) {
 // How dear a card is to keep: threes and twos take tricks later.
 const dearness = card => [0, 0, .7, 1, 0, 0, 0, 0, 0, 0, 0][rank(card)];
 
-function thumbScores(state, unseen) {
+// friends: the cards the seat knows its partner holds (from the partner's calls);
+// state.asked: the cards each seat asked its partner for ([seat, card]).
+function thumbScores(state, unseen, friends = []) {
   const seat = state.turn;
   const after = state.seats - state.table.length - 1;
   const partnerLater = state.seats === 4 && state.table.length < 2;
+  const partner = state.seats === 4 ? (seat + 2) % 4 : -1;
+  const threats = friends.length ? unseen.filter(card => !friends.includes(card)) : unseen;
+  const asked = new Set((state.asked ?? []).filter(([asker]) => asker === partner).map(([, card]) => card));
   return legal(state).map(card => {
     const trick = [...state.table, [seat, card]];
     const [winner, top] = trick[winning(trick)];
     const thirds = trick.reduce((sum, [, other]) => sum + thirdsOf(other), 0);
+    const lead = suit(trick[0][1]);
+    // The partner, still to play, holds a card of the suit no other can beat: the
+    // trick is the pair's, whoever leads it now (a liscio led to a partner's three).
+    const friendTop = partnerLater ? Math.max(-1, ...friends.filter(other => suit(other) === lead).map(powerOf)) : -1;
+    const ours = friendTop > powerOf(top)
+      && !threats.some(other => suit(other) === lead && powerOf(other) > friendTop);
+    // A card the partner asked for (chiedo), given.
+    const given = asked.has(card) ? 1.5 : 0;
     let worth;
-    if (!after) worth = team(winner) === team(seat) ? thirds : -thirds;
+    if (ours) worth = thirds + .4;
+    else if (!after) worth = team(winner) === team(seat) ? thirds : -thirds;
     else {
       // The stronger cards of the suit still out: none, and the trick is safe.
       const stronger = unseen.filter(other => suit(other) === suit(top) && powerOf(other) > powerOf(top)).length;
@@ -84,33 +99,80 @@ function thumbScores(state, unseen) {
       if (team(winner) === team(seat)) worth = thirds * (1 - 2 * beaten) + (beaten ? 0 : .4);
       else worth = -thirds * (partnerLater ? .4 : .9);
     }
-    return [card, worth - dearness(card) * (team(winner) === team(seat) && !after ? 0 : 1)];
+    return [card, given + worth - dearness(card) * (given || (team(winner) === team(seat) && !after) ? 0 : 1)];
   });
 }
 
 function thumbCard(state, unseen, random) {
-  const scored = thumbScores(state, unseen);
+  const partner = state.seats === 4 ? (state.turn + 2) % 4 : -1;
+  const friends = state.told ? [...state.told].filter(([card, holder]) => holder === partner
+    && state.hands[partner].includes(card)).map(([card]) => card) : [];
+  const scored = thumbScores(state, unseen, friends);
   const best = Math.max(...scored.map(([, score]) => score));
   const choices = scored.filter(([, score]) => score >= best - 1e-9).map(([card]) => card);
   return choices[Math.floor(random() * choices.length)];
 }
 
 // What the bot knows: its hand, the trick, the cards gone, the suits each seat lacks,
-// the cards the other players drew face up and still hold.
+// the cards the other players drew face up and still hold; and in pairs, from what the
+// leaders said (parlate.js), the pieces (three, two, ace) each speaker holds or lacks
+// in the suit it led, and that one who said "volo" has no more of it. No one draws in
+// pairs, so a piece told held and not yet played is still in the speaker's hand.
+const pieceCards = cardSuit => ({ 3: cardSuit * 10 + 2, 2: cardSuit * 10 + 1, A: cardSuit * 10 });
 function known(view, memory, seat) {
-  const { turn, hand, table, stock, sizes } = readView(view);
+  const { turn, hand, table, stock, sizes, extra } = readView(view);
   const seats = sizes.length;
   const leader = (turn - table.length + seats) % seats;
   const gone = new Set([...(memory?.won?.flat() ?? []), ...table]);
   const held = sizes.map((_, other) => other === seat ? [] : (memory?.drawn?.[other] ?? []).filter(card => !gone.has(card)));
+  const voids = [...(memory?.voids ?? Array(seats).fill(0))];
+  const banned = sizes.map(() => new Set());
+  // What all at the table know from the calls: where the pieces told are (told, card to
+  // seat, the bot's own included, for the deals it imagines), and the cards asked for.
+  const told = new Map();
+  const asked = [];
+  for (const [speaker, led, call] of Array.isArray(extra?.calls) ? extra.calls : []) {
+    const [type, value] = call.split(":");
+    if (type === "chiedo") asked.push([speaker, pieceCards(suit(led))[value]]);
+    if (call === "volo" && speaker !== seat) voids[speaker] |= 1 << suit(led);
+    const pieces = piecesTold(call);
+    if (pieces === null) continue;
+    for (const [piece, card] of Object.entries(pieceCards(suit(led)))) {
+      if (!pieces.includes(piece)) {
+        if (speaker !== seat) banned[speaker].add(card);
+      } else if (!gone.has(card)) {
+        told.set(card, speaker);
+        if (speaker !== seat && !held[speaker].includes(card)) held[speaker].push(card);
+      }
+    }
+  }
   const seen = new Set([...hand, ...gone, ...held.flat()]);
   const unseen = Array.from({ length: 40 }, (_, card) => card).filter(card => !seen.has(card));
   const thirds = [0, 0];
   (memory?.won ?? [[], []]).forEach((cards, side) => { thirds[side] = cards.reduce((sum, card) => sum + thirdsOf(card), 0); });
   return {
-    seats, hand, sizes, stock, held, unseen, thirds, voids: memory?.voids ?? Array(seats).fill(0),
+    seats, hand, sizes, stock, held, unseen, thirds, voids, banned, told, asked, lengths: suitLengths(extra, memory, seat),
     table: table.map((card, index) => [(leader + index) % seats, card]),
   };
+}
+
+// What the calls say of how many cards of a suit a speaker holds now: the length it
+// told (the last call of that suit), less what it has played of the suit since.
+// [{ seat, suit, exact, count }], from the cards each seat played (memory.plays).
+function suitLengths(extra, memory, seat) {
+  if (!Array.isArray(extra?.calls) || !memory?.plays) return [];
+  const latest = new Map();
+  for (const [speaker, led, call] of extra.calls) {
+    const told = lengthTold(call);
+    if (speaker !== seat && told) latest.set(`${speaker}:${suit(led)}`, [speaker, led, told]);
+  }
+  return [...latest.values()].flatMap(([speaker, led, [exact, length]]) => {
+    const plays = memory.plays[speaker] ?? [];
+    const from = plays.indexOf(led);
+    if (from < 0) return [];
+    const since = plays.slice(from).filter(card => suit(card) === suit(led)).length;
+    return [{ seat: speaker, suit: suit(led), exact, count: Math.max(0, length - since) }];
+  });
 }
 
 // One deal of the unseen cards that fits what the bot knows; the scarcest cards
@@ -129,9 +191,26 @@ function sample(facts, seat, random) {
     const space = [...room];
     const stock = [];
     const respect = attempt < 29;
+    // The lengths told: each speaker first gets the cards of the suit it still holds
+    // (beyond the pieces it told), and, told exactly, no more of it.
+    const full = facts.sizes.map(() => 0);
+    let left = facts.unseen;
+    if (respect) {
+      for (const { seat: other, suit: cardSuit, exact, count } of facts.lengths ?? []) {
+        const need = count - hands[other].filter(card => suit(card) === cardSuit).length;
+        const options = shuffle(left.filter(card => suit(card) === cardSuit && !facts.banned[other].has(card)));
+        if (need > 0 && need <= Math.min(options.length, space[other])) {
+          const taken = options.slice(0, need);
+          hands[other].push(...taken);
+          space[other] -= need;
+          left = left.filter(card => !taken.includes(card));
+        }
+        if (exact) full[other] |= 1 << cardSuit;
+      }
+    }
     const holders = card => facts.sizes.map((_, other) => other)
-      .filter(other => space[other] > 0 && !(respect && facts.voids[other] & (1 << suit(card))));
-    const cards = shuffle([...facts.unseen]).sort((a, b) => holders(a).length - holders(b).length);
+      .filter(other => space[other] > 0 && !(respect && ((facts.voids[other] | full[other]) & (1 << suit(card)) || facts.banned[other].has(card))));
+    const cards = shuffle([...left]).sort((a, b) => holders(a).length - holders(b).length);
     let failed = false;
     for (const card of cards) {
       const options = holders(card);
@@ -151,7 +230,7 @@ function sample(facts, seat, random) {
     }
     if (!failed && space.every(left => left === 0)) {
       return { seats: facts.seats, hands, stock: shuffle(stock), table: facts.table.map(entry => [...entry]),
-        turn: seat, thirds: [...facts.thirds], lastWinner: null };
+        turn: seat, thirds: [...facts.thirds], lastWinner: null, told: facts.told, asked: facts.asked };
     }
   }
   return null;
@@ -194,8 +273,11 @@ export const mediumPolicy = ({ view, seat, moves, memory, pick }) => {
   if (moves.length === 1) return moves[0];
   const facts = known(view, memory, seat);
   const state = { seats: facts.seats, hands: facts.sizes.map((_, other) => other === seat ? facts.hand : []),
-    table: facts.table, turn: seat };
-  const scored = thumbScores(state, [...facts.unseen, ...facts.held.flat()]).filter(([card]) => moves.includes(card));
+    table: facts.table, turn: seat, asked: facts.asked };
+  // The cards that may yet beat its own, but for those it knows its partner holds.
+  const partner = facts.seats === 4 ? (seat + 2) % 4 : -1;
+  const scored = thumbScores(state, [...facts.unseen, ...facts.held.flat()], facts.held[partner] ?? [])
+    .filter(([card]) => moves.includes(card));
   const best = Math.max(...scored.map(([, score]) => score));
   const choices = scored.filter(([, score]) => score >= best - 1e-9).map(([card]) => card);
   return choices.length ? choices[pick(choices.length)] : moves[pick(moves.length)];

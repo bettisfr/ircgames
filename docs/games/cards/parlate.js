@@ -121,3 +121,28 @@ export function botCall(hand, card, level, pick) {
   if (level === "easy" && pick(2)) return null;
   return [...calls].sort((a, b) => rankOfCall(a) - rankOfCall(b))[0];
 }
+
+// What a call tells of the suit's pieces the speaker held when it spoke: a string of
+// "3", "2" and "A" (exactly those), or null when it does not say (volo).
+export function piecesTold(call) {
+  if (Object.hasOwn(standard, call)) return standard[call][0];
+  if (call === "liscio") return "";
+  const [type, value] = call.split(":");
+  if (type === "lisce") return "";
+  if (type === "pezzi") return value;
+  if (type === "chiedo") return Object.keys(missing).find(pieces => missing[pieces] === value) ?? null;
+  return null;
+}
+
+// What a call tells of the suit's length when it was said, the card led included:
+// [true, n] for exactly n, [false, n] for at least n; null when it does not say.
+const lengths = { tre: [true, 3], due: [true, 3], asso: [true, 3], conoscere: [true, 3], secco25: [true, 2],
+  secco29: [true, 2], secco28: [true, 2], busso: [false, 4], venticinque: [false, 4], ribusso: [false, 3],
+  bussoLungo: [false, 5], ribussoLungo: [false, 5], liscio: [true, 2], volo: [true, 1] };
+export function lengthTold(call) {
+  if (Object.hasOwn(lengths, call)) return lengths[call];
+  const [type, value, count] = call.split(":");
+  if (type === "lisce") return [true, Number(value)];
+  if (type === "pezzi") return [true, Number(count)];
+  return null;
+}

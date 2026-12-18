@@ -60,6 +60,8 @@ function cardGame(kind, title, modes, options) {
       sweeps: [...board.sweeps], lastCapture: board.lastCapture, opening: board.opening,
       // Tressette: the suits each seat has shown it lacks, and the cards each drew face up.
       ...(board.voids ? { voids: [...board.voids], drawn: board.drawn.map(cards => [...cards]) } : {}),
+      // Tressette in pairs with calls: the cards each seat played, in order.
+      ...(board.plays ? { plays: board.plays.map(cards => [...cards]) } : {}),
       // Tressette: what each seat has declared (null until its first card).
       ...(board.accusi ? { accusi: board.accusi.map(list => list && list.map(item => [...item])) } : {}),
       // Briscola: the tricks so far, in play order, each with its leader first.

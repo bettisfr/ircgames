@@ -3,7 +3,7 @@ import test from "node:test";
 import { briscola, scopa, scopone, tressette } from "../docs/games/cards/index.js";
 import { captureOptions, declarations, fishing, laterDeclarations, orderedHand, playableCards } from "../docs/games/cards/rules.js";
 import { topicFor } from "../docs/js/transport/wire.js";
-import { botCall, callsFor } from "../docs/games/cards/parlate.js";
+import { botCall, callsFor, lengthTold, piecesTold } from "../docs/games/cards/parlate.js";
 import { botDecision } from "../docs/js/table/bots.js";
 
 const games = { briscola, scopa, scopone, tressette };
@@ -337,4 +337,14 @@ test("Parlate: bots that lead say a true call, the random one sometimes none", (
   const led = tressette.action(board, move, { seat: 0 });
   assert.equal(botDecision({ game: tressette, board: led, seat: 1, starter: 0, accepts: () => true, pick: () => 0,
     level: "strong", policy: ({ moves }) => moves[0] }), 6);
+});
+
+test("Parlate: what a call tells of the pieces and the length, for the bots that listen", () => {
+  assert.equal(piecesTold("busso"), "3");
+  assert.equal(piecesTold("chiedo:3"), "2A");
+  assert.equal(piecesTold("lisce:4"), "");
+  assert.equal(piecesTold("volo"), null);
+  assert.deepEqual(lengthTold("bussoLungo"), [false, 5]);
+  assert.deepEqual(lengthTold("pezzi:3A:4"), [true, 4]);
+  assert.equal(lengthTold("chiedo:2"), null);
 });
