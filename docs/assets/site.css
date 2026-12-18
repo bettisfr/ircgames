@@ -896,3 +896,36 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .match-leave { color: #fff; background: #b42e48; border-color: #b42e48; }
 .match-leave .control-icon-exit { color: currentColor; }
 .match-leave:hover:not(:disabled) { background: #a3263e; border-color: #a3263e; }
+
+@media (min-width: 70rem) {
+  main.catalog { width: min(100% - 3rem, 78rem); }
+  .catalog > .masthead { margin-bottom: 1.5rem; }
+  .catalog-intro { align-items: center; margin-block: 0 1.5rem; }
+  .catalog-intro h1 { font-size: 2rem; }
+  .catalog .game-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+  .catalog .game-category + .game-category { margin-top: 1.5rem; }
+}
+/* The active table has its own workspace, with the controls above the play area. */
+#screen:has(.match-heading) { border: 0; background: transparent; padding-inline: 0; }
+#screen:has(.match-heading) .match-heading { padding-bottom: .65rem; border-bottom: 1px solid var(--border); }
+@media (max-width: 46.99rem) {
+  main.table-page:has(.match-heading) { width: calc(100% - 1.4rem); }
+}
+/* Phones, a match in progress: one line at the top. "Games" goes ("Leave" is in the
+   heading) and so does the name (the seats say "You"); the connection's dot and the
+   settings stay, at the right of the heading's line. */
+@media (max-width: 46.99rem) {
+  main.table-page:has(.match-heading) { position: relative; }
+  body:has(.match-heading) .masthead {
+    position: absolute; z-index: 6; top: 0; right: 0;
+    min-height: 0; gap: .35rem; padding: 0; margin: 0; border: 0;
+  }
+  body:has(.match-heading) .masthead .back-to-catalog,
+  body:has(.match-heading) .masthead .identity-chip a { display: none; }
+  body:has(.match-heading) .masthead .identity-chip { padding: .55rem; border: 0; background: none; }
+  body:has(.match-heading) .masthead .settings-toggle { width: 2.3rem; height: 2.3rem; }
+  #screen .match-heading { min-height: 2.3rem; padding-inline-end: 5rem; }
+}
+/* A table: room kept for the scrollbar where there is one (desktop browsers), so a page
+   that scrolls is as wide as one that does not. */
+html:has(.match-heading) { scrollbar-gutter: stable; }

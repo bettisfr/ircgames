@@ -4,6 +4,7 @@ import { suits } from "../../js/cards/piacentine.js";
 import { t } from "../../js/i18n.js";
 
 const declarationMs = 6000;
+let panelState;
 const seenKey = "ircgames-accusi-seen";
 const declarationSeen = new Map((() => {
   try {
@@ -27,14 +28,22 @@ const accusoText = ([type, value, points, missing]) => `${type === 0
   : t("cards.sameRank", { rank: value, count: points, missing: suits[missing]?.name })} (${points})`;
 
 // Every declaration of the deal, for as long as it lasts: one entry per player who
-// declared, for the row of notes under the table; null if none.
+// declared. Keep the summary visible even before the first declaration.
 // A declaration made in the last few seconds glows for a while, so it is noticed.
-export function accusiList({ accusi, number, seat, players, teamsMode }, element) {
+export function accusiList({ accusi, number, seat, players, teamsMode, trick }, element) {
   const now = Date.now();
   const made = (accusi ?? []).map((list, index) => [index, list ?? []]).filter(([, list]) => list.length);
-  if (!made.length) return null;
-  const box = element("div", "", "card-accusi-list");
-  box.append(element("span", t("cards.accusi"), "card-accusi-label"));
+  const count = made.reduce((total, [, list]) => total + list.length, 0);
+  const deal = JSON.stringify([players, number, seat]);
+  const box = element("details", "", "card-accusi-list");
+  const previous = panelState?.deal === deal ? panelState : null;
+  const announced = previous ? count > previous.count : trick === 0 && count > 0;
+  const autoTrick = announced ? trick : previous?.autoTrick;
+  const expired = autoTrick !== undefined && autoTrick !== trick;
+  box.open = announced || (!expired && Boolean(previous?.box.open));
+  panelState = { deal, count, box, autoTrick: expired ? undefined : autoTrick };
+  box.append(element("summary", `${t("cards.accusi")} (${count})`));
+  if (!count) box.append(element("p", t("cards.noAccusi"), "muted"));
   for (const [index, list] of made) {
     const entry = element("span", "", `card-accuso${teamsMode ? ` card-team-${"ab"[index % 2]}` : ""}`);
     entry.append(element("strong", index === seat ? t("chat.you") : players[index]), " ", list.map(accusoText).join(", "));

@@ -53,6 +53,129 @@
   grid-template-columns: repeat(var(--trick-seats), minmax(0, 1fr));
   gap: clamp(.25rem, 2vw, .65rem);
 }
+.card-seats-cross .seat-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .3rem;
+}
+.card-seats-cross .seat-round-arrow { display: none; }
+.card-seats-cross .seat-list > li.seat-team {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name name" "flag count";
+  gap: .15rem;
+  justify-items: center;
+  padding: .35rem .2rem;
+  border: 0;
+  border-top: 3px solid var(--team);
+  box-shadow: none;
+  background: var(--panel);
+}
+.card-seats-cross .seat-mark-letter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.card-seats-cross .seat-name { grid-area: name; color: var(--team); text-align: center; white-space: normal; overflow-wrap: anywhere; font-size: clamp(.72rem, 2.4vw, .95rem); align-self: start; }
+.card-seats-cross .seat-flag-slot { grid-area: flag; min-height: .8rem; }
+.card-seats-cross .seat-count { grid-area: count; font-size: .75rem; padding-inline-end: .25rem; }
+.card-seats-cross .seat-list > li.seat-active { background: var(--turn-bg); outline: 1px solid var(--o); }
+.card-seats-cross .seat-list > li.seat-taker.game-won { background: var(--win-bg); }
+.card-seats-cross .seat-list > li.seat-taker.game-lost { background: var(--loss-bg); }
+.card-seats-cross .seat-active { position: relative; }
+.card-seats-cross .seat-active::before {
+  content: "";
+  position: absolute;
+  top: -.35rem;
+  left: -.2rem;
+  width: .55rem;
+  height: .55rem;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: #2fbd7e;
+}
+/* Four players around the table; their cards are played toward its center. */
+.card-seats-cross .seat-list > li:nth-child(1) { grid-area: 3 / 2; }
+.card-seats-cross .seat-list > li:nth-child(2) { grid-area: 2 / 3; }
+.card-seats-cross .seat-list > li:nth-child(3) { grid-area: 1 / 2; }
+.card-seats-cross .seat-list > li:nth-child(4) { grid-area: 2 / 1; }
+.card-cross {
+  --cross-card: clamp(2.6rem, 11vw, 3.8rem);
+  display: grid;
+  width: min(100%, 42rem);
+  justify-self: center;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+  grid-template-rows: auto repeat(4, calc(var(--cross-card) * 126 / 152)) auto;
+  gap: .3rem;
+  align-items: center;
+  justify-items: center;
+}
+.card-cross .card-seats-cross, .card-cross .seat-list, .card-cross .card-trick-grid { display: contents; }
+.card-cross .seat-list > li { width: 100%; max-width: 10.5rem; }
+.card-cross .seat-name { font-size: clamp(.72rem, 2.4vw, .875rem); }
+.card-cross .seat-list > li:nth-child(1) { grid-area: 6 / 2 / 7 / 5; }
+.card-cross .seat-list > li:nth-child(2) { grid-area: 3 / 5 / 5 / 6; }
+.card-cross .seat-list > li:nth-child(3) { grid-area: 1 / 2 / 2 / 5; }
+.card-cross .seat-list > li:nth-child(4) { grid-area: 3 / 1 / 5 / 2; }
+.card-cross .seat-list > li.seat-team {
+  grid-template-columns: .65rem minmax(0, 1fr) auto;
+  grid-template-areas: "flag name count";
+}
+.card-cross .seat-name { white-space: nowrap; max-width: 100%; }
+@media (width < 47rem) {
+  .card-cross {
+    --cross-card: clamp(2.8rem, 15vw, 3.8rem);
+    grid-template-columns: minmax(0, 1fr) repeat(3, min(19%, var(--cross-card))) minmax(0, 1fr);
+  }
+  .card-cross .seat-list > li.seat-team { gap: .1rem; padding: .18rem .1rem; max-width: 8rem; }
+  .card-cross .seat-name { font-size: .67rem; }
+  .card-cross .seat-count { font-size: .67rem; }
+  .card-cross .seat-list > li:nth-child(even) {
+    width: calc(var(--cross-card) * 126 / 38);
+    min-height: 1.85rem;
+    transform: rotate(-90deg);
+  }
+  .card-cross .seat-list > li:nth-child(4) { transform: rotate(90deg); }
+  .card-cross .seat-list > li:nth-child(even) .seat-count {
+    width: 1.65rem;
+    justify-content: center;
+    transform: rotate(90deg);
+  }
+  .card-cross .seat-list > li:nth-child(4) .seat-count { transform: rotate(-90deg); }
+  .card-cross .seat-count { gap: .15rem; padding-inline-end: 0; }
+}
+.card-cross .card-played { width: 100%; }
+.card-cross .card-played:nth-child(1) { grid-area: 4 / 3 / 6 / 4; }
+.card-cross .card-played:nth-child(2) { grid-area: 3 / 4 / 5 / 5; }
+.card-cross .card-played:nth-child(3) { grid-area: 2 / 3 / 4 / 4; }
+.card-cross .card-played:nth-child(4) { grid-area: 3 / 2 / 5 / 3; }
+@media (min-width: 70rem) {
+  .card-cross { --cross-card: clamp(4.5rem, 9.5svh, 5.5rem); }
+}
+.card-cross .card-played .card-face, .card-cross .card-played .card-trick-empty { width: min(100%, var(--cross-card)); }
+:is(.card-team-table, .card-duel) .card-trick-grid .card-played figcaption { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+/* Face-to-face play: each card sits next to its owner. */
+.card-duel { grid-template-columns: minmax(0, 1fr); align-content: center; }
+.card-duel .seat-round, .card-duel .seat-list { display: contents; }
+.card-duel .seat-round-arrow { display: none; }
+.card-duel .seat-list > li {
+  justify-self: center;
+  width: min(100%, 14rem);
+  grid-template-columns: .8rem minmax(0, 1fr) auto;
+  padding: .25rem .55rem;
+}
+.card-duel .seat-name { grid-column: 2; grid-row: 1; text-align: center; }
+.card-duel .seat-flag-slot { grid-column: 1; grid-row: 1; }
+.card-duel .seat-list > li:first-child { order: 1; }
+.card-duel .seat-list > li:last-child { order: -1; }
+.card-duel .seat-active .seat-name::before {
+  content: "";
+  display: inline-block;
+  width: .5rem;
+  height: .5rem;
+  margin-right: .35rem;
+  border-radius: 50%;
+  background: #2fbd7e;
+}
+.card-duel .card-trick-grid { grid-template-columns: 1fr; gap: .35rem; }
+.card-duel .card-played:last-child { grid-row: 1; }
+.card-duel .card-notes { order: 2; }
+.card-duel > .card-fan { justify-content: center; }
+.card-duel .card-capture-played { color: #fff; }
 .card-trick-taking > * { position: relative; z-index: 2; }
 .card-fan > .card-face, .card-action { width: clamp(2.6rem, 9vw, 4rem); }
 .card-played { display: grid; justify-items: center; gap: .25rem; min-width: 0; margin: 0; text-align: center; }
@@ -119,7 +242,8 @@
 }
 .card-last-ours { border-left-color: var(--win-border); }
 .card-last-theirs { border-left-color: var(--loss-border); }
-.card-last summary { cursor: pointer; }
+.card-last summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-last { min-width: 0; }
 .card-last .card-fan { margin-top: .5rem; }
 .card-draws { display: grid; gap: .35rem; }
 .card-draws .card-played { width: clamp(3.35rem, 11vw, 4.6rem); }
@@ -154,10 +278,6 @@
 .card-team-a { --team: var(--team-a); }
 .card-team-b { --team: var(--team-b); }
 .card-played[class*="card-team-"] figcaption { color: var(--team); font-weight: 750; }
-.card-played[class*="card-team-"] figcaption span {
-  text-decoration: underline 2px var(--team);
-  text-underline-offset: .25em;
-}
 .card-played.card-team-a .card-trick-empty, .card-played.card-team-b .card-trick-empty { border-color: color-mix(in srgb, var(--team) 55%, var(--border)); }
 /* The trump suit in the color of its pips. */
 .card-trump-line .card-suit-coins { color: var(--suit-coins); }
@@ -206,6 +326,28 @@
 /* A note over the middle of the table, for six seconds, so that nothing on the page
    moves (the scopa's sweep note stays in its row). */
 .card-surface { position: relative; }
+:is(.card-team-table, .card-duel) {
+  border: 1px solid #18203b;
+  border-radius: clamp(1rem, 3vw, 2rem);
+  background:
+    repeating-linear-gradient(45deg, #ffffff05 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, #00000008 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, #394e78, #233454 80%);
+  box-shadow: inset 0 0 0 4px #17243d, inset 0 0 0 5px #8693af80, inset 0 0 2rem #0a132c99;
+  padding: clamp(.85rem, 2vw, 1.3rem);
+}
+:is(.card-team-table, .card-duel) .card-trick-empty {
+  border-color: #d3def099;
+  background: #10193324;
+}
+:is(.card-team-table, .card-duel) .card-notes {
+  overflow-wrap: anywhere;
+  align-content: start;
+  background: var(--field);
+  border: 0;
+  padding: .4rem .7rem;
+  border-radius: .65rem;
+}
 .card-surface > .card-accusi {
   position: absolute;
   top: 50%;
@@ -355,7 +497,14 @@
 @keyframes card-sweep-in { from { opacity: 0; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }
 /* Phones: slimmer frames around the table, the teams and the seats. */
 @media (max-width: 46.99rem) {
-  #screen:has(.card-table-content) { padding: .5rem; }
+  main.table-page:has(#screen .card-table-content) { width: calc(100% - .5rem); }
+  #screen:has(.card-table-content) { padding: .5rem 0; }
+  :is(.card-team-table, .card-duel) {
+    padding: .65rem .3rem .3rem;
+    border-radius: .75rem;
+    box-shadow: inset 0 0 1rem #0a132c99;
+  }
+  .card-hand { padding-inline: .3rem; }
   #screen .match-heading { margin-bottom: .35rem; }
 }
 /* The hint for a choice of captures is for screen readers only: the selected card
@@ -418,9 +567,19 @@
   border-radius: 999px; font-size: .88rem; white-space: nowrap; }
 .card-call-chip[aria-pressed="true"] { background: var(--o); border-color: var(--o); color: var(--accent-ink); font-weight: 700; }
 .card-call-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding-inline-start: .5rem; border-inline-start: 1px solid var(--border); }
+.card-call-groups { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 0; }
+@media (max-width: 46.99rem) {
+  /* "Muto" right after "Dichiari"; the right side kept clear of the chat button,
+     which floats over the bottom right corner. */
+  .card-call-picker { gap: .4rem; }
+  .card-call-controls { padding-inline-end: 4.2rem; }
+  .card-call-group { padding-inline-start: 0; border-inline-start: 0; }
+  .card-call-chip { padding-inline: .5rem; }
+  .table-layout:has(.card-team-table, .card-duel):has(.chat:not([hidden])) { padding-bottom: 4.5rem; }
+}
 /* The suit's pip, small, in each call. */
 .card-call-chip .suit-icon, .card-calls-chip .suit-icon { flex: none; width: 1.05rem; height: 1.05rem; }
-.card-calls-chip .card-calls-chip .card-calls-now .card-call-chosen { margin: 0; font-size: .85rem; }
+.card-call-chosen { margin: 0; font-size: .85rem; }
 .card-call-chosen:empty { display: none; }
 .card-last .card-call { display: block; margin-top: .4rem; font-size: .9rem; }
 .card-last .card-call-meaning { font-size: .85rem; }
@@ -431,8 +590,22 @@
 .card-calls { display: grid; gap: .25rem; min-width: 0; }
 /* The declarations in a column on the right, one player a line. */
 .card-accusi-list { grid-column: 2; display: grid; justify-items: end; gap: .15rem; min-width: 0; text-align: end; }
-@media (max-width: 46.99rem) { .card-notes { grid-template-columns: minmax(0, 1fr); } .card-accusi-list { grid-column: 1; } }
-.card-accusi-list .card-accusi-label { font-size: .72rem; }
+@media (max-width: 46.99rem) {
+  .card-notes { grid-template-columns: minmax(0, 1fr); }
+  .card-accusi-list { grid-column: 1; justify-items: start; text-align: start; }
+  :is(.card-team-table, .card-duel) .card-notes { padding-inline: .45rem; }
+  .card-notes .card-calls {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+  }
+  .card-notes .card-calls-line { display: contents; }
+  .card-notes .card-calls-name { flex: 0 1 auto; min-width: 3rem; }
+  .card-notes .card-calls-chip { flex: none; padding-inline: .35rem; }
+  .card-notes .card-calls-meaning { font-size: .84rem; line-height: 1.3; }
+}
+.card-accusi-list summary { cursor: pointer; font-weight: 700; padding-block: .25rem; }
+.card-accusi-list .card-accuso { display: block; margin-block: .25rem; }
 .card-calls-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .3rem; min-width: 0; }
 .card-calls-name { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--team); font-weight: 750; }
 .card-calls-name::after { content: ":"; }
@@ -448,3 +621,169 @@
   100% { background: transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .card-accuso-new { animation: none; } }
+/* Tressette face to face: the cards just drawn lie on the table, yours at the left,
+   the other's at the right, level with the trick. */
+.card-duel .card-duel-draw {
+  position: absolute; top: 42%; translate: 0 -50%; z-index: 1;
+  width: clamp(2.8rem, 12vw, 4rem); margin: 0; text-align: center;
+}
+.card-duel .card-duel-draw-own { left: clamp(.5rem, 3vw, 1.5rem); }
+.card-duel .card-duel-draw-other { right: clamp(.5rem, 3vw, 1.5rem); }
+.card-duel .card-duel-draw .card-face { width: 100%; }
+.card-duel .card-duel-draw figcaption {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: #e6ecf8;
+}
+/* Phones: the stock's row as tall in every game as in briscola (the trump's line under
+   its name), so the table starts at the same height in all of them. */
+@media (max-width: 46.99rem) {
+  .card-table-content > .card-deck-info { min-height: 4.65rem; }
+}
+/* The declarations, off the table, in a row of their own under it. */
+.card-accusi-list.card-accusi-row {
+  grid-column: auto; display: block; justify-items: start; text-align: start;
+  padding: .3rem .7rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--field); font-size: .88rem;
+}
+/* Face to face, every game (briscola, tressette, scopa): the table as tall, and its
+   cards (trick, drawn, on the table) as big. */
+.card-duel { --duel-card: clamp(3.6rem, 17vw, 5.4rem); min-height: 20.6rem; }
+.card-duel .card-played .card-face, .card-duel .card-trick-empty, .card-duel > .card-fan > .card-face,
+.card-duel .card-capture-played .card-played .card-face { width: var(--duel-card); }
+.card-duel .card-duel-draw { width: var(--duel-card); }
+/* Face to face: the names close to the table's edges; any room left over goes between
+   the cards, not above the other player or under you. */
+.card-duel { padding-block: .45rem; align-content: space-between; }
+/* Phones and tablets: the last trick as a round button at the bottom left, as the chat's
+   at the right; open, its cards in a panel above it, over the game. */
+.card-last-icon { display: none; }
+@media (width < 70rem) {
+  details.card-last {
+    position: fixed; left: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 24;
+    margin: 0; padding: 0; border: 0; background: none;
+  }
+  details.card-last > summary {
+    display: grid; place-items: center; width: 3.4rem; height: 3.4rem; padding: 0;
+    border-radius: 50%; background: var(--panel); color: var(--text);
+    border: 3px solid var(--border); box-shadow: 0 .4rem 1.2rem #0005; list-style: none;
+  }
+  details.card-last > summary::-webkit-details-marker { display: none; }
+  details.card-last > summary::marker { content: ""; }
+  details.card-last.card-last-ours > summary { border-color: var(--win-border); }
+  details.card-last.card-last-theirs > summary { border-color: var(--loss-border); }
+  details.card-last[open] > summary { outline: 2px solid var(--o); outline-offset: 2px; }
+  .card-last-icon { display: block; width: 1.6rem; height: 1.6rem; }
+  details.card-last .card-last-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  details.card-last[open] > .card-last-body {
+    position: fixed; left: .75rem; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom));
+    max-width: 26rem; margin: 0; padding: .7rem; border: 1px solid var(--border); border-radius: .9rem;
+    background: var(--panel); box-shadow: 0 .6rem 2rem #0006;
+  }
+  details.card-last[open] > .card-last-body::before {
+    content: attr(data-title); display: block; width: 100%; margin-bottom: .35rem; font-size: .85rem; font-weight: 650; text-align: center;
+  }
+  div.card-last.muted { display: none; }
+  /* Room under the hand for the round buttons: the chat's room (.table-layout) is enough. */
+}
+/* Face to face: small name tags, a line of small text, as wide as the trick. */
+.card-duel .seat-list > li { width: min(100%, 10rem); min-height: 0; padding: .05rem .5rem; gap: .3rem; font-size: .8rem; line-height: 1.35; border-radius: .45rem; }
+.card-duel .seat-list > li .seat-name { font-size: inherit; }
+.card-duel .seat-list > li :is(.seat-flag-slot, .seat-cards) { font-size: .75rem; }
+.card-duel .seat-list > li svg { width: .8rem; height: .8rem; }
+/* Scopa for two: the table's ten places, five by two, each a card's size. */
+.card-fan.card-table-slots {
+  display: grid; grid-template-columns: repeat(5, min(var(--duel-card, 4rem), calc((100% - 1.6rem) / 5))); justify-content: center; gap: .4rem;
+}
+.card-table-slots > * { width: 100%; min-width: 0; margin: 0; }
+.card-table-slots .card-face { width: 100%; }
+.card-table-slot { aspect-ratio: 76 / 126; border: 2px dashed #ffffff73; border-radius: .45rem; }
+/* Scopa for two: the card played sits in a free place, its player's name under it
+   small; a scopa's note floats over the table. */
+.card-table-slots > .card-capture-card { position: relative; }
+.card-table-slots > .card-capture-card figcaption {
+  position: absolute; inset: auto 0 -1.1rem; min-height: 0; font-size: .68rem; color: #e6ecf8;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card-duel .card-sweep-over { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 3; }
+/* On the blue table, the cards chosen or taken ringed in gold, not in the theme's blue. */
+.card-surface .card-face.card-taken,
+.card-surface .card-action[aria-pressed="true"] { outline: 3px solid #ffc533; outline-offset: 2px; box-shadow: 0 0 .9rem #ffc533b3; }
+.card-surface .card-action:not(:disabled):hover { outline-color: #ffc533; }
+/* The stock's place once it is gone: a dashed card back's outline. */
+.card-pile-empty { position: absolute; left: 0; top: 0; width: 3rem; aspect-ratio: 76 / 126; border: 2px dashed var(--border); border-radius: .4rem; }
+@media (max-width: 46.99rem) { .card-pile-empty { width: 2.4rem; } }
+.card-pile:has(.card-pile-empty) { width: 3rem; }
+@media (max-width: 46.99rem) { .card-pile:has(.card-pile-empty) { width: 2.4rem; } }
+/* The declarations at the right end of the stock's row. */
+.card-deck-info > .card-accusi-row { margin-inline-start: auto; align-self: center; max-width: 60%; }
+/* Phones: everything in one screen, no scrolling. The cards on the table and in the
+   hand follow the screen's height as well as its width. */
+@media (max-width: 46.99rem) {
+  .card-duel { --duel-card: min(17vw, 7.6svh); min-height: 0; }
+  .card-hand-grid { --hand-card: min(4rem, 7.2svh); }
+}
+/* The stock's row keeps its height: the declarations, opened, float over the table. */
+.card-deck-info { position: relative; }
+/* Open, the whole box floats from where it was, over the table, its entries one a
+   line: the row keeps its height. */
+.card-deck-info > .card-accusi-row[open] {
+  position: absolute; right: 0; top: 50%; translate: 0 -1.2rem; z-index: 20;
+  display: grid; justify-items: start; gap: .3rem; min-width: 12rem; max-width: min(22rem, 92vw);
+  padding: .4rem .8rem .6rem; border: 1px solid var(--border); border-radius: .6rem;
+  background: var(--panel); box-shadow: 0 .5rem 1.4rem #0006; opacity: 1;
+}
+.card-deck-info > .card-accusi-row[open] > summary { justify-self: end; }
+.card-deck-info > .card-accusi-row[open] > :not(summary) { display: block; margin: 0; }
+@media (max-width: 46.99rem) {
+  .card-table-content > .card-deck-info.card-deck-tressette { min-height: 4.65rem; max-height: 4.65rem; }
+}
+/* Tressette for two: a drawn card arrives face down and turns over. */
+.card-flip { position: relative; display: grid; transform-style: preserve-3d; animation: card-flip .6s ease both; }
+.card-flip > * { grid-area: 1 / 1; width: 100%; backface-visibility: hidden; }
+.card-flip > .card-flip-back { transform: rotateY(180deg); }
+@keyframes card-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .card-flip { animation: none; } }
+/* Tressette's hand of ten: two rows, a little smaller on short screens. */
+@media (max-width: 46.99rem) {
+  #screen:has(.card-deck-tressette) .card-hand-grid { --hand-card: min(4rem, 6.4svh); }
+}
+/* Phones: the hand stays centered, between the two round buttons at its sides, so no
+   room is kept under it for them. */
+@media (max-width: 46.99rem) {
+  .table-layout:has(.card-team-table, .card-duel):has(.chat:not([hidden])) { padding-bottom: .6rem; }
+}
+/* Phones, all in one screen: the table holds two cards one above the other and the
+   hand two rows (tressette), so a card is about a quarter of the height left after the
+   bars and the stock's row (18rem): as big as the screen allows, no bigger. */
+@media (max-width: 46.99rem) {
+  .card-duel { --duel-card: min(17vw, calc((100svh - 19.5rem) * .15)); }
+  .card-hand-grid,
+  #screen:has(.card-deck-tressette) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 19.5rem) * .15)); }
+}
+/* At a card table the two round buttons sit half way down the screen's edges, the chat's
+   at the right and the last trick's at the left, clear of the hand's cards. */
+@media (width < 70rem) {
+  body:has(.card-table-content) .chat-fab:not([hidden]) { top: 50%; bottom: auto; right: .4rem; translate: 0 -50%; }
+  body:has(.card-table-content) .chat-peek:not([hidden]) { top: 50%; bottom: auto; right: 4.3rem; translate: 0 -50%; }
+  /* No translate here: it would make the panel (position: fixed) as narrow as the button. */
+  details.card-last { left: .4rem; top: calc(50% - 1.45rem); bottom: auto; }
+  details.card-last[open] > .card-last-body { top: calc(50% + 1.9rem); bottom: auto; }
+}
+@media (width < 70rem) {
+  /* Smaller round buttons at mid-screen, and the drawn cards higher up the table. */
+  body:has(.card-table-content) .chat-fab:not([hidden]),
+  details.card-last > summary { width: 2.9rem; height: 2.9rem; }
+  body:has(.card-table-content) .chat-fab .control-icon, .card-last-icon { width: 1.3rem; height: 1.3rem; }
+  .card-duel .card-duel-draw { top: 36%; }
+}
+/* Phones: a lower stock's row (a smaller deck), and the room it frees to the cards. */
+@media (max-width: 46.99rem) {
+  .card-table-content > .card-deck-info,
+  .card-table-content > .card-deck-info.card-deck-tressette { min-height: 3.6rem; max-height: none; }
+  .card-pile { height: 3.4rem; }
+  .card-pile .card-back, .card-pile .card-pile-trump, .card-pile-empty { width: 2.05rem; }
+  .card-pile .card-pile-trump { left: 2.25rem; }
+  .card-pile:not(:has(.card-pile-trump)), .card-pile:has(.card-pile-empty) { width: 2.05rem; }
+  .card-pile { width: 4.9rem; }
+  .card-duel { --duel-card: min(17vw, calc((100svh - 18.4rem) * .15)); }
+  .card-hand-grid,
+  #screen:has(.card-deck-tressette) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 18.4rem) * .15)); }
+}
