@@ -633,7 +633,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .chat time { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (min-width: 47rem) {
+@media (min-width: 70rem) {
   .table-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); }
   .table-layout:has(.chat[hidden]) { grid-template-columns: minmax(0, 1fr); }
   .chat { position: sticky; top: 1rem; }
@@ -648,6 +648,8 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .chat-fab, .chat-peek { display: none; }
 @media (max-width: 46.99rem) {
   #screen { padding-inline: .85rem; }
+}
+@media (width < 70rem) {
   /* The chat as a sheet over the game, opened from a floating button. */
   .table-layout:has(.chat:not([hidden])) { padding-bottom: 4.5rem; }
   .chat {
@@ -814,7 +816,25 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   }
   #screen:has(> .board) { --board: min(30rem, 100vw - 30rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
   #screen > .board { width: var(--board); }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .game-status { width: 100%; }
+  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .game-status:not(.game-status-quiet) { width: 100%; }
+}
+/* Tablets have a full-width table and the same floating chat as phones. */
+@media (47rem <= width < 70rem) {
+  .table-layout, .table-layout:has(.chat[hidden]),
+  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)),
+  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)):has(.chat[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+    justify-items: center;
+  }
+  #screen { width: min(100%, 56rem); }
+  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
+    --board: min(54rem, 100vw - 5rem, max(18rem, 100svh - var(--board-chrome, 27.5rem)));
+    width: min(100%, calc(var(--board) + 2.6rem));
+  }
+  #screen:has(> .board) { --board: min(30rem, 100vw - 5rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
+  .chat { inset-inline: max(.5rem, calc((100% - 32rem) / 2)); }
+  .table-layout:has(.match-heading) #screen { padding-bottom: 1.1rem; }
 }
 /* Wider screens, a board game in progress: a slimmer masthead and tighter rows,
    all for the board. */
@@ -873,5 +893,6 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 :root { --exit-red: #e0566b; }
 :root:is([data-theme="light"]) { --exit-red: #c0283f; }
 .control-icon-exit { color: var(--exit-red); }
-.match-leave { color: var(--exit-red); border-color: color-mix(in srgb, var(--exit-red) 45%, var(--border)); }
-.match-leave:hover:not(:disabled) { background: color-mix(in srgb, var(--exit-red) 12%, transparent); }
+.match-leave { color: #fff; background: #b42e48; border-color: #b42e48; }
+.match-leave .control-icon-exit { color: currentColor; }
+.match-leave:hover:not(:disabled) { background: #a3263e; border-color: #a3263e; }

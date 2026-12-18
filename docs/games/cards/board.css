@@ -282,6 +282,15 @@
   .card-pile:not(:has(.card-pile-trump)) { width: 2.4rem; }
   .card-draws .card-played { width: 2.3rem; }
   .card-played figcaption { min-height: 1lh; }
+  /* Every trick slot reserves the same two lines for player names. */
+  .card-trick-grid .card-played figcaption { height: 2lh; min-height: 2lh; align-items: start; }
+  .card-trick-grid .card-played figcaption span:not(.card-lead-flag) {
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
   /* The trick: cards a little smaller than in the hand. */
   .card-trick-empty, .card-played .card-face { width: min(100%, 3.8rem); }
 }
@@ -383,13 +392,21 @@
 }
 .card-surface-heading:not(:has(> :not(h2, .card-trick-lead))) { display: none; }
 /* Wide screens: the card table centered with the chat beside it, as the board games. */
-@media (min-width: 47rem) {
+@media (min-width: 70rem) {
   .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem) minmax(15rem, 19rem); justify-content: center; }
   .table-layout:has(.card-table-content):has(.chat[hidden]) { grid-template-columns: minmax(0, 46rem); max-width: none; }
 }
 @media (min-width: 80rem) {
   .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem) minmax(15rem, 21rem); }
   .table-layout:has(.card-table-content):has(.chat[hidden]) { grid-template-columns: minmax(0, 58rem); }
+}
+/* In portrait, a tablet has room for two rows of generously sized cards. */
+@media (47rem <= width < 70rem) and (orientation: portrait) {
+  .card-hand-grid {
+    --hand-card: clamp(5.4rem, 12vw, 8rem);
+    grid-template-columns: repeat(var(--hand-half, 5),
+      min(var(--hand-card), calc((100% - (var(--hand-full-half, 5) - 1) * var(--hand-gap)) / var(--hand-full-half, 5))));
+  }
 }
 /* A card back flying from the deck to another player's seat. */
 .card-draw-back { position: fixed; z-index: 30; width: 2.4rem; translate: -50% -50%; pointer-events: none; }

@@ -6,7 +6,7 @@ const chatClock = new Intl.DateTimeFormat("en-GB", {
 });
 
 const storageKey = "ircgames-chat";
-const wide = matchMedia("(min-width: 47rem)");
+const wide = matchMedia("(min-width: 70rem)");
 const peekMs = 4000;
 const logKey = "ircgames-chat-log";
 const logLimit = 50;
