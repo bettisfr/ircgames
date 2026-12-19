@@ -6,6 +6,7 @@
 // Each game's weights load the first time its bot plays.
 import { readView } from "./views.js";
 import { scores, unpack } from "./briscola-net.js";
+import { lengthTold, piecesTold } from "./parlate.js";
 
 const suit = card => Math.floor(card / 10);
 const rank = card => card % 10 + 1;
@@ -21,13 +22,16 @@ export const netName = (kind, seats) => fishing(kind) ? kind : `${kind}${seats}`
 // Where each part of a seat's view goes in the network's input: { name: [start, size] }.
 // With memory (briscola): the cards each seat has played in tricks done, from this
 // seat round (itself first), and which other seat holds the trump card once drawn.
-export function layout(kind, seats, memory = false) {
+// With calls (tressette in pairs): what each other seat's calls told, per suit.
+export const callFeatures = 6;
+export function layout(kind, seats, memory = false, calls = false) {
   const others = seats - 1;
   const parts = fishing(kind)
     ? [["hand", 40], ["table", 40], ["mine", 40], ["theirs", 40], ["scalars", 6]]
     : [["hand", 40], ["table", 40 * others], ["known", 40 * others], ["mine", 40], ["theirs", 40], ["lead", 4],
       kind === "briscola" ? ["trump", 44] : ["voids", 4 * others], ["scalars", 5],
-      ...(memory ? [["played", 40 * seats], ["holder", others]] : [])];
+      ...(memory ? [["played", 40 * seats], ["holder", others]] : []),
+      ...(calls ? [["calls", 4 * callFeatures * others]] : [])];
   const out = {};
   let start = 0;
   for (const [name, size] of parts) {
@@ -55,10 +59,10 @@ export function shownCards(declared, hand) {
 
 // What the seat to play sees, as the training laid it out; rich: with the memory of the
 // play; declared: with what the declarations show (tressette).
-export function features(kind, view, memory, seat, rich = false, declared = false) {
-  const { hand, table, trump, stock, sizes, revealed } = readView(view);
+export function features(kind, view, memory, seat, rich = false, declared = false, calls = false) {
+  const { hand, table, trump, stock, sizes, revealed, extra } = readView(view);
   const seats = sizes.length;
-  const { at, size } = layout(kind, seats, rich);
+  const { at, size } = layout(kind, seats, rich, calls);
   const x = new Float32Array(size);
   const won = memory?.won ?? [[], []];
   const [mine, theirs] = [won[seat % 2], won[1 - seat % 2]];
@@ -93,6 +97,7 @@ export function features(kind, view, memory, seat, rich = false, declared = fals
       // The cards it drew face up and has not played.
       for (const card of memory?.drawn?.[other] ?? []) if (!played.has(card)) x[start + card] = 1;
       if (declared) for (const card of shownCards(memory?.accusi?.[other], hand)) if (!played.has(card)) x[start + card] = 1;
+      if (calls) for (const card of calledCards(extra?.calls, other)) if (!played.has(card)) x[start + card] = 1;
       const voids = memory?.voids?.[other] ?? 0;
       for (let cardSuit = 0; cardSuit < 4; cardSuit++) if (voids & (1 << cardSuit)) x[at.voids + (relative - 1) * 4 + cardSuit] = 1;
     } else if (relative === 2 && !stock) {
@@ -112,6 +117,7 @@ export function features(kind, view, memory, seat, rich = false, declared = fals
   x[at.scalars + 2] = total(theirs) / whole;
   x[at.scalars + 3] = table.length / (seats - 1);
   x[at.scalars + 4] = hand.length / handSize(kind);
+  if (calls) heardCalls(x, at.calls, extra?.calls, memory?.plays, seat, seats);
   if (rich) {
     const tricks = memory?.tricks ?? [];
     for (const [leader, ...cards] of tricks) {
@@ -126,6 +132,42 @@ export function features(kind, view, memory, seat, rich = false, declared = fals
     }
   }
   return x;
+}
+
+// Tressette in pairs: the pieces speaker's calls (extra.calls: [speaker, card led, call])
+// said it held.
+const pieceOffset = { 3: 2, 2: 1, A: 0 };
+function calledCards(calls, speaker) {
+  const cards = [];
+  for (const [who, led, call] of calls ?? []) {
+    if (who !== speaker) continue;
+    for (const piece of piecesTold(call) ?? "") cards.push(suit(led) * 10 + pieceOffset[piece]);
+  }
+  return cards;
+}
+
+// What each other seat's last call of each suit told, as rl/cards.py lays it out:
+// that it spoke, whether the length was exact, the cards of the suit it still holds by
+// that length (the count then, less those played since, the card led included), and
+// the piece it asked for. plays: the cards each seat has played, in order.
+function heardCalls(x, start, calls, plays, seat, seats) {
+  const last = new Map();
+  for (const entry of calls ?? []) if (entry[0] !== seat) last.set(`${entry[0]}:${suit(entry[1])}`, entry);
+  for (const [who, led, call] of last.values()) {
+    const cardSuit = suit(led);
+    const at = start + (((who - seat + seats) % seats) - 1) * 4 * callFeatures + cardSuit * callFeatures;
+    const mine = plays?.[who] ?? [];
+    const index = mine.indexOf(led);
+    const ofSuit = cards => cards.filter(card => suit(card) === cardSuit).length;
+    const length = lengthTold(call);
+    x[at] = 1;
+    if (length) {
+      x[at + 1] = length[0] ? 1 : 0;
+      x[at + 2] = Math.max(length[1] - ofSuit(index < 0 ? mine : mine.slice(index)), 0) / 10;
+    }
+    const [type, asked] = call.split(":");
+    if (type === "chiedo") x[at + 3 + ["3", "2", "A"].indexOf(asked)] = 1;
+  }
 }
 
 // The seat that took a briscola trick [leader, ...cards].
@@ -217,8 +259,10 @@ export function loadCardNet(name) {
 
 // The card the network likes best of those allowed; in scopa, with the capture the rule picks.
 export function netMove(kind, net, view, memory, seat, moves) {
-  const rich = net.features === layout(kind, readView(view).sizes.length, true).size;
-  const out = scores(net, features(kind, view, memory, seat, rich, Boolean(net.declarations)));
+  const seats = readView(view).sizes.length;
+  const rich = net.features === layout(kind, seats, true).size;
+  const calls = !rich && net.features === layout(kind, seats, false, true).size;
+  const out = scores(net, features(kind, view, memory, seat, rich, Boolean(net.declarations), calls));
   if (!fishing(kind)) return moves.reduce((best, card) => out[card] > out[best] ? card : best, moves[0]);
   const card = moves.map(([played]) => played).reduce((best, played) => out[played] > out[best] ? played : best, moves[0][0]);
   const options = moves.filter(([played]) => played === card).map(([, taken]) => taken);

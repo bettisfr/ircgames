@@ -70,6 +70,10 @@ const dearness = card => [0, 0, .7, 1, 0, 0, 0, 0, 0, 0, 0][rank(card)];
 
 // friends: the cards the seat knows its partner holds (from the partner's calls);
 // state.asked: the cards each seat asked its partner for ([seat, card]).
+// Whether a request is answered only once the sure tricks of other suits are taken
+// (true), or at once (false: as before, kept for benches).
+export const thumbOptions = { cashFirst: true };
+
 function thumbScores(state, unseen, friends = []) {
   const seat = state.turn;
   const after = state.seats - state.table.length - 1;
@@ -77,6 +81,11 @@ function thumbScores(state, unseen, friends = []) {
   const partner = state.seats === 4 ? (seat + 2) % 4 : -1;
   const threats = friends.length ? unseen.filter(card => !friends.includes(card)) : unseen;
   const asked = new Set((state.asked ?? []).filter(([asker]) => asker === partner).map(([, card]) => card));
+  // Leading: the cards that take a trick for sure (no card still out beats them) and
+  // are worth something.
+  const cashFirst = thumbOptions.cashFirst && !state.table.length && asked.size;
+  const sure = cashFirst ? legal(state).filter(card => thirdsOf(card)
+    && !unseen.some(other => suit(other) === suit(card) && powerOf(other) > powerOf(card))) : [];
   return legal(state).map(card => {
     const trick = [...state.table, [seat, card]];
     const [winner, top] = trick[winning(trick)];
@@ -87,8 +96,10 @@ function thumbScores(state, unseen, friends = []) {
     const friendTop = partnerLater ? Math.max(-1, ...friends.filter(other => suit(other) === lead).map(powerOf)) : -1;
     const ours = friendTop > powerOf(top)
       && !threats.some(other => suit(other) === lead && powerOf(other) > friendTop);
-    // A card the partner asked for (chiedo), given.
-    const given = asked.has(card) ? 1.5 : 0;
+    // A card the partner asked for (chiedo), given: at once when following; when
+    // leading, only once no sure trick of another suit is left to take first (a
+    // napoletana of clubs is cashed before the asked three of swords goes back).
+    const given = asked.has(card) && !(cashFirst && sure.some(other => suit(other) !== suit(card))) ? 1.5 : 0;
     let worth;
     if (ours) worth = thirds + .4;
     else if (!after) worth = team(winner) === team(seat) ? thirds : -thirds;

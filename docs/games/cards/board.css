@@ -837,8 +837,16 @@
     max-height: min(60svh, 26rem); overflow-y: auto;
   }
   .table-layout:has(.card-team-table, .card-duel):has(.chat:not([hidden])) {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
+}
+/* Phones, all in one screen with that room kept under the hand for the two buttons:
+   the cards (table and hand) about a quarter of the height left after the bars, the
+   stock's row and that room. */
+@media (max-width: 46.99rem) {
+  .card-duel { --duel-card: min(17vw, calc((100svh - 22.6rem - env(safe-area-inset-bottom)) * .15)); }
+  .card-hand-grid,
+  #screen:has(.card-deck-tressette, .card-deck-scopone) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 22.6rem - env(safe-area-inset-bottom)) * .15)); }
 }
 
 .card-sweeps-counter > .card-accusi-panel {
@@ -1150,4 +1158,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .card-sweeps-new > .card-accusi-toggle { animation: none; }
+}
+/* Phones, pairs (tressette, briscola, scopone): the trick of four and the calls' row
+   take more height, so the trick's cards and the hand's share what is left. */
+@media (max-width: 46.99rem) {
+  .card-cross { --cross-card: min(15vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
+  #screen:has(.card-team-table) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
 }
