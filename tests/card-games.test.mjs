@@ -153,7 +153,7 @@ test("Tressette declares with the first card and scores declarations at the end 
   const first = tressette.action(deal, 0, { seat: 0 });
   assert.deepEqual(first.accusi, [[[0, 0, 3]], null]);
   const view = tressette.privateView(first, 1);
-  assert.deepEqual(view[11], { target: 21, accusi: "initial", declared: [[[0, 0, 3]], null] });
+  assert.deepEqual(view[11], { target: 21, accusi: "always", declared: [[[0, 0, 3]], null], captured: [0, 0] });
   assert.ok(tressette.validView(view, 1, 2));
   assert.ok(!tressette.validView([...view.slice(0, 11), { ...view[11], declared: [[[0, 0, 9]], null] }], 1, 2));
   assert.ok(!tressette.validView([...view.slice(0, 11), { ...view[11], target: 22 }], 1, 2));
@@ -169,27 +169,43 @@ test("Tressette declares with the first card and scores declarations at the end 
   assert.deepEqual(board.scores, [5, 0]);
 });
 
-test("Tressette with declarations also during the deal: drawn cards may complete one later", () => {
-  // Three aces, then the fourth: a set of three grows to four, worth one point more.
-  assert.deepEqual(laterDeclarations([], [0, 10, 20, 5]), [[1, 1, 3, 3]]);
-  assert.deepEqual(laterDeclarations([[1, 1, 3, 3]], [0, 10, 20, 30]), [[1, 1, 4]]);
-  assert.deepEqual(laterDeclarations([[1, 1, 4]], [0, 10, 20, 30, 1, 2]), [[1, 1, 4], [0, 0, 3]]);
-  const deal = { ...tressette.initial({ seats: 2, starter: 0, options: { target: 21, accusi: "always" } }), hands: [[0, 10, 5], [3, 4, 6]], stock: [] };
-  const first = tressette.action(deal, 5, { seat: 0 });
-  assert.deepEqual(first.accusi, [[], null]);
-  // Later in the deal the hand holds three aces (as drawn): the next card declares them.
-  const later = tressette.action({ ...first, table: [], turn: 0, hands: [[0, 10, 20, 7], [3, 4, 6]] }, 7, { seat: 0 });
-  assert.deepEqual(later.accusi, [[[1, 1, 3, 3]], null]);
-  assert.ok(tressette.validView(tressette.privateView(later, 1), 1, 2));
-  // From the starting hand only, the same aces declare nothing.
-  const initialOnly = { ...first, rules: { target: 21, accusi: "initial" } };
-  assert.deepEqual(tressette.action({ ...initialOnly, table: [], turn: 0, hands: [[0, 10, 20, 7], [3, 4, 6]] }, 7, { seat: 0 }).accusi, [[], null]);
+test("Tressette adds later declarations in full without repeating an unchanged combination", () => {
+  const tris = [[1, 1, 3, 3]];
+  const seven = [...tris, [1, 1, 4]];
+  assert.deepEqual(laterDeclarations(tris, [0, 10, 20, 30], 30), seven);
+  assert.deepEqual(laterDeclarations(seven, [0, 10, 20, 30, 5], 5), seven);
+  assert.deepEqual(laterDeclarations(seven, [0, 10, 20, 30], 30), seven);
+  // One of the original aces was played: the new trio is a separate three points.
+  assert.deepEqual(laterDeclarations(tris, [0, 10, 30], 30), [...tris, [1, 1, 3, 2]]);
+  // A new draw may complete a napoletana too.
+  assert.deepEqual(laterDeclarations([[1, 1, 4]], [0, 10, 20, 30, 1, 2], 2), [[1, 1, 4], [0, 0, 3]]);
+});
+
+test("Tressette declares after drawing and keeps seven bonus points through scoring", () => {
+  for (const [accusi, expected] of [["always", 7], ["initial", 3]]) {
+    const hands = [[0, 10, 20, 5, 6], [3, 8, 9, 15, 16]];
+    const stock = [30, ...Array.from({ length: 40 }, (_, card) => card).filter(card => card !== 30 && !hands.flat().includes(card))];
+    let board = { ...tressette.initial({ seats: 2, starter: 0, options: { accusi } }), hands, stock };
+    board = tressette.action(board, 5, { seat: 0 });
+    board = tressette.action(board, 3, { seat: 1 });
+    assert.equal(board.accusi[0].reduce((sum, item) => sum + item[2], 0), expected);
+    assert.ok(tressette.validState(board, 2));
+    assert.ok(tressette.validView(tressette.privateView(board, 1), 1, 2));
+    // Complete the deal without creating additional combinations for seat zero.
+    while (!board.breakdown) {
+      const moves = tressette.botMoves(tressette.privateView(board, board.turn));
+      board = tressette.action(board, moves[0], { seat: board.turn });
+      assert.ok(tressette.validView(tressette.privateView(board, 1), 1, 2));
+    }
+    assert.equal(board.breakdown[0][1], board.accusi[0].reduce((sum, item) => sum + item[2], 0));
+    assert.ok(board.breakdown[0][1] >= expected);
+  }
 });
 
 test("Boards saved before declarations existed are still valid", () => {
   const { accusi, rules, ...older } = tressette.initial({ seats: 2, starter: 0 });
   assert.ok(Array.isArray(accusi));
-  assert.deepEqual(rules, { target: 21, accusi: "initial", parlate: true });
+  assert.deepEqual(rules, { target: 21, accusi: "always", parlate: true });
   assert.ok(tressette.validState(older, 2));
   assert.equal(tressette.privateView(older, 0).length, 11);
 });
@@ -211,7 +227,7 @@ test("A tressette table plays to the chosen target, with or without declarations
 test("Declarations come only from the hand as dealt, with each player's first card", () => {
   // Seat 0 holds three aces (0, 10, 20), wins the first trick with the six of coins (5)
   // over the four (3) and draws the fourth ace (30): it adds nothing to the declaration.
-  const board = { ...tressette.initial({ seats: 2, starter: 0 }),
+  const board = { ...tressette.initial({ seats: 2, starter: 0, options: { accusi: "initial" } }),
     hands: [[0, 10, 20, 5, 6], [3, 8, 9, 15, 16]], stock: [30, 35] };
   const first = tressette.action(board, 5, { seat: 0 });
   assert.deepEqual(first.accusi[0], [[1, 1, 3, 3]]);
@@ -221,16 +237,27 @@ test("Declarations come only from the hand as dealt, with each player's first ca
   assert.deepEqual(later.accusi[0], [[1, 1, 3, 3]]);
 });
 
+test("Single-deal games finish after one deal, including a tie", () => {
+  for (const game of [tressette, scopa, scopone]) {
+    const board = game.initial({ seats: game === scopone ? 4 : 2, starter: 0, options: { target: 0 } });
+    assert.equal(board.rules.target, 0);
+    assert.ok(!game.finished(board));
+    assert.ok(game.validView(game.privateView(board, 0), 0, board.hands.length));
+    assert.ok(game.finished({ ...board, scores: [3, 2], breakdown: [[3], [2]], turn: null }));
+    assert.ok(game.finished({ ...board, scores: [3, 3], breakdown: [[3], [3]], turn: null }));
+  }
+});
+
 test("Table options are checked and default when missing", () => {
-  assert.deepEqual(tressette.chooseOptions({ target: 41 }), { target: 41, accusi: "initial", parlate: true });
-  assert.deepEqual(tressette.chooseOptions({ target: 99, accusi: "x" }), { target: 21, accusi: "initial", parlate: true });
+  assert.deepEqual(tressette.chooseOptions({ target: 41 }), { target: 41, accusi: "always", parlate: true });
+  assert.deepEqual(tressette.chooseOptions({ target: 99, accusi: "x" }), { target: 21, accusi: "always", parlate: true });
   assert.ok(tressette.validOptions(undefined));
   assert.ok(tressette.validOptions({ target: 31, accusi: "none", parlate: false }));
   assert.ok(tressette.validOptions({ target: 31, accusi: "always", parlate: true }));
   assert.ok(!tressette.validOptions({ target: 31, accusi: "sometimes" }));
   assert.ok(!tressette.validOptions({ target: 31 }));
   assert.ok(!briscola.validOptions({ target: 31, accusi: "always" }));
-  assert.deepEqual(briscola.chooseOptions({ target: 31 }), { bestOf: 1 });
+  assert.deepEqual(briscola.chooseOptions({ target: 31 }), { bestOf: 3 });
   assert.ok(briscola.validOptions({ bestOf: 3 }));
   assert.ok(!briscola.validOptions({ bestOf: 2 }));
   // Scopa and scopone: 11, 21 or 31 points.
@@ -277,10 +304,10 @@ test("Briscola best of 3 deals on until a side wins two deals, and a tied deal c
   assert.deepEqual(next.rules, { bestOf: 3 });
   assert.equal(next.number, 2);
   // A single deal ends the match whatever the score, a tie included.
-  const single = briscola.initial({ seats: 2, starter: 0 });
+  const single = briscola.initial({ seats: 2, starter: 0, options: { bestOf: 1 } });
   assert.ok(briscola.finished({ ...single, scores: [0, 0], breakdown: [[60], [60]], turn: null }));
   // Players see the match length in their view.
-  assert.deepEqual(briscola.privateView(match, 1)[11], { bestOf: 3 });
+  assert.deepEqual(briscola.privateView(match, 1)[11], { bestOf: 3, captured: [0, 0] });
   assert.ok(briscola.validView(briscola.privateView(match, 1), 1, 2));
   assert.ok(!briscola.validView([...briscola.privateView(match, 1).slice(0, 11), { bestOf: 4 }], 1, 2));
 });

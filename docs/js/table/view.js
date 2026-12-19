@@ -35,7 +35,10 @@ function teamButtons(players, choose, ready, host) {
 // How to play, with the table's own rules filled in (such as the points to win).
 function rulesSummary(gameId, game, options) {
   const rules = element("section", "", "table-rules");
-  rules.append(element("h2", t("table.rules")), element("p", t(`rules.${gameId}`, game.chooseOptions(options) ?? {}), "muted"));
+  const chosen = game.chooseOptions(options) ?? {};
+  let text = t(`rules.${gameId}`, chosen);
+  if (chosen.target === 0) text = text.replace(/[^.!?]+[.!?]$/, ` ${t("rules.singleDeal")}`);
+  rules.append(element("h2", t("table.rules")), element("p", text, "muted"));
   return rules;
 }
 

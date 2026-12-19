@@ -48,14 +48,13 @@ export function declarations(hand) {
   return found;
 }
 
-// What a hand declares beyond what was declared already: a new napoletana or set, or
-// a set of three grown to four (worth one point more).
-export function laterDeclarations(declared, hand) {
+// Every newly completed combination scores in full, even when it reuses cards
+// from an earlier declaration. After the opening, it must include the card drawn.
+export function laterDeclarations(declared, hand, drawn) {
   const list = declared.map(item => [...item]);
   for (const found of declarations(hand)) {
-    const same = list.find(([type, value]) => type === found[0] && value === found[1]);
-    if (!same) list.push(found);
-    else if (found[2] > same[2]) same.splice(0, same.length, ...found);
+    if (drawn !== undefined && (found[0] === 0 ? suit(drawn) !== found[1] || rank(drawn) > 3 : rank(drawn) !== found[1])) continue;
+    if (!list.some(item => item.length === found.length && item.every((value, index) => value === found[index]))) list.push(found);
   }
   return list;
 }
@@ -63,15 +62,15 @@ export function laterDeclarations(declared, hand) {
 export const declarationPoints = list => (list ?? []).reduce((sum, [, , points]) => sum + points, 0);
 
 // The rules a table chose, with the defaults: tressette to 21 with declarations from
-// the starting hand; briscola as a single deal, or the best of 3 or 5 deals.
-export const tressetteTargets = [21, 31, 41];
+// the starting hand and later draws; briscola defaults to the best of 3 deals.
+export const tressetteTargets = [0, 21, 31, 41];
 // Declarations: none, from the starting hand only, or also those the drawn cards
-// complete later (declared with the next card played).
+// complete later (declared immediately after drawing).
 export const accusiModes = ["none", "initial", "always"];
 export const briscolaMatches = [1, 3, 5];
-export const scopaTargets = [11, 21, 31];
+export const scopaTargets = [0, 11, 21, 31];
 export function cardRules(kind, options = {}) {
-  if (kind === "briscola") return { bestOf: briscolaMatches.includes(options?.bestOf) ? options.bestOf : 1 };
+  if (kind === "briscola") return { bestOf: briscolaMatches.includes(options?.bestOf) ? options.bestOf : 3 };
   if (fishing(kind)) return {
     target: scopaTargets.includes(options?.target) ? options.target : 11,
     reBello: typeof options?.reBello === "boolean" ? options.reBello : true,
@@ -79,7 +78,7 @@ export function cardRules(kind, options = {}) {
   if (kind !== "tressette") return undefined;
   return {
     target: tressetteTargets.includes(options?.target) ? options.target : 21,
-    accusi: accusiModes.includes(options?.accusi) ? options.accusi : "initial",
+    accusi: accusiModes.includes(options?.accusi) ? options.accusi : "always",
     // In pairs, the player who leads a trick may declare (parlate.js).
     parlate: typeof options?.parlate === "boolean" ? options.parlate : true,
   };
@@ -246,8 +245,15 @@ function trickMove(kind, state, seat, card) {
   state.turn = state.lastCapture = winner;
   state.shown = kind === "tressette" ? state.stock.slice(0, seats) : [];
   if (state.stock.length) {
+    const drawn = state.stock.slice(0, seats);
     state.stock.slice(0, seats).forEach((card, offset) => state.drawn?.[(winner + offset) % seats].push(card));
     deal(state.stock, state.hands, 1, winner);
+    if (state.accusi && state.rules?.accusi === "always") {
+      drawn.forEach((card, offset) => {
+        const owner = (winner + offset) % seats;
+        state.accusi[owner] = laterDeclarations(state.accusi[owner] ?? [], state.hands[owner], card);
+      });
+    }
   }
   if (!state.hands.some(hand => hand.length)) finish(kind, state);
 }
@@ -259,6 +265,7 @@ export const matchTarget = (kind, rules) => kind === "briscola" ? rules?.bestOf 
 export function finished(kind, scores, breakdown, target = targets[kind]) {
   if (!breakdown) return false;
   if (kind === "briscola") return target === 1 || target === 61 || Math.max(...scores) > target / 2;
+  if (target === 0) return true;
   return Math.max(...scores) >= target && scores[0] !== scores[1];
 }
 
@@ -286,7 +293,6 @@ export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
   const state = structuredClone(board);
   // A player declares with the first card of the deal, from the hand as dealt.
   if (state.accusi?.[seat] === null) state.accusi[seat] = declarations(state.hands[seat]);
-  else if (state.accusi && state.rules?.accusi === "always") state.accusi[seat] = laterDeclarations(state.accusi[seat], state.hands[seat]);
   state.hands[seat] = state.hands[seat].filter(other => other !== card);
   if (isFishing) fishingMove(kind, state, seat, card, taken);
   else {

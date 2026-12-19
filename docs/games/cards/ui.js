@@ -141,6 +141,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   });
   if (teamsMode) round.classList.add("card-seats-cross");
   const showingResults = breakdown && !taking;
+  if (showingResults) body.classList.add("card-deal-results");
   if (!showingResults && teamsMode && isFishing) matchHeader.append(round);
   matchHeader.append(status);
   // The match so far, always in sight above the players: points of the deals already
@@ -152,24 +153,18 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     // "Squadra A – Squadra B  13 – 2": the names, then the score.
     const name = index => element("span", ownSide === index && !teamsMode ? t("chat.you") : label(index),
       `card-match-side card-match-name${teamsMode ? ` card-team-${"ab"[index]}` : ""}`);
-    const score = element("strong", `${totals[0]} – ${totals[1]}`, "card-match-points");
+    const captured = extra?.captured ?? extra?.tally?.map(side => side[0]);
+    const score = element("strong", "", "card-match-points");
+    totals.forEach((value, side) => {
+      if (side) score.append(" – ");
+      score.append(element("span", String(value), "card-match-total"));
+      if (captured) score.append(element("span", ` (${captured[side]})`, "card-match-captured"));
+    });
     line.append(name(0), element("span", "–", "card-match-dash"), name(1), score,
-      element("span", kind === "briscola" ? t("option.bestOf.value", { count: bestOf }) : t("cards.matchTarget", { points: target }), "card-match-target"));
+      element("span", kind === "briscola" ? t("option.bestOf.value", { count: bestOf }) : target === 0 ? t("option.target.0") : t("cards.matchTarget", { points: target }), "card-match-target"));
     matchHeader.prepend(line);
   }
   body.append(matchHeader);
-  // The match total, above the deal's points (briscola's deals won are in the match line).
-  if (breakdown && !taking && kind !== "briscola") {
-    const scoreboard = element("section", "", "card-scoreboard");
-    const score = element("ul", "", "card-score");
-    totals.forEach((value, side) => {
-      const item = element("li");
-      item.append(element("span", label(side)), element("strong", String(value)));
-      score.append(item);
-    });
-    scoreboard.append(element("h2", t("cards.totalScore")), score);
-    body.append(scoreboard);
-  }
   // The deck as it lies on a real table: in briscola the trump card face up and
   // sideways under the stock, until it is drawn as the last card.
   const deckInfo = element("div", "", `card-deck-info card-deck-${kind}`);
@@ -333,13 +328,13 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     spacer.classList.add("card-capture-spacer");
     spacer.setAttribute("aria-hidden", "true");
     playedRow.append(spacer);
-    // Scopa for two: no row of its own; the card played lands in the table's first
-    // free place (the ten places never jump).
+    // Scopa for two keeps the played card in the table's bottom-right place.
     if (players.length !== 2) tableCards.after(playedRow);
   }
   // A deal over: its points, in a table where the cards lay (empty by now).
   if (showingResults) {
-    tableCards.replaceWith(dealTable(kind, { breakdown, tally: extra?.tally, label, teamsMode }, element));
+    tableCards.replaceWith(dealTable(kind, { breakdown, tally: extra?.tally, won: extra?.won, declared: extra?.declared, last, players, seat,
+      label: side => side === ownSide && !teamsMode ? t("chat.you") : label(side), teamsMode }, element));
     playedRow?.remove();
   }
   if (taking && isFishing) {
@@ -355,33 +350,25 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     // Scopa for two: the same ten places, the empty ones dashed.
     if (players.length === 2) {
       tableCards.classList.add("card-table-slots");
-      for (let index = before.length; index < Math.max(10, Math.ceil(before.length / 5) * 5); index += 1) {
+      for (let index = before.length; index < Math.max(10, Math.ceil((before.length + 1) / 5) * 5); index += 1) {
         const slot = element("span", "", "card-table-slot");
         slot.setAttribute("aria-hidden", "true");
         tableCards.append(slot);
       }
     }
     playedRow.setAttribute("aria-label", t("cards.captured"));
-    const playedCardItem = labeledCard(cardFace(last[1]), players[taker], element, false, teamsMode ? taker % 2 : undefined);
-    // A scopa: a note like the declarations' one, beside the card that cleared the table.
-    const sweepNote = element("div", "", "card-accusi card-sweep");
-    if (sweep) {
-      const who = element("span", "", `card-accuso${teamsMode ? ` card-team-${"ab"[taker % 2]}` : ""}`);
-      who.append(element("strong", taker === seat ? t("chat.you") : players[taker]));
-      sweepNote.append(element("span", t("cards.sweep"), "card-accusi-label"), who);
-    }
+    const playedFace = cardFace(last[1]);
+    playedFace.classList.add("card-taken");
+    const playedCardItem = labeledCard(playedFace, players[taker], element, false, teamsMode ? taker % 2 : undefined);
     if (players.length === 2) {
       playedCardItem.classList.add("card-capture-card");
-      const free = tableCards.querySelector(".card-table-slot");
+      playedCardItem.style.gridColumn = "5";
+      playedCardItem.style.gridRow = String(Math.max(2, Math.ceil((before.length + 1) / 5)));
+      const free = tableCards.querySelector(".card-table-slot:last-child");
       if (free) free.replaceWith(playedCardItem);
       else tableCards.append(playedCardItem);
-      // A scopa: its note over the table.
-      if (sweep) {
-        sweepNote.classList.add("card-sweep-over");
-        tableCards.after(sweepNote);
-      }
-    } else playedRow.replaceChildren(...(sweep ? [sweepNote] : []), playedCardItem);
-    collectTrick([...tableCards.querySelectorAll(".card-taken"), playedCardItem], seatItems[taker], transition.started, capturePause);
+    } else playedRow.replaceChildren(playedCardItem);
+    collectTrick([...tableCards.querySelectorAll(":scope > .card-taken"), playedCardItem], seatItems[taker], transition.started, capturePause);
   } else if (taking) {
     tableCards.classList.add("card-trick-taking");
     // The last trick is stored in seat order, each card in its seat's place.
@@ -391,6 +378,34 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   }
 
   body.append(surface);
+  if (isFishing && !showingResults) {
+    const sweeps = extra?.sweeps ?? [0, 0];
+    const count = sweeps[0] + sweeps[1];
+    const counter = element("details", "", "card-accusi-list card-accusi-row card-sweeps-counter");
+    const title = `${t("cards.item.sweeps")} (${count})`;
+    const toggle = element("summary", "", "card-accusi-toggle");
+    toggle.title = title;
+    toggle.setAttribute("aria-label", title);
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(icon.namespaceURI, "path");
+    path.setAttribute("d", "m19 3-8 9m-3-2 6 5-5 7-7-6 6-6Zm-3 6 4 4m-1-7 4 4");
+    icon.append(path);
+    const badge = element("span", String(count), "card-accusi-count");
+    badge.setAttribute("aria-hidden", "true");
+    toggle.append(icon, badge);
+    const panel = element("div", "", "card-accusi-panel");
+    panel.append(element("strong", t("cards.item.sweeps"), "card-sweeps-title"));
+    sweeps.forEach((value, side) => {
+      const row = element("div", "", `card-sweeps-side card-team-${"ab"[side]}${side === ownSide ? " card-sweeps-own" : ""}`);
+      row.append(element("span", side === ownSide && !teamsMode ? t("chat.you") : label(side), "card-sweeps-name"),
+        element("strong", String(value), "card-sweeps-value"));
+      panel.append(row);
+    });
+    counter.append(toggle, panel);
+    deckInfo.append(counter);
+  }
   // The declarations in the stock's row, at its right: no row of their own.
   if (accusiBox) {
     accusiBox.classList.add("card-accusi-row");

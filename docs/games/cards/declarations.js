@@ -35,18 +35,37 @@ export function accusiList({ accusi, number, seat, players, teamsMode, trick }, 
   const made = (accusi ?? []).map((list, index) => [index, list ?? []]).filter(([, list]) => list.length);
   const count = made.reduce((total, [, list]) => total + list.length, 0);
   const deal = JSON.stringify([players, number, seat]);
-  const box = element("details", "", "card-accusi-list");
+  const box = element("details", "", "card-accusi-list card-sweeps-counter");
   const previous = panelState?.deal === deal ? panelState : null;
   const announced = previous ? count > previous.count : trick === 0 && count > 0;
   const autoTrick = announced ? trick : previous?.autoTrick;
   const expired = autoTrick !== undefined && autoTrick !== trick;
   box.open = announced || (!expired && Boolean(previous?.box.open));
   panelState = { deal, count, box, autoTrick: expired ? undefined : autoTrick };
-  box.append(element("summary", `${t("cards.accusi")} (${count})`));
-  if (!count) box.append(element("p", t("cards.noAccusi"), "muted"));
+  const label = `${t("cards.accusi")} (${count})`;
+  const summary = element("summary", "", "card-accusi-toggle");
+  summary.setAttribute("aria-label", label);
+  summary.title = label;
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  const drawing = document.createElementNS(icon.namespaceURI, "path");
+  drawing.setAttribute("d", "M5 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6M9 20H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M12 8h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Zm3.5 4-2 3 2 3 2-3-2-3Z");
+  icon.append(drawing);
+  const badge = element("span", String(count), "card-accusi-count");
+  badge.setAttribute("aria-hidden", "true");
+  summary.append(icon, badge);
+  box.append(summary);
+  const panel = element("div", "", "card-accusi-panel");
+  box.append(panel);
+  panel.append(element("strong", t("cards.accusi"), "card-sweeps-title"));
+  if (!count) panel.append(element("p", t("cards.noAccusi"), "muted"));
   for (const [index, list] of made) {
-    const entry = element("span", "", `card-accuso${teamsMode ? ` card-team-${"ab"[index % 2]}` : ""}`);
-    entry.append(element("strong", index === seat ? t("chat.you") : players[index]), " ", list.map(accusoText).join(", "));
+    const entry = element("div", "", `card-sweeps-side card-accusi-side card-team-${"ab"[index % 2]}${index === seat ? " card-sweeps-own" : ""}`);
+    const details = element("div", "", "card-accusi-description");
+    details.append(element("span", index === seat ? t("chat.you") : players[index], "card-sweeps-name"),
+      element("span", list.map(accusoText).join(", "), "card-accusi-detail"));
+    entry.append(details, element("strong", String(list.reduce((sum, item) => sum + item[2], 0)), "card-sweeps-value"));
     const seen = list.map(item => {
       const key = `${number}:${index}:${JSON.stringify(item)}`;
       if (!declarationSeen.has(key)) rememberSeen(key, now);
@@ -57,7 +76,7 @@ export function accusiList({ accusi, number, seat, players, teamsMode, trick }, 
       entry.classList.add("card-accuso-new");
       entry.style.animationDelay = `-${age}ms`;
     }
-    box.append(entry);
+    panel.append(entry);
   }
   return box;
 }

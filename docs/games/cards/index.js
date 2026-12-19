@@ -90,12 +90,12 @@ function cardGame(kind, title, modes, options) {
 }
 
 export const briscola = cardGame("briscola", "Briscola", { duel, teams }, [
-  { id: "bestOf", choices: briscolaMatches, default: 1 },
+  { id: "bestOf", choices: briscolaMatches, default: 3 },
 ]);
 // Choices the host makes when opening a tressette table.
 const tressetteOptions = [
   { id: "target", choices: tressetteTargets, default: 21 },
-  { id: "accusi", choices: accusiModes, default: "initial" },
+  { id: "accusi", choices: accusiModes, default: "always" },
   // In pairs only: the leader of a trick may declare about its suit (parlate.js).
   { id: "parlate", choices: [true, false], default: true },
 ];

@@ -2,8 +2,9 @@
 // per side, each point beside the count it comes from.
 import { fishing } from "./rules.js";
 import { t } from "../../js/i18n.js";
+import { cardFace, cardLabel } from "./faces.js";
 
-export function dealTable(kind, { breakdown, tally, label, teamsMode }, element) {
+export function dealTable(kind, { breakdown, tally, won, declared, last, players, seat, label, teamsMode }, element) {
   const isFishing = fishing(kind);
   // Tressette counts the cards in thirds: 29 thirds are 9⅔, worth 9 points.
   const thirds = value => `${Math.floor(value / 3) || ""}${["", "⅓", "⅔"][value % 3]}` || "0";
@@ -17,8 +18,7 @@ export function dealTable(kind, { breakdown, tally, label, teamsMode }, element)
       }) };
     })
     : kind === "briscola"
-      ? [...(tally ? [{ item: "cardsTaken", cells: tally.map(([count]) => ["", count]) }] : []),
-        { item: "points", cells: breakdown.map(([points]) => ["", points]) }]
+      ? [{ item: "points", cells: breakdown.map(([points]) => ["", points]) }]
       : [{ item: "cards", cells: breakdown.map(([points], side) => tally
         ? [thirds(tally[side][1]), points - tally[side][2]] : ["", points]) },
         ...(tally ? [{ item: "lastTrick", cells: tally.map(([, , last]) => ["", last]) }] : []),
@@ -31,21 +31,76 @@ export function dealTable(kind, { breakdown, tally, label, teamsMode }, element)
     cell.scope = "col";
     return cell;
   }));
-  const line = (name, cells, classes = "") => {
+  const showDetails = (item, side, points, trigger) => {
+    const dialog = element("dialog", "", "card-points-dialog");
+    const title = element("h2", `${t(`cards.item.${item}`)} · ${label(side)} `);
+    title.append(element("span", String(points), `card-points-title-score card-team-${"ab"[side]}`));
+    title.id = "card-points-title";
+    dialog.setAttribute("aria-labelledby", title.id);
+    dialog.append(title);
+    let cards = [...(won?.[side] ?? [])];
+    const prime = [16, 12, 13, 14, 15, 18, 21, 10, 10, 10];
+    const values = kind === "briscola" ? [11, 0, 10, 0, 0, 0, 0, 2, 3, 4] : [1, 1 / 3, 1 / 3, 0, 0, 0, 0, 1 / 3, 1 / 3, 1 / 3];
+    if (item === "coins") cards = cards.filter(card => Math.floor(card / 10) === 0);
+    if (item === "settebello" || item === "reBello") cards = cards.filter(card => card === (item === "settebello" ? 6 : 9));
+    if (item === "primiera") cards = [0, 1, 2, 3].flatMap(suit => {
+      const suited = cards.filter(card => Math.floor(card / 10) === suit);
+      return suited.length ? [suited.reduce((a, b) => prime[a % 10] >= prime[b % 10] ? a : b)] : [];
+    });
+    if (item === "points" || (item === "cards" && !isFishing)) cards = cards.filter(card => values[card % 10]);
+    if (item === "accusi") {
+      cards = (declared ?? []).flatMap((list, seat) => seat % 2 !== side ? [] : (list ?? []).flatMap(([type, value, count, missing]) =>
+        type === 0 ? [value * 10, value * 10 + 1, value * 10 + 2] : [0, 1, 2, 3].filter(suit => count === 4 || suit !== missing).map(suit => suit * 10 + value - 1)));
+    }
+    if (item === "sweeps") cards = [];
+    if (item === "lastTrick") cards = last?.[0] % 2 === side ? last.slice(1, 1 + (teamsMode ? 4 : 2)) : [];
+    const fan = element("div", "", "card-points-cards");
+    cards.forEach((card, index) => {
+      const figure = element("figure");
+      const face = cardFace(card);
+      face.setAttribute("aria-label", cardLabel(card));
+      const value = item === "primiera" ? prime[card % 10] : item === "points" || (item === "cards" && !isFishing) ? values[card % 10] : null;
+      figure.append(face);
+      if (item === "lastTrick") figure.append(element("figcaption", index === seat ? t("chat.you") : players?.[index] ?? label(index % 2), "card-points-player"));
+      if (value !== null) figure.append(element("figcaption", value === 1 / 3 ? "⅓" : String(value)));
+      fan.append(figure);
+    });
+    dialog.append(fan);
+    if (["total", "sweeps", "primiera"].includes(item)) {
+      dialog.append(element("p", t(`cards.detail.${item}`, { points })));
+    }
+    const close = element("button", "×", "card-points-close");
+    close.setAttribute("aria-label", t("cards.detail.close"));
+    close.onclick = () => dialog.close();
+    dialog.append(close);
+    dialog.addEventListener("close", () => { dialog.remove(); if (trigger.isConnected) trigger.focus(); });
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+  const line = (name, cells, classes = "", item) => {
     const row = element("tr", "", classes);
     const heading = element("th", name);
     heading.scope = "row";
     // An empty count keeps the points in one column down the table.
-    row.append(heading, ...cells.map(([count, points]) => {
+    row.append(heading, ...cells.map(([count, points], side) => {
       const cell = element("td");
-      cell.append(element("span", count, "card-deal-count"), element("strong", String(points)));
+      if (count) cell.append(element("span", count, "card-deal-count"));
+      const value = element("strong", String(points));
+      if (won) {
+        const button = element("button", "", "card-points-button");
+        button.type = "button";
+        button.setAttribute("aria-label", `${name} · ${label(side)}: ${points}`);
+        button.append(value);
+        button.onclick = () => showDetails(item, side, points, button);
+        cell.append(button);
+      } else cell.append(value);
       return cell;
     }));
     return row;
   };
-  grid.append(head, ...rows.map(({ item, cells }) => line(t(`cards.item.${item}`), cells)));
+  grid.append(head, ...rows.map(({ item, cells }) => line(t(`cards.item.${item}`), cells, "", item)));
   // Briscola's points are already the total.
   if (kind !== "briscola") grid.append(line(t("cards.item.total"), breakdown.map(points =>
-    ["", points.reduce((sum, value) => sum + value, 0)]), "card-deal-total"));
+    ["", points.reduce((sum, value) => sum + value, 0)]), "card-deal-total", "total"));
   return grid;
 }

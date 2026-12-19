@@ -19,20 +19,24 @@ const declaration = item => Array.isArray(item) && (item[0] === 0
   : item[0] === 1 && [1, 2, 3].includes(item[1]) && (item.length === 3 ? [3, 4].includes(item[2])
     : item.length === 4 && item[2] === 3 && isSuit(item[3])));
 const declared = (value, count) => Array.isArray(value) && value.length === count
-  && value.every(list => list === null || (Array.isArray(list) && list.length <= 7 && list.every(declaration)));
+  && value.every(list => list === null || (Array.isArray(list) && list.length <= 19 && list.every(declaration)));
 const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola"
   ? Object.keys(value).length === 1 && [1, 3, 5].includes(value.bestOf)
   : kind === "tressette"
-    ? [21, 31, 41].includes(value.target) && ["none", "initial", "always"].includes(value.accusi)
+    ? [0, 21, 31, 41].includes(value.target) && ["none", "initial", "always"].includes(value.accusi)
       && (Object.keys(value).length === 2 || (Object.keys(value).length === 3 && typeof value.parlate === "boolean"))
-    : Object.keys(value).length === 2 && [11, 21, 31].includes(value.target) && typeof value.reBello === "boolean");
+    : Object.keys(value).length === 2 && [0, 11, 21, 31].includes(value.target) && typeof value.reBello === "boolean");
 // A finished scopa deal: per side, cards taken, coins taken and the primiera.
 // A finished deal, per side: in scopa cards, coins and primiera; in briscola and
 // tressette cards, their points (thirds in tressette) and the last trick.
 const validTally = value => Array.isArray(value) && value.length === 2 && value.every(line => Array.isArray(line)
   && line.length === 3 && line.every(number => Number.isInteger(number) && number >= 0 && number <= 120));
-const withTally = (value, keys) => Object.keys(value).every(key => [...keys, "tally"].includes(key))
-  && (value.tally === undefined || validTally(value.tally));
+const withTally = (value, keys) => Object.keys(value).every(key => [...keys, "tally", "captured", "sweeps", "won"].includes(key))
+  && (value.won === undefined || (Array.isArray(value.won) && value.won.length === 2 && value.won.every(cards)
+    && new Set(value.won.flat()).size === value.won.flat().length))
+  && (value.sweeps === undefined || (scores(value.sweeps) && value.sweeps.every(count => count <= 40)))
+  && (value.tally === undefined || validTally(value.tally))
+  && (value.captured === undefined || (scores(value.captured) && value.captured.reduce((a, b) => a + b, 0) <= 40));
 // The rules in a view: briscola's { bestOf }, tressette's { target, accusi, declared },
 // scopa's and scopone's { target, reBello, tally once a deal is over }.
 const validExtra = (kind, value, count) => value !== null && typeof value === "object" && (kind === "briscola"
@@ -99,10 +103,10 @@ export function privateView(kind, board, seat) {
 }
 
 function viewRules(kind, board) {
-  const tally = board.tally ? { tally: board.tally } : {};
+  const tally = { captured: board.won.map(cards => cards.length), ...(board.tally ? { tally: board.tally, won: board.won } : {}) };
   if (kind === "briscola") return board.rules ? { bestOf: board.rules.bestOf, ...tally } : undefined;
   if (kind === "scopa" || kind === "scopone") return board.rules
-    ? { target: board.rules.target, reBello: board.rules.reBello, ...tally } : undefined;
+    ? { target: board.rules.target, reBello: board.rules.reBello, sweeps: board.sweeps, ...tally } : undefined;
   if (kind !== "tressette" || !(board.rules || board.accusi)) return undefined;
   return {
     target: board.rules?.target ?? 21, accusi: board.rules?.accusi ?? "initial",
