@@ -747,7 +747,7 @@
 @media (prefers-reduced-motion: reduce) { .card-flip { animation: none; } }
 /* Tressette's hand of ten: two rows, a little smaller on short screens. */
 @media (max-width: 46.99rem) {
-  #screen:has(.card-deck-tressette) .card-hand-grid { --hand-card: min(4rem, 6.4svh); }
+  #screen:has(.card-deck-tressette, .card-deck-scopone) .card-hand-grid { --hand-card: min(4rem, 6.4svh); }
 }
 /* Phones: the hand stays centered, between the two round buttons at its sides, so no
    room is kept under it for them. */
@@ -760,7 +760,7 @@
 @media (max-width: 46.99rem) {
   .card-duel { --duel-card: min(17vw, calc((100svh - 19.5rem) * .15)); }
   .card-hand-grid,
-  #screen:has(.card-deck-tressette) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 19.5rem) * .15)); }
+  #screen:has(.card-deck-tressette, .card-deck-scopone) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 19.5rem) * .15)); }
 }
 /* At a card table the two round buttons sit half way down the screen's edges, the chat's
    at the right and the last trick's at the left, clear of the hand's cards. */
@@ -789,7 +789,7 @@
   .card-pile { width: 4.9rem; }
   .card-duel { --duel-card: min(17vw, calc((100svh - 18.4rem) * .15)); }
   .card-hand-grid,
-  #screen:has(.card-deck-tressette) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 18.4rem) * .15)); }
+  #screen:has(.card-deck-tressette, .card-deck-scopone) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 18.4rem) * .15)); }
 }
 
 /* Declarations use the same round control as chat and the last trick. */
@@ -939,4 +939,215 @@
 .card-points-dialog .card-points-title-score {
   color: var(--team); background: color-mix(in srgb, var(--team) 13%, var(--panel));
   border: 1px solid color-mix(in srgb, var(--team) 35%, var(--panel));
+}
+
+/* Scopone shares the four seats and felt of the other partnership games. */
+.card-cross-fishing {
+  grid-template-rows: auto repeat(4, minmax(2.5rem, auto)) auto;
+}
+.card-fishing-center {
+  grid-area: 2 / 2 / 6 / 5; width: 100%; min-width: 0;
+  display: grid; align-content: center; gap: .4rem; align-self: stretch;
+}
+.card-fishing-center > .card-fan:not(.card-capture-played) {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem;
+}
+.card-fishing-center .card-face { width: 100%; }
+.card-fishing-center > .card-capture-played { min-height: 0; }
+.card-fishing-center > .card-capture-played .card-played { width: 24%; }
+.card-fishing-center > .card-capture-played:has(> .card-capture-spacer:only-child) { display: none; }
+.card-fishing-center .card-sweep { grid-column: 1 / -1; }
+
+@media (max-width: 46.99rem) {
+  #screen:has(.card-deck-scopone) .card-match-heading h1 {
+    font-size: 1.05rem; line-height: 1.15;
+  }
+}
+
+/* The partnership table keeps its size throughout a deal and a capture. */
+.card-cross-fishing {
+  grid-template-rows: auto repeat(4, calc(var(--cross-card) * 126 / 152)) auto;
+}
+.card-cross-fishing .card-fishing-center {
+  min-height: 0; overflow: hidden; align-content: stretch;
+  grid-template-rows: minmax(0, 1fr) calc(var(--cross-card) * 126 / 76);
+}
+.card-fishing-center > .card-fan:not(.card-capture-played) {
+  min-height: 0; overflow-y: auto; align-content: center; overscroll-behavior: contain;
+}
+.card-fishing-center > .card-capture-played,
+.card-fishing-center > .card-capture-played:has(> .card-capture-spacer:only-child) {
+  display: flex; height: calc(var(--cross-card) * 126 / 76); margin: 0;
+  justify-content: flex-end; align-items: flex-start;
+}
+.card-fishing-center > .card-capture-played > .card-played { width: var(--cross-card); }
+.card-fishing-center > .card-fan:not(.card-capture-played) { align-content: safe center; }
+
+.card-table-content .seat-count-cards {
+  flex-direction: column; justify-content: center; gap: .1rem;
+  line-height: 1; min-width: 1.15rem;
+}
+.card-table-content .seat-count-cards::before { flex: none; }
+
+/* Leave room for capture outlines and the played cards caption. */
+.card-cross-fishing .card-fishing-center {
+  overflow: visible;
+  grid-template-rows: minmax(0, 1fr) calc(var(--cross-card) * 126 / 76 + 1.1rem);
+}
+.card-fishing-center > .card-fan:not(.card-capture-played) {
+  box-sizing: border-box; padding: .4rem;
+}
+.card-fishing-center > .card-capture-played,
+.card-fishing-center > .card-capture-played:has(> .card-capture-spacer:only-child) {
+  box-sizing: border-box; height: calc(var(--cross-card) * 126 / 76 + 1.1rem);
+  padding: .4rem .4rem 1.1rem;
+}
+.card-fishing-center > .card-capture-played > .card-played {
+  width: calc(var(--cross-card) - .4rem); flex: none;
+}
+
+.card-fishing-slots > .card-table-slot {
+  width: 100%; min-width: 0; box-sizing: border-box;
+  background: #10193324; border-color: #d3def099;
+}
+
+/* The remaining-hand count is printed inside the little card itself. */
+.card-table-content .seat-count-cards,
+:is(.card-cross, .card-duel) .seat-list > li .seat-count-cards {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.15rem; min-width: 1.15rem; height: 1.45rem;
+  padding: 0; gap: 0; box-sizing: border-box;
+  border: 1.5px solid currentColor; border-radius: .2rem;
+  background: var(--panel); color: var(--muted);
+  font-size: .68rem; font-weight: 800; line-height: 1;
+}
+.card-table-content .seat-count-cards::before { content: none; }
+
+@media (max-width: 46.99rem) {
+  .card-cross .seat-list > li.seat-team {
+    width: max-content; max-width: 7rem; min-height: 0;
+    grid-template-columns: .5rem minmax(0, 1fr) auto;
+    padding: .08rem .18rem; gap: .15rem; border-radius: .4rem;
+  }
+  .card-cross .seat-list > li.seat-team:nth-child(even) {
+    width: max-content; max-width: 5.5rem; min-height: 0;
+  }
+  .card-cross .seat-name { font-size: .64rem; }
+  .card-cross .seat-list > li .seat-count-cards {
+    width: .95rem; min-width: .95rem; height: 1.2rem; font-size: .62rem;
+  }
+}
+
+@media (max-width: 46.99rem) {
+  .card-cross .seat-list > li:nth-child(even) .seat-count-cards {
+    width: .95rem; min-width: .95rem; height: 1.2rem;
+    padding: 0; justify-self: center; align-self: center;
+  }
+}
+
+/* A single fixed grid for Scopones table and the card making a capture. */
+.card-cross-fishing .card-fishing-center { display: block; min-height: 0; }
+.card-fishing-center > .card-fan.card-table-slots {
+  display: grid; height: 100%; box-sizing: border-box; padding: .4rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem;
+  align-content: safe center; align-items: start; overflow-y: auto;
+}
+.card-fishing-center .card-table-slot { box-sizing: border-box; width: 100%; }
+.card-fishing-center .card-capture-card { margin: 0; width: 100%; }
+
+@media (max-width: 46.99rem) {
+  .card-cross.card-cross-fishing {
+    grid-template-columns: 1.6rem repeat(3, minmax(0, 1fr)) 1.6rem;
+  }
+  .card-cross-fishing .seat-list > li:nth-child(2) { justify-self: end; }
+  .card-cross-fishing .seat-list > li:nth-child(4) { justify-self: start; }
+}
+
+@media (max-width: 46.99rem) {
+  .card-cross-fishing { position: relative; }
+  .card-cross-fishing .seat-list > li.seat-team:nth-child(2) {
+    position: absolute; grid-area: auto; top: 50%; right: .8rem; left: auto;
+    transform: translate(50%, -50%) rotate(-90deg);
+  }
+  .card-cross-fishing .seat-list > li.seat-team:nth-child(4) {
+    position: absolute; grid-area: auto; top: 50%; left: .8rem; right: auto;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
+@media (max-width: 46.99rem) {
+  .card-cross .seat-list > li.seat-team,
+  .card-cross .seat-list > li.seat-team:nth-child(even) {
+    width: 5.5rem; min-width: 5.5rem; max-width: 5.5rem; box-sizing: border-box;
+  }
+}
+
+@media (max-width: 46.99rem) {
+  .card-cross {
+    position: relative;
+    grid-template-rows: 1.65rem repeat(4, calc(var(--cross-card) * 126 / 152)) 1.65rem;
+  }
+  .card-cross .seat-list > li.seat-team { position: absolute; grid-area: auto; margin: 0; }
+  .card-cross .seat-list > li.seat-team:nth-child(1) {
+    left: 50%; right: auto; bottom: 0; top: auto; transform: translateX(-50%);
+  }
+  .card-cross .seat-list > li.seat-team:nth-child(3) {
+    left: 50%; right: auto; top: 0; bottom: auto; transform: translateX(-50%);
+  }
+  .card-cross .seat-list > li.seat-team:nth-child(2) {
+    right: .8rem; left: auto; top: 50%; bottom: auto;
+    transform: translate(50%, -50%) rotate(-90deg);
+  }
+  .card-cross .seat-list > li.seat-team:nth-child(4) {
+    left: .8rem; right: auto; top: 50%; bottom: auto;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+
+@media (max-width: 46.99rem) {
+  .card-surface.card-team-table .card-cross { position: static; }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(3) { top: .25rem; }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(1) { bottom: .25rem; }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(2) { right: .85rem; }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(4) { left: .85rem; }
+}
+
+/* One placeholder style for every card table. */
+.card-surface :is(.card-trick-empty, .card-table-slot),
+.card-surface .card-played .card-trick-empty {
+  box-sizing: border-box; aspect-ratio: 76 / 126;
+  border: 1px dashed #d3def099; border-radius: .45rem;
+  background: #10193324;
+}
+
+.card-table-content > .card-notes {
+  padding: .35rem .5rem; border: 1px solid var(--border);
+  border-radius: .55rem; background: var(--panel); min-width: 0;
+}
+
+@media (max-width: 46.99rem) {
+  .card-match-score { gap: .3rem; }
+  .card-match-score-label { display: none; }
+  .card-match-score > .card-match-name[class*="card-team-"] {
+    flex: none; font-size: .75rem; overflow: visible;
+  }
+  .card-match-score .card-match-points {
+    gap: .08rem; margin-inline-start: 0; padding: .2rem .3rem;
+  }
+  .card-match-score .card-match-total { font-size: 1rem; }
+  .card-match-score .card-match-captured { font-size: .65rem; }
+  .card-match-target { font-size: .72rem; }
+}
+
+.card-sweeps-new > .card-accusi-toggle {
+  border-color: #b87900; background: #fff1bd; color: #825300;
+  box-shadow: 0 0 0 3px #ffc53366, 0 0 1rem #ffc53388;
+  animation: card-sweep-counter 650ms ease-in-out 4;
+}
+.card-sweeps-new .card-accusi-count { background: #9a6200; color: #fff; }
+@keyframes card-sweep-counter {
+  50% { box-shadow: 0 0 0 6px #ffc53333, 0 0 1.4rem #ffc533bb; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-sweeps-new > .card-accusi-toggle { animation: none; }
 }

@@ -52,6 +52,21 @@ test("Scopa counts a sweep during a deal but not on the final card", () => {
   assert.equal(scopa.action(earlier, [6, [16]], { seat: 0 }).sweeps[0], 3);
 });
 
+test("Scopa and Scopone pause on the final discard before showing results", () => {
+  for (const [game, seats] of [[scopa, 2], [scopone, 4]]) {
+    const hands = Array.from({ length: seats }, (_, seat) => seat === 0 ? [0] : []);
+    const board = { ...game.initial({ seats, starter: 0 }), hands, stock: [], table: [5], lastCapture: 1,
+      won: [[], Array.from({ length: 40 }, (_, card) => card).filter(card => card !== 0 && card !== 5)] };
+    const next = game.action(board, [0, []], { seat: 0 });
+    assert.ok(next.breakdown);
+    assert.equal(game.moveAnimationMs([0, []], board, next), 2500);
+    assert.equal(game.moveAnimationMs([0, []], game.privateView(board, 0), game.privateView(next, 0)), 2500);
+    const earlier = { ...board, hands: hands.map((hand, seat) => seat === 1 ? [10] : hand) };
+    const continued = game.action(earlier, [0, []], { seat: 0 });
+    assert.equal(game.moveAnimationMs([0, []], earlier, continued), 0);
+  }
+});
+
 test("The host can deal again after changing seats", () => {
   const end = { ...scopone.initial({ seats: 4, starter: 1 }), turn: null, breakdown: [[0], [1]], scores: [0, 1] };
   assert.equal(scopone.action(end, "deal", { seat: 0, starter: 1, hostSeat: 1 }), null);

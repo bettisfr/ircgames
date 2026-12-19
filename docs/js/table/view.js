@@ -370,7 +370,7 @@ function boardView(screen, actions, context, seat) {
   const statusAt = game.privateHands ? -1 : nodes.findIndex(node => node.matches?.(".game-status"));
   if (statusAt >= 0 && statusAt + 1 < nodes.length) nodes.splice(statusAt + 1, 0, ...nodes.splice(statusAt, 1));
   screen.append(...nodes);
-  if (game.finished(state.board) && seat >= 0) {
+  if (game.finished(state.board) && seat >= 0 && !transition) {
     const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
     actions.append(button(t(accepted ? "table.waitingForOpponent" : "table.playAgain"), accepted ? "wait" : "again",
       commands.rematch, { disabled: accepted || !canPlay, primary: true }));

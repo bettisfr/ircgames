@@ -38,6 +38,9 @@ export const newCapture = (previous, next) => {
 };
 function capturePauseDuration(_action, previous, next) {
   if (newCapture(previous, next)) return capturePause;
+  // The final discard must be visible too, before the remaining table cards are
+  // awarded and the score replaces the table.
+  if (tableFacts(previous).turn !== null && tableFacts(next).turn === null) return capturePause;
   return cardsInHands(next) > cardsInHands(previous) ? Math.max(dealPause, dealFlightMs(next)) : 0;
 }
 

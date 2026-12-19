@@ -45,7 +45,7 @@ function spokenCall([speaker, call], text, element) {
 }
 
 export function renderTable(kind, view, { seat, starter = 0, canPlay, players, hostSeat = 0, transition }, play, element) {
-  const { turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed, extra } = readView(view);
+  const { turn, totals, breakdown, sizes, hand, table: currentTable, trump, stock, last, number, revealed, extra } = readView(view);
   const accusi = extra?.declared;
   const target = extra?.target ?? targets[kind];
   const bestOf = kind === "briscola" ? extra?.bestOf ?? 1 : 1;
@@ -58,6 +58,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const previous = transition?.board;
   // The table before the last move, as this seat saw it (the host's is a whole board).
   const earlier = previous ? asView(kind, previous, Math.max(seat, 0)) : null;
+  const finalDiscard = Boolean(transition && isFishing && breakdown && !newCapture(previous, view));
+  const table = finalDiscard ? [...earlier.table, last[1]] : currentTable;
   // In scopa a pause may only hold back a new hand: then nothing is being taken.
   const taking = Boolean(transition && last && (!isFishing || newCapture(previous, view)));
   const taker = taking ? last[0] : null;
@@ -86,7 +88,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const sweep = taking && isFishing && !table.length && !breakdown;
   const takeKey = sweep ? `cards.${taker === seat ? "you" : "they"}Sweep`
     : `cards.${taker === seat ? "you" : "they"}Take${isFishing ? "Cards" : "Trick"}`;
-  const statusText = taking ? t(takeKey, { name: players[taker] })
+  const statusText = finalDiscard ? t("cards.theyPlayed", { name: players[last[0]] }) : taking ? t(takeKey, { name: players[taker] })
     : over ? (winner === null ? t("play.tie") : t("cards.wins", { name: label(winner) }))
     : turn === null ? t("cards.dealComplete") : waiting ? t("cards.theirTurn", { name: players[turn] }) : t("cards.yourTurn");
   const status = element("p", statusText,
@@ -140,9 +142,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     }
   });
   if (teamsMode) round.classList.add("card-seats-cross");
-  const showingResults = breakdown && !taking;
+  const showingResults = breakdown && !taking && !finalDiscard;
   if (showingResults) body.classList.add("card-deal-results");
-  if (!showingResults && teamsMode && isFishing) matchHeader.append(round);
   matchHeader.append(status);
   // The match so far, always in sight above the players: points of the deals already
   // played, never those of the deal in progress (0 – 0 at the start). Every game has
@@ -226,7 +227,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     }
     // Scopa for two: ten places on the table, five by two (more than ten cards never
     // lie there in practice; an eleventh would start a third row), the empty ones dashed.
-    const slots = isFishing && players.length === 2;
+    const slots = isFishing;
     if (slots) tableCards.classList.add("card-table-slots");
     // An empty table (after a scopa) keeps one card's height: the table never shrinks.
     if (!table.length && !slots) {
@@ -260,7 +261,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       tableCards.append(control);
     }
     if (slots) {
-      for (let index = table.length; index < Math.max(10, Math.ceil(table.length / 5) * 5); index += 1) {
+      const columns = 5;
+      const minimum = 10;
+      for (let index = table.length; index < Math.max(minimum, Math.ceil(table.length / columns) * columns); index += 1) {
         const slot = element("span", "", "card-table-slot");
         slot.setAttribute("aria-hidden", "true");
         tableCards.append(slot);
@@ -282,10 +285,15 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   }
 
   surface.append(surfaceHeader);
-  if (teamsMode && !isFishing && !showingResults) {
+  if (teamsMode && !showingResults) {
     surface.classList.add("card-team-table");
     const cross = element("div", "", "card-cross");
-    cross.append(round, tableCards);
+    if (isFishing) {
+      cross.classList.add("card-cross-fishing");
+      const center = element("div", "", "card-fishing-center");
+      center.append(tableCards);
+      cross.append(round, center);
+    } else cross.append(round, tableCards);
     surface.append(cross);
   } else {
     if (!teamsMode && !showingResults) {
@@ -312,34 +320,23 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const accusiBox = !withAccusi || breakdown ? null
     : accusiList({ accusi, number, seat, players, teamsMode, trick }, element);
   // The trick's call on the table; the declarations under it, off the table.
+  let callNotes = null;
   if (callsBox) {
     const notes = element("div", "", "card-notes");
     notes.append(callsBox);
-    surface.append(notes);
+    callNotes = notes;
   }
   if (!taking && (table.length || lead !== null || isFishing)) showTable();
   else if (taking && isFishing && table.length) showTable();
   else if (!taking) tableCards.append(element("span", t("cards.empty"), "muted"));
-  // Scopa and scopone: a row under the table for the card just played, kept even
-  // when empty (a hidden card holds its height) so the table never jumps.
-  const playedRow = isFishing ? element("div", "", "card-fan card-capture-played") : null;
-  if (playedRow) {
-    const spacer = labeledCard(cardFace(0), "\u00a0", element);
-    spacer.classList.add("card-capture-spacer");
-    spacer.setAttribute("aria-hidden", "true");
-    playedRow.append(spacer);
-    // Scopa for two keeps the played card in the table's bottom-right place.
-    if (players.length !== 2) tableCards.after(playedRow);
-  }
   // A deal over: its points, in a table where the cards lay (empty by now).
   if (showingResults) {
     tableCards.replaceWith(dealTable(kind, { breakdown, tally: extra?.tally, won: extra?.won, declared: extra?.declared, last, players, seat,
       label: side => side === ownSide && !teamsMode ? t("chat.you") : label(side), teamsMode }, element));
-    playedRow?.remove();
   }
   if (taking && isFishing) {
     // A capture: the table as it was, the cards taken marked where they lie, and
-    // the card played under it with its player's name; then they fly to the taker.
+    // the card played at bottom right; then they fly to the taker.
     const before = earlier?.table ?? [];
     const taken = new Set(last.slice(2));
     tableCards.replaceChildren(...before.map(card => {
@@ -347,27 +344,21 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       if (taken.has(card)) face.classList.add("card-taken");
       return face;
     }));
-    // Scopa for two: the same ten places, the empty ones dashed.
-    if (players.length === 2) {
-      tableCards.classList.add("card-table-slots");
-      for (let index = before.length; index < Math.max(10, Math.ceil((before.length + 1) / 5) * 5); index += 1) {
-        const slot = element("span", "", "card-table-slot");
-        slot.setAttribute("aria-hidden", "true");
-        tableCards.append(slot);
-      }
+    tableCards.classList.add("card-table-slots");
+    for (let index = before.length; index < Math.max(10, Math.ceil((before.length + 1) / 5) * 5); index += 1) {
+      const slot = element("span", "", "card-table-slot");
+      slot.setAttribute("aria-hidden", "true");
+      tableCards.append(slot);
     }
-    playedRow.setAttribute("aria-label", t("cards.captured"));
     const playedFace = cardFace(last[1]);
     playedFace.classList.add("card-taken");
-    const playedCardItem = labeledCard(playedFace, players[taker], element, false, teamsMode ? taker % 2 : undefined);
-    if (players.length === 2) {
-      playedCardItem.classList.add("card-capture-card");
-      playedCardItem.style.gridColumn = "5";
-      playedCardItem.style.gridRow = String(Math.max(2, Math.ceil((before.length + 1) / 5)));
-      const free = tableCards.querySelector(".card-table-slot:last-child");
-      if (free) free.replaceWith(playedCardItem);
-      else tableCards.append(playedCardItem);
-    } else playedRow.replaceChildren(playedCardItem);
+    const playedCardItem = element("div", "", "card-capture-card");
+    playedCardItem.append(playedFace);
+    playedCardItem.style.gridColumn = "5";
+    playedCardItem.style.gridRow = String(Math.max(2, Math.ceil((before.length + 1) / 5)));
+    const free = tableCards.querySelector(".card-table-slot:last-child");
+    if (free) free.replaceWith(playedCardItem);
+    else tableCards.append(playedCardItem);
     collectTrick([...tableCards.querySelectorAll(":scope > .card-taken"), playedCardItem], seatItems[taker], transition.started, capturePause);
   } else if (taking) {
     tableCards.classList.add("card-trick-taking");
@@ -378,10 +369,12 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   }
 
   body.append(surface);
+  if (callNotes) body.append(callNotes);
   if (isFishing && !showingResults) {
     const sweeps = extra?.sweeps ?? [0, 0];
     const count = sweeps[0] + sweeps[1];
     const counter = element("details", "", "card-accusi-list card-accusi-row card-sweeps-counter");
+    if (sweep) counter.classList.add("card-sweeps-new");
     const title = `${t("cards.item.sweeps")} (${count})`;
     const toggle = element("summary", "", "card-accusi-toggle");
     toggle.title = title;
@@ -612,7 +605,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   // screen too: the first hand of a match.
   flyDrawnCards({ key: `${kind}|${players.join()}|${seat}`, hand: shownHand, sizes: shownSizes, seat, seatItems,
     origin: body.contains(pile) ? pile : surface, body, fresh: !last && !breakdown });
-  if (breakdown && (kind !== "briscola" || bestOf > 1) && !taking) {
+  if (breakdown && (kind !== "briscola" || bestOf > 1) && !taking && !finalDiscard) {
     if (!over) {
       if (seat === hostSeat) body.append(button(t("cards.nextDeal"), "again", () => play("deal"), { disabled: !canPlay, primary: true }));
       else body.append(element("p", t("cards.waitingForDeal"), "muted"));
