@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from cards import GAMES, Deals, declaring, layout, rich  # noqa: E402
+from cards import GAMES, Deals, calling, declaring, layout, rich  # noqa: E402
 
 root = Path(__file__).parent.parent
 for name in sys.argv[1:] or GAMES:
@@ -18,8 +18,8 @@ for name in sys.argv[1:] or GAMES:
                                        text=True, check=True).stdout)
     table = np.array([t["table"] for t in traces]).reshape(len(traces), -1)
     deals = Deals(kind, seats, np.array([t["hands"] for t in traces]), np.array([t["stock"] for t in traces]).reshape(len(traces), -1),
-                  table, np.array([t["opening"] for t in traces]), rich(name), declaring(name))
-    size = layout(kind, seats, rich(name))[1]
+                  table, np.array([t["opening"] for t in traces]), rich(name), declaring(name), calling(name))
+    size = layout(kind, seats, rich(name), calling(name))[1]
     step = 0
     while not deals.over:
         x = deals.observe()

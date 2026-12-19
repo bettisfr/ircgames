@@ -9,6 +9,7 @@ Every so often it is weighed against random play and against its earlier copies,
 and its weights are written as JSON for the site.
 """
 import argparse
+import base64
 import copy
 import json
 import time
@@ -18,7 +19,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from cards import CARDS, GAMES, Deals, layout, rich
+from cards import CARDS, GAMES, Deals, calling, layout, rich
 
 
 GAME = None
@@ -153,6 +154,24 @@ def export(net, path):
     path.write_text(json.dumps(data, separators=(",", ":")))
 
 
+@torch.no_grad()
+def load_json(net, path):
+    """Weights exported by export(); a first layer with fewer inputs fills the first columns."""
+    data = json.loads(path.read_text())
+    layers = [*net.body[::2], net.policy, net.value]
+    assert len(layers) == len(data["layers"]), "another shape of net"
+    for layer, saved in zip(layers, data["layers"]):
+        if isinstance(saved["w"], str):
+            # Packed for the site (rl/pack.py): signed bytes, one scale per row.
+            q = np.frombuffer(base64.b64decode(saved["w"]), dtype=np.int8).reshape(saved["rows"], saved["cols"])
+            weight = torch.tensor(q * np.array(saved["scale"], dtype=np.float32)[:, None])
+        else:
+            weight = torch.tensor(saved["w"], dtype=torch.float32)
+        layer.weight.zero_()
+        layer.weight[:, :weight.shape[1]] = weight.to(layer.weight.device)
+        layer.bias.copy_(torch.tensor(saved["b"], dtype=torch.float32))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--game", required=True, choices=list(GAMES))
@@ -170,16 +189,21 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--start", type=int, default=1, help="with --resume and no checkpoint: the iteration to count from")
     parser.add_argument("--resume", action="store_true", help="go on from the last checkpoint in --out")
+    parser.add_argument("--init", help="start from these weights (JSON, as exported): a net that sees less (tressette4d for"
+                        " tressette4dc) gives its weights to the inputs it had, the new inputs starting at zero")
     args = parser.parse_args()
     global GAME
     GAME = args.game
-    features = layout(*GAMES[GAME], rich(GAME))[1]
+    features = layout(*GAMES[GAME], rich(GAME), calling(GAME))[1]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
     net = Net(args.hidden, args.depth, features).to(device)
+    if args.init:
+        load_json(net, Path(args.init))
+        print(f"weights from {args.init}", flush=True)
     optimizer = torch.optim.Adam(net.parameters(), lr=args.lr)
     pool = [copy.deepcopy(net).eval()]
     first = 1

@@ -32,7 +32,7 @@ SWEEP_WORTH = 20
 
 # The games trained, by name: (kind, seats).
 GAMES = {"briscola4": ("briscola", 4), "briscola4m": ("briscola", 4), "tressette2": ("tressette", 2), "tressette4": ("tressette", 4),
-         "tressette2d": ("tressette", 2), "tressette4d": ("tressette", 4),
+         "tressette2d": ("tressette", 2), "tressette4d": ("tressette", 4), "tressette4dc": ("tressette", 4),
          "scopa": ("scopa", 2), "scopone": ("scopone", 4)}
 
 
@@ -56,10 +56,22 @@ def rich(name):
 
 def declaring(name):
     """A tressette trained seeing the declarations (accusi): the cards they show are known."""
-    return name.startswith("tressette") and name.endswith("d")
+    return name.startswith("tressette") and "d" in name[len("tressette") + 1:]
 
 
-def layout(kind, seats, memory=False):
+def calling(name):
+    """Tressette in pairs with calls (parlate.js): whoever leads a trick says what the
+    strong bot says, and every seat hears it."""
+    return name.startswith("tressette4") and name.endswith("c")
+
+
+# What a seat hears of another's calls, per suit: whether it spoke of it, whether the
+# length it told is exact, the cards of the suit it still holds by what it told (/10),
+# and the piece it asked for (three, two, ace).
+CALL_FEATURES = 6
+
+
+def layout(kind, seats, memory=False, calls=False):
     """Where each part of a seat's view goes in the network's input: {name: (start, size)}.
     With memory (briscola): the cards each seat has played in tricks done, from this
     seat round (itself first), and which other seat holds the trump card once drawn."""
@@ -71,6 +83,8 @@ def layout(kind, seats, memory=False):
                  ("trump", 44) if kind == "briscola" else ("voids", 4 * others), ("scalars", 5)]
         if memory:
             parts += [("played", 40 * seats), ("holder", others)]
+        if calls:
+            parts.append(("calls", 4 * CALL_FEATURES * others))
     out, start = {}, 0
     for name, size in parts:
         out[name] = (start, size)
@@ -102,8 +116,9 @@ class Deals:
     """A batch of deals of one game. Make it from shuffled decks (shuffle) or from
     given hands, stock and table (traces from the JS rules)."""
 
-    def __init__(self, kind, seats, hands, stock, table, opening, memory=False, declared=False):
+    def __init__(self, kind, seats, hands, stock, table, opening, memory=False, declared=False, calls=False):
         n = len(opening)
+        self.calls = calls
         self.memory = memory
         self.declared = declared
         rows = np.arange(n)
@@ -147,6 +162,16 @@ class Deals:
                                         for suit in range(4)], 2)
             self.sets = np.stack([self.dealt[:, :, [suit * 10 + rank for suit in range(4)]].sum(2)
                                   for rank in range(3)], 2)
+        if calls:
+            # Per seat and suit: the cards of the suit it has played, and what its last
+            # call there told (spoke, exact, the count it had then plus those played
+            # before, the piece asked); the pieces it said it held.
+            self.played_suit = np.zeros((n, seats, 4), dtype=np.int64)
+            self.spoke = np.zeros((n, seats, 4), dtype=bool)
+            self.exact = np.zeros((n, seats, 4), dtype=bool)
+            self.base = np.zeros((n, seats, 4), dtype=np.int64)
+            self.asked = np.zeros((n, seats, 4, 3), dtype=bool)
+            self.told = np.zeros((n, seats, CARDS), dtype=bool)
 
     @classmethod
     def shuffle(cls, name, n, rng):
@@ -171,7 +196,7 @@ class Deals:
         if kind == "briscola":
             # The card after the hands is turned up and goes under the stock.
             stock = np.concatenate([stock[:, 1:], stock[:, :1]], axis=1)
-        return cls(kind, seats, hands, stock, table, opening, rich(name), declaring(name))
+        return cls(kind, seats, hands, stock, table, opening, rich(name), declaring(name), calling(name))
 
     @property
     def over(self):
@@ -193,7 +218,7 @@ class Deals:
         """(n, features) what the seat to play (or seat) sees."""
         rows, seats = self.rows, self.seats
         seat = self.turn if seat is None else seat
-        parts, size = layout(self.kind, seats, self.memory)
+        parts, size = layout(self.kind, seats, self.memory, self.calls)
         x = np.zeros((self.n, size), dtype=np.float32)
         x[:, :40] = self.hands[rows, seat]
         mine, theirs = self.won[rows, seat % 2], self.won[rows, 1 - seat % 2]
@@ -225,12 +250,23 @@ class Deals:
                 known = self.drawn_by[rows, other].copy()
                 if self.declared:
                     known |= self.shown(seat, other)
+                if self.calls:
+                    known |= self.told[rows, other]
                 x[:, start:start + 40] = known & self.hands[rows, other]
             elif relative == 2 and not self.stock_left:
                 # Briscola for four: with the stock gone, partners show each other their hands.
                 x[:, start:start + 40] = self.hands[rows, other]
             if self.kind == "tressette":
                 x[:, at("voids") + (relative - 1) * 4:at("voids") + relative * 4] = self.voids[rows, other]
+            if self.calls:
+                block = at("calls") + (relative - 1) * 4 * CALL_FEATURES
+                for suit in range(4):
+                    start = block + suit * CALL_FEATURES
+                    spoke = self.spoke[rows, other, suit]
+                    x[:, start] = spoke
+                    x[:, start + 1] = spoke & self.exact[rows, other, suit]
+                    x[:, start + 2] = np.where(spoke, np.maximum(self.base[rows, other, suit] - self.played_suit[rows, other, suit], 0), 0) / 10
+                    x[:, start + 3:start + 6] = self.asked[rows, other, suit]
         if self.kind == "briscola":
             if self.stock_left:
                 x[rows, at("trump") + self.trump] = 1
@@ -277,6 +313,10 @@ class Deals:
         """Plays cards[i] for the seat to play in deal i."""
         rows, seat = self.rows, self.turn
         assert self.legal()[rows, cards].all(), "a card the rules do not allow"
+        if self.calls:
+            if self.plays % self.seats == 0:
+                self._speak(seat, cards)
+            self.played_suit[rows, seat, SUIT[cards]] += 1
         if not self.fishing:
             self.spoken[rows, seat] = True
         self.hands[rows, seat, cards] = False
@@ -286,6 +326,44 @@ class Deals:
             self._fish(seat, cards)
         else:
             self._trick(cards)
+
+    def _speak(self, seat, cards):
+        """What the leader says of the suit it leads (parlate.js, botCall for the strong
+        bot), as the others hear it."""
+        rows = self.rows
+        hand = self.hands[rows, seat]
+        suit = SUIT[cards]
+        length = (hand & (SUIT[None, :] == suit[:, None])).sum(1)
+        three, two, ace = (hand[rows, suit * 10 + offset] for offset in (2, 1, 0))
+        king = hand[rows, suit * 10 + 9]
+        pieces = three.astype(int) + two + ace
+        only = lambda a, b, c: (three == a) & (two == b) & (ace == c)
+        # The call chosen, by the bot's order of preference, and what it tells of the length.
+        secco = (pieces == 2) & (length == 2)
+        conoscere = only(1, 1, 0) & (length == 3)
+        single = (pieces == 1) & (length == 3)
+        lungo = (only(1, 0, 0) | only(0, 1, 0)) & (length >= 5)
+        busso = only(1, 0, 0) & (length == 4)
+        ribusso = only(0, 1, 0) & (length == 4)
+        venticinque = only(0, 0, 1) & (length >= 4)
+        chiedo = (pieces == 2) & ~secco & ~conoscere
+        # Left: pezzi (three pieces, or one with one more card), volo (one card), and
+        # liscio or lisce (no pieces): each tells the length exactly.
+        exact = ~(lungo | busso | ribusso | venticinque | chiedo)
+        told = np.select([lungo, busso | venticinque, ribusso], [5, 4, 3], length)
+        speaks_length = ~chiedo
+        volo = length == 1
+        del king, single
+        self.spoke[rows, seat, suit] = True
+        self.exact[rows, seat, suit] = exact & speaks_length
+        self.base[rows, seat, suit] = np.where(speaks_length, told + self.played_suit[rows, seat, suit], 0)
+        self.asked[rows, seat, suit] = False
+        for index, piece in enumerate((three, two, ace)):
+            self.asked[rows[chiedo & ~piece], seat[chiedo & ~piece], suit[chiedo & ~piece], index] = True
+        # The pieces it said it held (all of them, unless it said only "volo").
+        for offset, piece in ((2, three), (1, two), (0, ace)):
+            said = piece & ~volo
+            self.told[rows[said], seat[said], suit[said] * 10 + offset] = True
 
     def _trick(self, cards):
         rows, seats = self.rows, self.seats
