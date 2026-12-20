@@ -1,0 +1,70 @@
+/* The hand: the own cards, as wide as in a full hand (--hand-full cards) and at most
+   --hand-card each, so a hand keeps its place as it empties; on phones a hand of more
+   than five takes two even rows (5 + 5, 5 + 4). Beside it, in briscola for four once
+   the stock is gone, the partner's cards. */
+.card-hand-grid {
+  display: grid;
+  --hand-card: 4rem;
+  --hand-gap: .45rem;
+  gap: var(--hand-gap);
+  grid-template-columns: repeat(var(--hand-count, 5),
+    min(var(--hand-card), calc((100% - (var(--hand-full, 5) - 1) * var(--hand-gap)) / var(--hand-full, 5))));
+  justify-content: center;
+}
+@media (max-width: 46.99rem) {
+  .card-hand-grid {
+    --hand-card: min(4.4rem, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151));
+    --hand-gap: .4rem;
+    grid-template-columns: repeat(var(--hand-half, 5),
+      min(var(--hand-card), calc((100% - (var(--hand-full-half, 5) - 1) * var(--hand-gap)) / var(--hand-full-half, 5))));
+  }
+}
+@media (min-width: 47rem) {
+  .card-hand-grid { --hand-card: 5.4rem; --hand-gap: .55rem; }
+}
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .card-hand-grid { --hand-card: var(--card); --hand-gap: .7rem; }
+}
+/* In portrait, a tablet has room for two rows of generously sized cards. */
+@media (47rem <= width < 70rem) and (orientation: portrait) {
+  .card-hand-grid {
+    --hand-card: clamp(5.4rem, 12vw, 8rem);
+    grid-template-columns: repeat(var(--hand-half, 5),
+      min(var(--hand-card), calc((100% - (var(--hand-full-half, 5) - 1) * var(--hand-gap)) / var(--hand-full-half, 5))));
+  }
+}
+/* The own cards all played: an unseen card keeps the panel a hand's height. */
+.card-hand-keep { visibility: hidden; }
+
+/* A card to play: a button the card's size; pointed at or chosen, ringed. */
+.card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
+.card-hand-grid .card-action { width: 100%; min-width: 0; }
+.card-action .card-face { pointer-events: none; }
+.card-action:not(:disabled):hover, .card-action[aria-pressed="true"] { outline: 2px solid var(--o); outline-offset: 2px; }
+.card-action:disabled .card-face { opacity: .9; }
+/* Scopa: the selected hand card rises, and the table cards it takes are marked. */
+.card-action[aria-pressed="true"] { outline: 3px solid var(--focus); outline-offset: 2px; transform: translateY(-.35rem); }
+.card-surface .card-action:disabled:not([aria-pressed="true"]) { opacity: .55; }
+
+/* The partner's cards, small, at the right end of the own hand's panel under the
+   partner's name in the team's color; the own cards stay where they always are (on
+   phones, centered in the room left to them). */
+.card-hand:has(> .card-partner-hand) { position: relative; }
+.card-hand > .card-partner-hand {
+  position: absolute; right: .8rem; top: 50%; translate: 0 -50%;
+  display: grid; justify-items: center; gap: .3rem; margin: 0; padding: 0 0 0 .9rem;
+  border: 0; border-inline-start: 1px dashed var(--border); border-radius: 0; background: none; box-shadow: none;
+}
+#screen .card-table-content .card-hand > .card-partner-hand > h2 {
+  position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap;
+  margin: 0; color: var(--team); font-size: .78rem; font-weight: 700;
+}
+#screen .card-hand > .card-partner-hand > .card-fan { display: flex; flex-wrap: nowrap; justify-content: center; gap: .3rem; }
+#screen .card-hand > .card-partner-hand > .card-fan > .card-face { flex: none; width: 3.4rem; }
+@media (max-width: 46.99rem) {
+  .card-hand:has(> .card-partner-hand) { display: flex; align-items: center; gap: .5rem; }
+  .card-hand:has(> .card-partner-hand) > .card-hand-grid { flex: 1; min-width: 0; justify-content: center; }
+  .card-hand > .card-partner-hand { position: static; translate: none; flex: none; padding-inline-start: .6rem; }
+  #screen .card-hand > .card-partner-hand > .card-fan > .card-face { width: 2.3rem; }
+  #screen .card-table-content .card-hand > .card-partner-hand > h2 { font-size: .68rem; }
+}

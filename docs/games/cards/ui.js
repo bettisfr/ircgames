@@ -31,16 +31,28 @@ function currentCall([speaker, call], card, { seat, players }, element) {
   chip.append(createSuitIcon(suits[suit(card)].id), callName(call));
   chip.setAttribute("aria-label", `${callName(call)}, ${suits[suit(card)].name}`);
   line.append(element("span", speaker === seat ? t("chat.you") : players[speaker], "card-calls-name"), chip);
-  box.append(line, element("p", t(...callMeaning(call)), "card-calls-meaning muted"));
+  const meaning = element("p", "", "card-calls-meaning muted");
+  meaning.append(meaningText(call, element));
+  box.append(line, meaning);
   return box;
+}
+
+// What a call means: in full, and short for a phone (the CSS shows one of them).
+function meaningText(call, element, prefix = "") {
+  const [key, params] = callMeaning(call);
+  const node = element("span", "", "card-call-text");
+  node.append(element("span", prefix + t(key, params), "card-call-long"),
+    element("span", prefix + t(key.replace("callMeaning.", "callMeaningShort."), params), "card-call-short"));
+  return node;
 }
 
 // A call as the table shows it: who said it, what, and what it means.
 function spokenCall([speaker, call], text, element) {
   const line = element("span", "", "card-call");
   line.title = t(...callMeaning(call));
-  line.append(element("span", text, "muted"), " ", element("strong", `«${callName(call)}»`), " ",
-    element("span", t(...callMeaning(call)), "card-call-meaning muted"));
+  const meaning = element("span", "", "card-call-meaning muted");
+  meaning.append(meaningText(call, element));
+  line.append(element("span", text, "muted"), " ", element("strong", `«${callName(call)}»`), " ", meaning);
   return line;
 }
 
@@ -109,7 +121,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const body = element("div", "", "card-table-content");
   const matchHeader = element("div", "", "seat-strip card-match-header");
   // The seats in playing order from your own. In pairs they sit round the table
-  // (card-cross in board.css): you at the bottom, the next at your right, your partner
+  // (card-cross in felt.css): you at the bottom, the next at your right, your partner
   // across, the last at your left; face to face, the other across. Each: the name,
   // the flag in a slot of its own (so nothing moves), the hand size.
   const own = seat >= 0 ? seat : 0;
@@ -476,7 +488,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
         pendingCall = chosen;
         for (const [value, chip] of chips) chip.setAttribute("aria-pressed", String(value === chosen?.call && chip.dataset.suit === String(chosen?.suit)));
         chips[0][1].setAttribute("aria-pressed", String(!chosen));
-        meaning.textContent = chosen ? `${suits[chosen.suit].name}: ${t(...callMeaning(chosen.call))}` : "";
+        meaning.replaceChildren(...chosen ? [meaningText(chosen.call, element, `${suits[chosen.suit].name}: `)] : []);
         for (const [card, control] of controls) control.disabled = !allowed(card);
       };
       const chip = (label, value, cardSuit) => {

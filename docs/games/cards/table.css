@@ -1,0 +1,182 @@
+/* A card table's page: the measures every part takes, the page around the table, the
+   grid of its parts (match line, stock's column, table, hand) and the felt.
+   Measures: one card size for the table (--table-card), at every table (for two, for
+   four, scopone), and one for the hand (--hand-card, in hand.css). On a phone they
+   follow the screen's height so that everything fits on one screen; on wider screens
+   they grow with the window, short of a screen too low to hold them. */
+@media (max-width: 46.99rem) {
+  #screen { --table-card: min(15vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
+}
+@media (min-width: 47rem) {
+  #screen { --table-card: clamp(4rem, calc((100svh - 30rem) * .18), 5.4rem); }
+}
+/* Large screens: the cards in hand and in the trick grow with the height of the
+   window, so a big monitor is not left with small cards in the middle. */
+@media (min-width: 64rem) and (min-height: 44rem) {
+  #screen:has(.card-table-content) { --card: clamp(5rem, 9.5svh, 7rem); }
+}
+
+/* The page around the table. */
+@media (max-width: 46.99rem) {
+  body:has(.card-table-content) .masthead { min-height: 0; padding-block: .45rem; margin-bottom: .6rem; }
+  main.table-page:has(#screen .card-table-content) { width: calc(100% - .5rem); }
+  #screen:has(.card-table-content) { padding: .5rem 0; }
+  main:has(.card-table-content) { padding-bottom: .6rem; }
+  .table-layout:has(.card-table-content):has(.chat) { padding-bottom: 0; }
+  #screen:has(.card-table-content) .actions { margin-top: .6rem; padding-inline-end: 4.5rem; }
+}
+@media (min-width: 47rem) {
+  body:has(.card-table-content) .masthead { margin-bottom: 1rem; }
+  #screen:has(.card-table-content) { padding: 1rem 1.25rem 1.1rem; }
+  #screen:has(.card-table-content) .actions { margin-top: .7rem; }
+}
+/* Wide screens: the card table centered, the chat a floating button as on phones. */
+@media (min-width: 70rem) {
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem); justify-content: center; max-width: none; }
+}
+@media (min-width: 80rem) {
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem); }
+}
+/* Below the side chat's width, room under the hand for the round buttons at the
+   bottom corners (chat, last trick: widgets.css). */
+@media (width < 70rem) {
+  .table-layout:has(.card-team-table, .card-duel):has(.chat:not([hidden])) {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* The match line: the game's name and mode, then the score and the deal under way. */
+.card-match-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem;
+  margin-bottom: .85rem;
+}
+.card-match-heading .waiting-count { flex: none; margin: 0; }
+@media (max-width: 46.99rem) {
+  .card-match-heading h1 { font-size: 1.6rem; }
+  .card-match-heading { margin-bottom: .6rem; }
+  #screen .card-match-heading { margin-bottom: .35rem; }
+  #screen .card-match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
+  #screen .match-heading { margin-bottom: .35rem; }
+  #screen:has(.card-deck-scopone) .card-match-heading h1 { font-size: 1.05rem; line-height: 1.15; }
+}
+@media (min-width: 47rem) {
+  #screen .card-match-heading { margin-bottom: .5rem; }
+  #screen .card-match-heading h1 { font-size: 1.7rem; line-height: 1.15; }
+}
+/* The match score: "Match  You 8 – 3 claude  to 21", on one line. */
+.card-match-score {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  min-width: 0;
+  padding-inline: .2rem;
+  font-size: .9rem;
+  white-space: nowrap;
+}
+.card-match-score-label, .card-match-target, .card-match-dash { flex: none; color: var(--muted); }
+.card-match-target { margin-inline-start: auto; }
+/* The deal under way, a pill at the right of the score, before the match's goal. */
+.card-match-deal {
+  flex: none; margin-inline-start: auto; padding: .1rem .65rem; border-radius: 999px;
+  background: var(--o); color: var(--accent-ink); font-size: .85rem; font-weight: 750; white-space: nowrap;
+}
+.card-match-deal + .card-match-target { margin-inline-start: .3rem; }
+.card-match-side { display: inline-flex; align-items: baseline; gap: .35rem; min-width: 0; }
+.card-match-side-right { flex-direction: row-reverse; }
+.card-match-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card-match-side strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.card-match-side[class*="card-team-"] .card-match-name { color: var(--team); font-weight: 650; }
+.card-match-name.card-team-a, .card-match-name.card-team-b { color: var(--team); font-weight: 650; }
+.card-match-points { margin-inline-start: .35rem; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card-match-score .card-match-points {
+  display: inline-flex; align-items: baseline; gap: .15rem; margin-inline-start: .2rem;
+  padding: .2rem .45rem; border: 1px solid var(--focus); border-radius: .5rem;
+  background: var(--turn-bg); color: var(--text); font-weight: 800;
+}
+.card-match-total { font-size: 1.15rem; }
+.card-match-captured { font-size: .75rem; font-weight: 600; color: var(--muted); }
+@media (max-width: 46.99rem) {
+  .card-match-deal { padding: .05rem .5rem; font-size: .72rem; }
+  .card-match-score { gap: .3rem; }
+  .card-match-score-label { display: none; }
+  .card-match-score > .card-match-name[class*="card-team-"] { flex: none; font-size: .75rem; overflow: visible; }
+  .card-match-score .card-match-points { gap: .08rem; margin-inline-start: 0; padding: .2rem .3rem; }
+  .card-match-score .card-match-total { font-size: 1rem; }
+  .card-match-score .card-match-captured { font-size: .65rem; }
+  .card-match-target { font-size: .72rem; }
+}
+/* Team colors: blue for team A, amber for team B. */
+.card-team-a { --team: var(--team-a); }
+.card-team-b { --team: var(--team-b); }
+
+/* The grid of the parts. Phones: one column. Wider screens: the stock in a narrow
+   column beside the table, so the hand stays on screen. */
+.card-table-content { display: grid; gap: .75rem; }
+.card-table-content p { margin: 0; }
+@media (max-width: 46.99rem) {
+  .card-table-content { gap: .5rem; }
+}
+@media (min-width: 47rem) {
+  .card-table-content { grid-template-columns: auto minmax(0, 1fr); grid-auto-flow: row dense; gap: .6rem .9rem; }
+  .card-table-content > * { grid-column: 1 / -1; }
+  .card-table-content > .card-deck-info ~ .card-surface { grid-column: 2; }
+}
+.card-trick-result:not(.game-won, .game-lost) { border-color: var(--x); background: var(--turn-bg); }
+
+/* The panels: the table and the hand. */
+.card-surface, .card-hand {
+  display: grid;
+  gap: .65rem;
+  padding: clamp(.55rem, 3vw, 1rem);
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: var(--field);
+}
+.card-surface { position: relative; }
+@media (max-width: 46.99rem) {
+  .card-surface, .card-hand { gap: .4rem; padding: .5rem; }
+  .card-hand { padding-inline: .3rem; }
+}
+/* No "Table", "Your cards" or "Trick" headings (they stay for screen readers): the
+   cards say where they are. */
+#screen .card-table-content h2 { margin: 0; font-size: 1rem; }
+.card-surface-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; }
+.card-trick-lead { font-size: .86rem; }
+#screen .card-table-content .card-surface-heading h2,
+#screen .card-table-content .card-trick-lead,
+#screen .card-table-content .card-hand > h2 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.card-surface-heading:not(:has(> :not(h2, .card-trick-lead))) { display: none; }
+
+/* The felt: every table (for two, for four, scopone) blue, framed, and as tall: two
+   cards high with the name tags and the gaps. */
+:is(.card-team-table, .card-duel) {
+  border: 1px solid #18203b;
+  border-radius: clamp(1rem, 3vw, 2rem);
+  background:
+    repeating-linear-gradient(45deg, #ffffff05 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, #00000008 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, #394e78, #233454 80%);
+  box-shadow: inset 0 0 0 4px #17243d, inset 0 0 0 5px #8693af80, inset 0 0 2rem #0a132c99;
+  padding: clamp(.85rem, 2vw, 1.3rem);
+}
+:is(.card-duel, .card-team-table:has(> .card-cross)) {
+  min-height: calc(var(--table-card) * 126 / 38 + 6.3rem); align-content: center;
+}
+.card-duel { grid-template-columns: minmax(0, 1fr); padding-block: .45rem; }
+@media (max-width: 46.99rem) {
+  :is(.card-team-table, .card-duel) {
+    padding: .65rem .3rem .3rem;
+    border-radius: .75rem;
+    box-shadow: inset 0 0 1rem #0a132c99;
+  }
+  /* The name tags as near the edge at a table for two as at one for four. */
+  #screen .card-surface.card-duel { align-content: space-between; padding-block: .3rem; }
+}
+@media (min-width: 47rem) {
+  .card-team-table:has(> .card-cross) { padding-block: .45rem; }
+}

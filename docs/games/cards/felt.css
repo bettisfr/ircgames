@@ -1,0 +1,147 @@
+/* What lies on the felt: the cards played (a trick, a capture), their empty places,
+   and where the players sit, at a table for two (.card-duel), for four (.card-cross)
+   and scopone's (.card-cross-fishing). Every card here is --table-card wide. */
+
+/* A row of cards, anywhere on the page. */
+.card-fan { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .45rem; }
+.card-fan > .card-face, .card-action { width: clamp(2.6rem, 9vw, 4rem); }
+@media (min-width: 47rem) {
+  .card-fan > .card-face { width: 4.6rem; }
+}
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .card-fan > .card-face { width: calc(var(--card) * .85); }
+}
+
+/* A card played, with its player's name under it. */
+.card-trick-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--trick-seats), minmax(0, 1fr));
+  gap: clamp(.25rem, 2vw, .65rem);
+}
+.card-trick-taking > * { position: relative; z-index: 2; }
+.card-played { display: grid; justify-items: center; gap: .25rem; min-width: 0; margin: 0; text-align: center; }
+.card-played figcaption {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: .22rem;
+  min-width: 0;
+  min-height: 2lh;
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.card-played[class*="card-team-"] figcaption { color: var(--team); font-weight: 750; }
+.card-lead-flag {
+  flex: 0 0 .58rem;
+  height: .64rem;
+  background: var(--x);
+  clip-path: polygon(0 0, 100% 0, 74% 28%, 100% 57%, 18% 57%, 18% 100%, 0 100%);
+}
+.seat-flag-slot .card-lead-flag { width: .58rem; }
+.card-trick-empty, .card-played .card-face { width: min(100%, 4rem); }
+.card-trick-empty { aspect-ratio: 76 / 126; border: 1px dashed var(--border); border-radius: .45rem; }
+.card-played.card-team-a .card-trick-empty, .card-played.card-team-b .card-trick-empty { border-color: color-mix(in srgb, var(--team) 55%, var(--border)); }
+@media (max-width: 46.99rem) {
+  .card-played figcaption { min-height: 1lh; }
+  /* Every trick slot reserves the same two lines for player names. */
+  .card-trick-grid .card-played figcaption { height: 2lh; min-height: 2lh; align-items: start; }
+  .card-trick-grid .card-played figcaption span:not(.card-lead-flag) {
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .card-trick-empty, .card-played .card-face { width: min(100%, 3.8rem); }
+}
+@media (min-width: 47rem) {
+  .card-trick-empty, .card-played .card-face { width: min(100%, 5rem); }
+}
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .card-trick-empty, .card-played .card-face { width: min(100%, calc(var(--card) * .93)); }
+}
+/* At a table the name is the seat's tag: the caption stays for screen readers. */
+:is(.card-team-table, .card-duel) .card-trick-grid .card-played figcaption { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+/* One placeholder style for every card table. */
+.card-surface :is(.card-trick-empty, .card-table-slot),
+.card-surface .card-played .card-trick-empty {
+  box-sizing: border-box; aspect-ratio: 76 / 126;
+  border: 1px dashed #d3def099; border-radius: .45rem;
+  background: #10193324;
+}
+
+/* Face to face: each card next to its owner, the other's name at the top and yours at
+   the bottom. */
+.card-duel .seat-round, .card-duel .seat-list { display: contents; }
+.card-duel .seat-round-arrow { display: none; }
+.card-duel .seat-list > li { justify-self: center; }
+.card-duel .seat-list > li:first-child { order: 1; }
+.card-duel .seat-list > li:last-child { order: -1; }
+.card-duel .card-trick-grid { grid-template-columns: 1fr; gap: .35rem; }
+.card-duel .card-played:last-child { grid-row: 1; }
+.card-duel .card-notes { order: 2; }
+.card-duel > .card-fan { justify-content: center; }
+.card-duel .card-capture-played { color: #fff; }
+.card-duel .card-played .card-face, .card-duel .card-trick-empty, .card-duel > .card-fan > .card-face,
+.card-duel .card-capture-played .card-played .card-face { width: var(--table-card); }
+
+/* Four players: partners across, play going anticlockwise; the cards are played
+   toward the middle. */
+.card-seats-cross .seat-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .3rem;
+}
+.card-seats-cross .seat-round-arrow { display: none; }
+.card-seats-cross .seat-mark-letter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.card-seats-cross .seat-list > li:nth-child(1) { grid-area: 3 / 2; }
+.card-seats-cross .seat-list > li:nth-child(2) { grid-area: 2 / 3; }
+.card-seats-cross .seat-list > li:nth-child(3) { grid-area: 1 / 2; }
+.card-seats-cross .seat-list > li:nth-child(4) { grid-area: 2 / 1; }
+.card-cross {
+  display: grid;
+  width: min(100%, 42rem);
+  justify-self: center;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+  grid-template-rows: auto repeat(4, calc(var(--table-card) * 126 / 152)) auto;
+  gap: .3rem;
+  align-items: center;
+  justify-items: center;
+}
+.card-cross .card-seats-cross, .card-cross .seat-list, .card-cross .card-trick-grid { display: contents; }
+.card-cross .seat-list > li:nth-child(1) { grid-area: 6 / 2 / 7 / 5; }
+.card-cross .seat-list > li:nth-child(2) { grid-area: 3 / 5 / 5 / 6; }
+.card-cross .seat-list > li:nth-child(3) { grid-area: 1 / 2 / 2 / 5; }
+.card-cross .seat-list > li:nth-child(4) { grid-area: 3 / 1 / 5 / 2; }
+.card-cross .card-played { width: 100%; }
+.card-cross .card-played:nth-child(1) { grid-area: 4 / 3 / 6 / 4; }
+.card-cross .card-played:nth-child(2) { grid-area: 3 / 4 / 5 / 5; }
+.card-cross .card-played:nth-child(3) { grid-area: 2 / 3 / 4 / 4; }
+.card-cross .card-played:nth-child(4) { grid-area: 3 / 2 / 5 / 3; }
+.card-cross .card-played .card-face, .card-cross .card-played .card-trick-empty { width: min(100%, var(--table-card)); }
+@media (min-width: 47rem) {
+  .card-cross { width: min(100%, 36rem); }
+  /* Scopone's ten places need the width the other games give to empty felt. */
+  .card-cross.card-cross-fishing { width: min(100%, 42rem); }
+}
+
+/* Scopone: the ten places in the middle, the card making a capture under them. */
+.card-cross-fishing { grid-template-rows: auto repeat(4, calc(var(--table-card) * 126 / 152)) auto; }
+
+/* Phones: the four tags on the felt's edges, the side ones turned to read along them
+   (their count upright), and the middle all the cards'. */
+@media (max-width: 46.99rem) {
+  .card-cross {
+    grid-template-columns: minmax(0, 1fr) repeat(3, min(19%, var(--table-card))) minmax(0, 1fr);
+    grid-template-rows: 1.65rem repeat(4, calc(var(--table-card) * 126 / 152)) 1.65rem;
+  }
+  .card-cross.card-cross-fishing { grid-template-columns: 1.6rem repeat(3, minmax(0, 1fr)) 1.6rem; }
+  .card-cross .seat-list > li:nth-child(even) .seat-count { transform: rotate(90deg); }
+  .card-cross .seat-list > li:nth-child(4) .seat-count { transform: rotate(-90deg); }
+  .card-cross .seat-list > li.seat-team { position: absolute; grid-area: auto; margin: 0; }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(1) { left: 50%; bottom: .25rem; transform: translateX(-50%); }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(3) { left: 50%; top: .25rem; transform: translateX(-50%); }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(2) { right: .85rem; top: 50%; transform: translate(50%, -50%) rotate(-90deg); }
+  .card-surface .card-cross .seat-list > li.seat-team:nth-child(4) { left: .85rem; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+}

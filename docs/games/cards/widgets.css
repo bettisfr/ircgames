@@ -1,0 +1,158 @@
+/* The round buttons: the last trick, the declarations (tressette) or the sweeps (scopa)
+   and the chat's. Phones and narrow windows: the last trick at the bottom left, the
+   chat at the bottom right. Wider screens: the last trick and the declarations at the
+   bottom of the stock's column, by the table's lower left corner, so the stock and
+   the deal's line stay put. Opened, each panel rises above its button. */
+
+/* The last trick or capture. */
+.card-last { min-width: 0; border-radius: .55rem; font-size: .9rem; }
+details.card-last {
+  position: fixed; left: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 24;
+  margin: 0; padding: 0; border: 0; background: none;
+}
+div.card-last.muted { display: none; }
+details.card-last > summary {
+  display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0;
+  border-radius: 50%; background: var(--panel); color: var(--text);
+  border: 3px solid var(--border); box-shadow: 0 .4rem 1.2rem #0005; list-style: none;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+details.card-last > summary::-webkit-details-marker { display: none; }
+details.card-last > summary::marker { content: ""; }
+details.card-last.card-last-ours > summary { border-color: var(--win-border); }
+details.card-last.card-last-theirs > summary { border-color: var(--loss-border); }
+details.card-last[open] > summary { outline: 2px solid var(--o); outline-offset: 2px; }
+.card-last-icon { display: block; width: 1.6rem; height: 1.6rem; }
+details.card-last .card-last-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+details.card-last[open] > .card-last-body {
+  position: fixed; left: .75rem; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom));
+  max-width: 26rem; margin: 0; padding: .7rem; border: 1px solid var(--border); border-radius: .9rem;
+  background: var(--panel); box-shadow: 0 .6rem 2rem #0006;
+}
+details.card-last[open] > .card-last-body::before {
+  content: attr(data-title); display: block; width: 100%; margin-bottom: .35rem; font-size: .85rem; font-weight: 650; text-align: center;
+}
+/* Its cards centered, each under its player's name, the taker's ringed. */
+.card-last .card-fan { margin-top: .5rem; }
+.card-last .card-last-cards { justify-content: center; align-items: end; }
+.card-last-winner figcaption { font-weight: 750; }
+.card-last-winner .card-face { outline: 3px solid var(--focus); outline-offset: 1px; }
+.card-last-arrow { align-self: center; font-size: 1.6rem; font-weight: 700; color: var(--muted); padding-inline: .15rem; }
+.card-last .card-call { display: block; margin-top: .4rem; font-size: .9rem; }
+.card-last .card-call-meaning { font-size: .85rem; }
+
+/* The declarations or the sweeps: a round button with the count on its corner. */
+.card-accusi-list { grid-column: 2; display: grid; justify-items: end; gap: .15rem; min-width: 0; text-align: end; }
+.card-accusi-list.card-accusi-row {
+  grid-column: auto; display: block; justify-items: start; text-align: start;
+  padding: .3rem .7rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--field); font-size: .88rem;
+}
+.card-accusi-list summary { cursor: pointer; font-weight: 700; padding-block: .25rem; }
+.card-deck-info > .card-accusi-row { margin-inline-start: auto; align-self: center; max-width: 60%; }
+.card-deck-info > .card-accusi-row,
+.card-deck-info > .card-accusi-row[open] {
+  position: relative; flex: none; width: 2.9rem; height: 2.9rem;
+  padding: 0; border: 0; background: none; box-shadow: none;
+}
+.card-accusi-row[open] { z-index: 20; }
+.card-accusi-list > summary.card-accusi-toggle {
+  position: relative; display: grid; place-items: center;
+  width: 2.9rem; height: 2.9rem; padding: 0; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--panel); color: var(--text);
+  list-style: none; cursor: pointer;
+}
+.card-accusi-toggle::-webkit-details-marker { display: none; }
+.card-accusi-toggle::marker { content: ""; }
+.card-accusi-toggle svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.card-accusi-count {
+  position: absolute; top: -.25rem; right: -.25rem; min-width: 1.15rem;
+  height: 1.15rem; padding-inline: .2rem; display: grid; place-items: center;
+  border-radius: 1rem; background: var(--focus); color: #fff; font-size: .68rem; font-weight: 750;
+}
+.card-accusi-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.card-accusi-list[open] > .card-accusi-toggle { border-color: var(--focus); }
+/* A sweep just made: the button glows gold for a moment. */
+.card-sweeps-new > .card-accusi-toggle {
+  border-color: #b87900; background: #fff1bd; color: #825300;
+  box-shadow: 0 0 0 3px #ffc53366, 0 0 1rem #ffc53388;
+  animation: card-sweep-counter 650ms ease-in-out 4;
+}
+.card-sweeps-new .card-accusi-count { background: #9a6200; color: #fff; }
+@keyframes card-sweep-counter {
+  50% { box-shadow: 0 0 0 6px #ffc53333, 0 0 1.4rem #ffc533bb; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-sweeps-new > .card-accusi-toggle { animation: none; }
+}
+/* Its panel: one row a side (or a player), the name and the count; a declaration's
+   detail under the name, one a line; a declaration just made glows for a moment. */
+.card-accusi-row > .card-accusi-panel { display: none; }
+.card-accusi-row[open] > .card-accusi-panel {
+  display: grid; gap: .3rem; position: absolute; right: 0; top: calc(100% + .4rem);
+  width: max-content; min-width: 12rem; max-width: min(22rem, 85vw);
+  padding: .6rem .8rem; border: 1px solid var(--border); border-radius: .6rem;
+  background: var(--panel); box-shadow: 0 .5rem 1.4rem #0006;
+}
+.card-sweeps-counter[open] > .card-accusi-panel { width: 10rem; min-width: 0; gap: .3rem; padding: .5rem; }
+.card-deck-tressette > .card-accusi-row[open] > .card-accusi-panel { width: 15rem; max-width: min(22rem, 85vw); }
+.card-accusi-panel > .muted { margin: 0; font-size: .75rem; }
+.card-sweeps-title { font-size: .75rem; padding-bottom: .2rem; border-bottom: 1px solid var(--border); }
+.card-sweeps-side {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  padding: .25rem .4rem; border-radius: .45rem;
+  border-inline-start: 3px solid var(--team, var(--focus));
+  background: color-mix(in srgb, var(--team, var(--focus)) 8%, var(--panel));
+}
+.card-sweeps-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
+.card-sweeps-own .card-sweeps-name { font-weight: 750; }
+.card-sweeps-value {
+  display: grid; place-items: center; flex: none; min-width: 1.4rem; height: 1.4rem;
+  padding-inline: .2rem; border-radius: .35rem; font-size: .9rem;
+  color: var(--team, var(--text)); background: var(--panel); font-variant-numeric: tabular-nums;
+}
+.card-accusi-side { align-items: flex-start; }
+.card-accusi-description { display: grid; gap: .15rem; min-width: 0; }
+.card-accusi-detail { display: block; font-size: .68rem; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.card-accuso-new { padding: .05rem .4rem; border-radius: .4rem; animation: card-accuso-new 6s ease both; }
+@keyframes card-accuso-new {
+  0%, 70% { background: color-mix(in srgb, var(--x) 28%, transparent); }
+  100% { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .card-accuso-new { animation: none; } }
+@media (max-width: 46.99rem) {
+  .card-accusi-list { grid-column: 1; justify-items: start; text-align: start; }
+}
+
+/* Phones and narrow windows: the buttons at the bottom corners, the chat's at the
+   right, smaller; their panels over the game, scrolling if they must. */
+@media (width < 70rem) {
+  body:has(.card-table-content) .chat-fab:not([hidden]) {
+    top: auto; bottom: calc(.5rem + env(safe-area-inset-bottom));
+    right: .5rem; translate: none; width: 2.9rem; height: 2.9rem;
+  }
+  body:has(.card-table-content) .chat-peek:not([hidden]) {
+    top: auto; bottom: calc(4rem + env(safe-area-inset-bottom));
+    right: .5rem; translate: none;
+  }
+  body:has(.card-table-content) .chat-fab .control-icon, .card-last-icon { width: 1.3rem; height: 1.3rem; }
+  details.card-last { top: auto; bottom: calc(.5rem + env(safe-area-inset-bottom)); left: .5rem; }
+  details.card-last[open] > .card-last-body {
+    top: auto; bottom: calc(4rem + env(safe-area-inset-bottom));
+    max-height: min(60svh, 26rem); overflow-y: auto;
+  }
+}
+/* Wider screens: in the stock's column, the last trick first, the declarations or
+   sweeps beside it. */
+@media (min-width: 47rem) {
+  .card-table-content > .card-deck-info > .card-accusi-row,
+  .card-table-content > .card-deck-info > .card-accusi-row[open] { position: absolute; left: 0; bottom: 0; margin: 0; }
+  .card-table-content > .card-deck-info > .card-accusi-row[open] > .card-accusi-panel { top: auto; right: auto; bottom: calc(100% + .4rem); left: 0; }
+  .card-table-content > .card-deck-info > details.card-last { position: absolute; left: 0; bottom: 0; z-index: 21; }
+  .card-table-content > .card-deck-info > details.card-last ~ .card-accusi-row,
+  .card-table-content > .card-deck-info:has(> details.card-last) > .card-accusi-row { left: 3.5rem; }
+  .card-table-content > .card-deck-info > details.card-last[open] > .card-last-body {
+    position: absolute; left: 0; right: auto; bottom: calc(100% + .4rem); width: max-content; max-width: min(26rem, 80vw);
+  }
+  .card-table-content > .card-deck-info > details.card-last .card-last-cards { flex-wrap: wrap; gap: .4rem; }
+  .card-table-content > .card-deck-info > details.card-last .card-last-cards .card-face { width: 4rem; }
+}

@@ -1,0 +1,127 @@
+/* The stock's corner: the deck with its count and the trump under it, the trump's
+   name, the cards just drawn; in tressette for two the drawn cards lie on the table.
+   Phones: a row above the table. Wider screens: a narrow column beside it. */
+.card-deck-info {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.card-deck-text { display: grid; gap: .15rem; min-width: 0; }
+.card-deck-text p { margin: 0; }
+.card-deck-info .card-deck-text { flex: 1 1 7rem; }
+@media (max-width: 46.99rem) {
+  .card-deck-info { flex-wrap: nowrap; gap: .7rem; }
+  /* The same height in every game, so the table starts at the same place. */
+  .card-table-content > .card-deck-info,
+  .card-table-content > .card-deck-info.card-deck-tressette { min-height: 3.6rem; max-height: none; }
+}
+@media (min-width: 47rem) {
+  .card-table-content > .card-deck-info {
+    grid-column: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: center;
+    align-self: stretch;
+    gap: .6rem;
+    width: 9.5rem;
+    min-height: 0;
+  }
+  .card-deck-info .card-deck-text { flex: none; }
+}
+
+/* The deck: its back with the count on it in a small round label, and the trump
+   turned sideways, sticking out to the right of it by most of its length. Once the
+   stock is gone, a dashed outline in its place. */
+.card-pile { position: relative; flex: none; width: 7.4rem; height: 5rem; }
+.card-pile .card-back { position: absolute; left: 0; top: 0; z-index: 1; width: 3rem; }
+.card-pile-count {
+  position: absolute; z-index: 2; left: 0; top: 0; display: grid; place-items: center; isolation: isolate;
+  width: 3rem; aspect-ratio: 76 / 126; pointer-events: none;
+  font-size: .75rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.card-pile-count::before {
+  content: ""; position: absolute; z-index: -1; width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  background: var(--panel); box-shadow: 0 0 0 1.5px var(--o), 0 .15rem .4rem #0005;
+}
+.card-pile .card-pile-trump {
+  position: absolute;
+  left: 3.2rem;
+  top: 0;
+  width: 3rem;
+  transform: rotate(90deg);
+  box-shadow: 0 .2rem .5rem #10122255;
+}
+.card-pile-empty { position: absolute; left: 0; top: 0; width: 3rem; aspect-ratio: 76 / 126; border: 2px dashed var(--border); border-radius: .4rem; }
+.card-pile:not(:has(.card-back)) { width: 5.2rem; }
+.card-pile:not(:has(.card-back)) .card-pile-trump { left: 1.1rem; }
+.card-pile:not(:has(.card-pile-trump)), .card-pile:has(.card-pile-empty) { width: 3rem; }
+@media (max-width: 46.99rem) {
+  .card-pile { width: 4.9rem; height: 3.4rem; }
+  .card-pile .card-back, .card-pile .card-pile-trump, .card-pile-empty, .card-pile .card-pile-count { width: 2.05rem; }
+  .card-pile-count { font-size: .66rem; }
+  .card-pile-count::before { width: 1.15rem; height: 1.15rem; }
+  .card-pile .card-pile-trump { left: 2.25rem; }
+  .card-pile:not(:has(.card-back)) { width: 4rem; }
+  .card-pile:not(:has(.card-back)) .card-pile-trump { left: .8rem; }
+  .card-pile:not(:has(.card-pile-trump)), .card-pile:has(.card-pile-empty) { width: 2.05rem; }
+}
+
+/* The trump's name, in the color of its pips. */
+.card-trump-line { display: flex; align-items: baseline; gap: .4rem; font-size: 1.05rem; }
+.card-trump-line span { color: var(--muted); font-size: .9rem; }
+.card-trump-line strong { color: var(--x); font-size: 1.15rem; }
+.card-trump-line .card-suit-coins { color: var(--suit-coins); }
+.card-trump-line .card-suit-cups { color: var(--suit-cups); }
+.card-trump-line .card-suit-swords { color: var(--suit-swords); }
+.card-trump-line .card-suit-clubs { color: var(--suit-clubs); }
+
+/* The cards just drawn, in a row by the stock. */
+.card-draws { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.card-draws > p { font-weight: 650; }
+.card-draws .card-fan { gap: .6rem; }
+.card-draws .card-played { width: 3rem; }
+.card-draws .card-face { width: 100%; }
+.card-draws figcaption { display: block; max-width: 3.4rem; margin-inline: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.card-deck-info .card-draws { margin-inline-start: auto; flex-wrap: nowrap; gap: .5rem; }
+.card-deck-info .card-draws > p { font-size: .85rem; max-width: 4.5rem; line-height: 1.15; }
+@media (max-width: 46.99rem) {
+  .card-deck-info .card-draws > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .card-draws .card-played { width: 2.3rem; }
+  .card-draws figcaption { max-width: 3rem; }
+}
+@media (min-width: 47rem) {
+  /* Room for whole names under the drawn cards. */
+  .card-draws .card-played { width: auto; min-width: 3rem; }
+  .card-draws .card-played .card-face { width: 3rem; margin-inline: auto; }
+  .card-draws figcaption { max-width: 7rem; }
+  .card-deck-info .card-draws { margin-inline-start: 0; flex-direction: column; align-items: flex-start; }
+  .card-deck-info .card-draws > p { max-width: none; }
+}
+
+/* Tressette for two: the cards just drawn lie on the table, smaller than the trick,
+   yours at the left and lower, toward you, the other's at the right and higher; each
+   arrives face down and turns over. */
+.card-duel .card-duel-draw {
+  position: absolute; top: 42%; translate: 0 -50%; z-index: 1;
+  width: calc(var(--table-card) * .55); margin: 0; text-align: center;
+}
+.card-duel .card-duel-draw-own { left: clamp(.5rem, 3vw, 1.5rem); top: 62%; }
+.card-duel .card-duel-draw-other { right: clamp(.5rem, 3vw, 1.5rem); top: 38%; }
+.card-duel .card-duel-draw .card-face { width: 100%; }
+.card-duel .card-duel-draw.card-played .card-face, .card-duel .card-duel-draw .card-flip { width: 100%; }
+.card-duel .card-duel-draw figcaption {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: #e6ecf8;
+}
+@media (max-width: 46.99rem) {
+  .card-duel .card-duel-draw { width: calc(var(--table-card) * .8); }
+}
+.card-flip { position: relative; display: grid; transform-style: preserve-3d; animation: card-flip .6s ease both; }
+.card-flip > * { grid-area: 1 / 1; width: 100%; backface-visibility: hidden; }
+.card-flip > .card-flip-back { transform: rotateY(180deg); }
+@keyframes card-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .card-flip { animation: none; } }
+/* A card back flying from the deck to another player's seat. */
+.card-draw-back { position: fixed; z-index: 30; width: 2.4rem; translate: -50% -50%; pointer-events: none; }

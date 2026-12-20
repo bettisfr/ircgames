@@ -1,0 +1,83 @@
+/* A deal's end: its points in a small table in the table's place (the stock's column
+   gone, the whole width), each side's name in its color over a line of that color,
+   right-aligned over its points; points with a detail behind them are a framed button
+   with a chevron, which opens the detail in a dialog, cards and all. */
+.card-deal-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.card-deal-results > .card-deck-info { display: none; }
+.card-table-content.card-deal-results > .card-surface { grid-column: 1 / -1; }
+.card-deal-results .card-surface { margin: 0; padding: .6rem; }
+#screen:has(.card-deal-results) > .actions { display: flex; }
+#screen:has(.card-deal-results) > .actions > button { flex: 1; }
+/* Phones: room under the points, so the chat button never covers the totals. */
+@media (max-width: 46.99rem) {
+  #screen:has(.card-deal-table) { padding-bottom: 4.2rem; }
+}
+
+.card-deal-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.card-deal-results .card-deal-table { table-layout: fixed; font-size: .82rem; }
+.card-deal-table caption { text-align: start; font-weight: 700; padding-bottom: .35rem; }
+.card-deal-results .card-deal-table caption { text-align: center; font-size: 1rem; font-weight: 750; padding-bottom: .55rem; }
+.card-deal-table th, .card-deal-table td { padding: .28rem .5rem; border-bottom: 1px solid var(--border); }
+.card-deal-results .card-deal-table th,
+.card-deal-results .card-deal-table td { padding: .35rem .25rem; vertical-align: middle; }
+.card-deal-table thead th, .card-deal-table tr:first-of-type th { font-weight: 750; }
+.card-deal-table th[scope="row"] { text-align: start; font-weight: 500; color: var(--muted); }
+.card-deal-table th[scope="col"] { text-align: center; }
+.card-deal-table th.card-team-a, .card-deal-table th.card-team-b { color: var(--team); }
+.card-deal-results .card-deal-table th:first-child { width: 44%; }
+.card-deal-results .card-deal-table th[scope="col"] {
+  text-align: right; padding-inline-end: .6rem; font-size: .92rem; font-weight: 800; overflow-wrap: anywhere;
+  border-bottom: 3px solid var(--team, var(--border));
+}
+.card-deal-table td { text-align: center; font-variant-numeric: tabular-nums; width: 28%; }
+.card-deal-results .card-deal-table td { text-align: right; white-space: nowrap; }
+.card-deal-table td strong { display: inline-block; min-width: 1.2rem; }
+.card-deal-results .card-deal-table td strong { width: 1.8rem; min-width: 1.8rem; text-align: center; font-size: .9rem; }
+.card-deal-table .card-deal-total th, .card-deal-table .card-deal-total td { border-bottom: 0; font-weight: 800; color: inherit; }
+.card-deal-results .card-deal-total { background: var(--turn-bg); }
+/* The cards counted for a row, before its points. */
+.card-deal-count { display: inline-block; width: 3.2rem; color: var(--muted); font-size: .82rem; text-align: end; margin-inline-end: .5rem; }
+.card-deal-count:not(:empty)::after { content: " →"; }
+.card-deal-results .card-deal-count { display: inline; width: auto; margin: 0 .1rem 0 0; text-align: center; font-size: .7rem; }
+
+/* Points with their detail behind them. */
+.card-deal-table .card-points-button {
+  display: inline-flex; align-items: center; gap: .3rem; min-height: 1.9rem; padding: .1rem .5rem .1rem .65rem;
+  border: 1px solid color-mix(in srgb, var(--o) 60%, var(--border)); border-radius: 999px;
+  background: var(--field); color: inherit; cursor: pointer;
+}
+.card-deal-table .card-points-button::after { content: "›"; color: var(--o); font-size: 1.05rem; font-weight: 800; line-height: 1; }
+.card-deal-table .card-points-button:hover { background: var(--turn-bg); border-color: var(--o); }
+.card-points-dialog {
+  position: fixed; width: min(34rem, calc(100vw - 1.5rem)); max-height: 85svh;
+  box-sizing: border-box; padding: 1.1rem; border: 1px solid var(--border);
+  border-radius: 1rem; background: var(--panel); color: var(--text); overflow-y: auto;
+}
+.card-points-dialog::backdrop { background: #10152b99; }
+.card-points-dialog h2 { margin: 0 2rem 1rem 0; font-size: 1rem; }
+.card-points-dialog p { font-size: .85rem; line-height: 1.5; }
+.card-points-dialog .card-points-close {
+  position: absolute; top: .45rem; right: .45rem;
+  display: grid; place-items: center; width: 1.8rem; height: 1.8rem;
+  min-width: 1.8rem; min-height: 1.8rem; padding: 0; font-size: 1.1rem; border-radius: .45rem;
+}
+/* The side's points in the dialog's title, in its color. */
+.card-points-title-score {
+  display: inline-grid; place-items: center; min-width: 1.65rem; height: 1.65rem;
+  padding-inline: .3rem; margin-inline-start: .2rem; border-radius: .45rem;
+  font-weight: 800; font-variant-numeric: tabular-nums;
+  color: var(--team); background: color-mix(in srgb, var(--team) 13%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--team) 35%, var(--panel));
+}
+/* Every detail's cards the same size: one card width for all, rows or groups. */
+.card-points-cards { display: grid; grid-template-columns: repeat(auto-fill, 3.6rem); gap: .5rem; }
+.card-points-cards figure { margin: 0; text-align: center; }
+.card-points-cards .card-face { width: 100%; }
+.card-points-cards figcaption { margin-top: .2rem; font-size: .8rem; font-weight: 700; }
+.card-points-player { overflow-wrap: anywhere; font-size: .72rem; }
+/* A declaration or a sweep: one a row, named, then its cards. */
+.card-points-group { display: grid; gap: .3rem; padding-block: .5rem; border-top: 1px solid var(--border); }
+.card-points-group-title { margin: 0; font-size: .88rem; font-weight: 650; }
+.card-points-group .card-points-cards { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.card-points-group .card-points-cards figure { width: 3.6rem; }
+.card-points-arrow { align-self: center; justify-self: center; font-size: 1.4rem; font-weight: 700; color: var(--muted); }

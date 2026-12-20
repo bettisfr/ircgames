@@ -1,0 +1,48 @@
+/* Scopa and scopone: the table's ten places, five by two, each a card's size, empty
+   ones dashed; the card played sits in a free place, its player's name under it, and
+   the cards it takes are ringed in gold (the hand card chosen too), then fly off. */
+.card-fan.card-table-slots {
+  display: grid; grid-template-columns: repeat(5, min(var(--table-card, 4rem), calc((100% - 1.6rem) / 5))); justify-content: center; gap: .4rem;
+}
+.card-table-slots > * { width: 100%; min-width: 0; margin: 0; }
+.card-table-slots .card-face { width: 100%; }
+.card-table-slot { aspect-ratio: 76 / 126; border: 2px dashed #ffffff73; border-radius: .45rem; }
+/* A taken card covers its place, border and all, until it flies off. */
+.card-table-slot-taken { position: relative; }
+.card-table-slot-taken > .card-face { position: absolute; inset: -2px; width: auto; height: auto; }
+.card-table-slots > .card-capture-card { position: relative; }
+.card-table-slots > .card-capture-card figcaption {
+  position: absolute; inset: auto 0 -1.1rem; min-height: 0; font-size: .68rem; color: #e6ecf8;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card-capture-spacer { visibility: hidden; }
+.card-capture-spacer + .muted { align-self: center; margin-inline-start: -.45rem; }
+.card-fan:has(> .card-capture-spacer:first-child) { position: relative; }
+/* The hint for a choice of captures is for screen readers only: the selected card and
+   the dimmed table cards already say it. */
+.card-capture-note:empty { display: none; }
+.card-surface .card-capture-note { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A capture as it happens: the taken cards marked and raised. */
+.card-face.card-taken { outline: 3px solid var(--focus); outline-offset: 2px; transform: translateY(-.25rem); }
+.card-face.card-taken { position: relative; z-index: 2; }
+/* On the blue table, the cards chosen or taken ringed in gold, not in the theme's blue. */
+.card-surface .card-face.card-taken,
+.card-surface .card-action[aria-pressed="true"] { outline: 3px solid #ffc533; outline-offset: 2px; box-shadow: 0 0 .9rem #ffc533b3; }
+.card-surface .card-action:not(:disabled):hover { outline-color: #ffc533; }
+
+/* Scopone: the places fill the middle of the table for four, two rows always, each
+   place as wide as the width allows and as the height does (the middle is a size
+   container). Nothing scrolls: the cards of a capture fly out of it to the taker. */
+.card-fishing-center {
+  grid-area: 2 / 2 / 6 / 5; width: 100%; min-width: 0; align-self: stretch;
+}
+.card-cross-fishing .card-fishing-center { display: block; min-height: 0; overflow: visible; align-content: stretch; container-type: size; }
+.card-fishing-center > .card-fan.card-table-slots {
+  display: grid; height: 100%; min-height: 0; box-sizing: border-box; padding: .4rem;
+  grid-template-columns: repeat(5, min(calc((100cqw - 2.2rem) / 5), calc((100cqh - 1.2rem) / 2 * 76 / 126)));
+  justify-content: center; gap: .35rem;
+  align-content: center; align-items: start; overflow: visible;
+}
+.card-fishing-center .card-face { width: 100%; }
+.card-fishing-center .card-table-slot { box-sizing: border-box; width: 100%; }
+.card-fishing-center .card-capture-card { margin: 0; width: 100%; }
