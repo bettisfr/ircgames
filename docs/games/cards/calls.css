@@ -12,14 +12,6 @@
 .card-call-chip .suit-icon, .card-calls-chip .suit-icon { flex: none; width: 1.05rem; height: 1.05rem; }
 .card-call-chosen { margin: 0; font-size: .85rem; }
 .card-call-chosen:empty { display: none; }
-@media (max-width: 46.99rem) {
-  /* "Muto" right after "Dichiari"; the right side kept clear of the chat button. */
-  .card-call-picker { gap: .4rem; }
-  .card-call-controls { padding-inline-end: 4.2rem; }
-  .card-call-group { padding-inline-start: 0; border-inline-start: 0; }
-  .card-call-chip { padding-inline: .5rem; }
-}
-
 /* The calls of the deal, a row under the trick. */
 .card-notes { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .4rem 1.2rem;
   padding-top: .45rem; border-top: 1px solid var(--border); font-size: .82rem; }
@@ -44,7 +36,14 @@
 .card-calls-chip.card-calls-now { background: var(--o); border-color: var(--o); color: var(--accent-ink); font-weight: 700; }
 .card-calls-meaning { margin: 0; font-size: .8rem; }
 .card-calls-meaning:empty { display: none; }
+/* A call's meaning: in full, or short on a phone. */
+.card-call-short { display: none; }
 @media (max-width: 46.99rem) {
+  /* "Muto" right after "Dichiari"; the right side kept clear of the chat button. */
+  .card-call-picker { gap: .4rem; }
+  .card-call-controls { padding-inline-end: 4.2rem; }
+  .card-call-group { padding-inline-start: 0; border-inline-start: 0; }
+  .card-call-chip { padding-inline: .5rem; }
   .card-notes { grid-template-columns: minmax(0, 1fr); }
   :is(.card-team-table, .card-duel) .card-notes { padding-inline: .45rem; }
   .card-notes .card-calls { display: flex; align-items: center; gap: .3rem; }
@@ -52,10 +51,6 @@
   .card-notes .card-calls-name { flex: 0 1 auto; min-width: 3rem; }
   .card-notes .card-calls-chip { flex: none; padding-inline: .35rem; }
   .card-notes .card-calls-meaning { font-size: .84rem; line-height: 1.3; }
-}
-/* A call's meaning: in full, or short on a phone. */
-.card-call-short { display: none; }
-@media (max-width: 46.99rem) {
   .card-call-long { display: none; }
   .card-call-short { display: inline; }
 }

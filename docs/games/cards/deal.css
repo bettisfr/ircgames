@@ -8,11 +8,6 @@
 .card-deal-results .card-surface { margin: 0; padding: .6rem; }
 #screen:has(.card-deal-results) > .actions { display: flex; }
 #screen:has(.card-deal-results) > .actions > button { flex: 1; }
-/* Phones: room under the points, so the chat button never covers the totals. */
-@media (max-width: 46.99rem) {
-  #screen:has(.card-deal-table) { padding-bottom: 4.2rem; }
-}
-
 .card-deal-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .card-deal-results .card-deal-table { table-layout: fixed; font-size: .82rem; }
 .card-deal-table caption { text-align: start; font-weight: 700; padding-bottom: .35rem; }
@@ -39,7 +34,6 @@
 .card-deal-count { display: inline-block; width: 3.2rem; color: var(--muted); font-size: .82rem; text-align: end; margin-inline-end: .5rem; }
 .card-deal-count:not(:empty)::after { content: " →"; }
 .card-deal-results .card-deal-count { display: inline; width: auto; margin: 0 .1rem 0 0; text-align: center; font-size: .7rem; }
-
 /* Points with their detail behind them. */
 .card-deal-table .card-points-button {
   display: inline-flex; align-items: center; gap: .3rem; min-height: 1.9rem; padding: .1rem .5rem .1rem .65rem;
@@ -81,3 +75,7 @@
 .card-points-group .card-points-cards { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .card-points-group .card-points-cards figure { width: 3.6rem; }
 .card-points-arrow { align-self: center; justify-self: center; font-size: 1.4rem; font-weight: 700; color: var(--muted); }
+@media (max-width: 46.99rem) {
+  /* Phones: room under the points, so the chat button never covers the totals. */
+  #screen:has(.card-deal-table) { padding-bottom: 4.2rem; }
+}

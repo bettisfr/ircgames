@@ -3,7 +3,6 @@
    chat at the bottom right. Wider screens: the last trick and the declarations at the
    bottom of the stock's column, by the table's lower left corner, so the stock and
    the deal's line stay put. Opened, each panel rises above its button. */
-
 /* The last trick or capture. */
 .card-last { min-width: 0; border-radius: .55rem; font-size: .9rem; }
 details.card-last {
@@ -40,7 +39,6 @@ details.card-last[open] > .card-last-body::before {
 .card-last-arrow { align-self: center; font-size: 1.6rem; font-weight: 700; color: var(--muted); padding-inline: .15rem; }
 .card-last .card-call { display: block; margin-top: .4rem; font-size: .9rem; }
 .card-last .card-call-meaning { font-size: .85rem; }
-
 /* The declarations or the sweeps: a round button with the count on its corner. */
 .card-accusi-list { grid-column: 2; display: grid; justify-items: end; gap: .15rem; min-width: 0; text-align: end; }
 .card-accusi-list.card-accusi-row {
@@ -81,9 +79,6 @@ details.card-last[open] > .card-last-body::before {
 @keyframes card-sweep-counter {
   50% { box-shadow: 0 0 0 6px #ffc53333, 0 0 1.4rem #ffc533bb; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .card-sweeps-new > .card-accusi-toggle { animation: none; }
-}
 /* Its panel: one row a side (or a player), the name and the count; a declaration's
    detail under the name, one a line; a declaration just made glows for a moment. */
 .card-accusi-row > .card-accusi-panel { display: none; }
@@ -118,14 +113,16 @@ details.card-last[open] > .card-last-body::before {
   0%, 70% { background: color-mix(in srgb, var(--x) 28%, transparent); }
   100% { background: transparent; }
 }
-@media (prefers-reduced-motion: reduce) { .card-accuso-new { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .card-sweeps-new > .card-accusi-toggle { animation: none; }
+ .card-accuso-new { animation: none; } 
+}
 @media (max-width: 46.99rem) {
   .card-accusi-list { grid-column: 1; justify-items: start; text-align: start; }
 }
-
-/* Phones and narrow windows: the buttons at the bottom corners, the chat's at the
-   right, smaller; their panels over the game, scrolling if they must. */
 @media (width < 70rem) {
+  /* Phones and narrow windows: the buttons at the bottom corners, the chat's at the
+   right, smaller; their panels over the game, scrolling if they must. */
   body:has(.card-table-content) .chat-fab:not([hidden]) {
     top: auto; bottom: calc(.5rem + env(safe-area-inset-bottom));
     right: .5rem; translate: none; width: 2.9rem; height: 2.9rem;
@@ -141,9 +138,9 @@ details.card-last[open] > .card-last-body::before {
     max-height: min(60svh, 26rem); overflow-y: auto;
   }
 }
-/* Wider screens: in the stock's column, the last trick first, the declarations or
-   sweeps beside it. */
 @media (min-width: 47rem) {
+  /* Wider screens: in the stock's column, the last trick first, the declarations or
+   sweeps beside it. */
   .card-table-content > .card-deck-info > .card-accusi-row,
   .card-table-content > .card-deck-info > .card-accusi-row[open] { position: absolute; left: 0; bottom: 0; margin: 0; }
   .card-table-content > .card-deck-info > .card-accusi-row[open] > .card-accusi-panel { top: auto; right: auto; bottom: calc(100% + .4rem); left: 0; }

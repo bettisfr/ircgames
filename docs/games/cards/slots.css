@@ -29,7 +29,6 @@
 .card-surface .card-face.card-taken,
 .card-surface .card-action[aria-pressed="true"] { outline: 3px solid #ffc533; outline-offset: 2px; box-shadow: 0 0 .9rem #ffc533b3; }
 .card-surface .card-action:not(:disabled):hover { outline-color: #ffc533; }
-
 /* Scopone: the places fill the middle of the table for four, two rows always, each
    place as wide as the width allows and as the height does (the middle is a size
    container). Nothing scrolls: the cards of a capture fly out of it to the taker. */

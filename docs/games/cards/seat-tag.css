@@ -54,7 +54,6 @@
   font-size: var(--tag-count-font); font-weight: 800; line-height: 1;
 }
 #screen .card-surface .seat-list > li .seat-count-cards::before { content: none; }
-
 /* Whose turn. (A tag the table places itself, absolute, keeps that: hence the low weight here.) */
 .card-surface .seat-list > li { position: relative; }
 #screen .card-surface .seat-list > li.seat-active { background: var(--turn-bg); outline: 1px solid var(--o); }
@@ -65,9 +64,8 @@
 /* The trick's taker, at the end of a game. */
 #screen .card-surface .seat-list > li.seat-taker.game-won { background: var(--win-bg); }
 #screen .card-surface .seat-list > li.seat-taker.game-lost { background: var(--loss-bg); }
-
-/* Phones: the same tag, smaller, with the color only on top. */
 @media (max-width: 46.99rem) {
+  /* Phones: the same tag, smaller, with the color only on top. */
   #screen .card-surface .seat-list > li {
     --tag-width: 5.5rem;
     --tag-flag: .5rem;

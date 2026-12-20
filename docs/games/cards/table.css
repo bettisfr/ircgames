@@ -4,47 +4,6 @@
    four, scopone), and one for the hand (--hand-card, in hand.css). On a phone they
    follow the screen's height so that everything fits on one screen; on wider screens
    they grow with the window, short of a screen too low to hold them. */
-@media (max-width: 46.99rem) {
-  #screen { --table-card: min(15vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
-}
-@media (min-width: 47rem) {
-  #screen { --table-card: clamp(4rem, calc((100svh - 30rem) * .18), 5.4rem); }
-}
-/* Large screens: the cards in hand and in the trick grow with the height of the
-   window, so a big monitor is not left with small cards in the middle. */
-@media (min-width: 64rem) and (min-height: 44rem) {
-  #screen:has(.card-table-content) { --card: clamp(5rem, 9.5svh, 7rem); }
-}
-
-/* The page around the table. */
-@media (max-width: 46.99rem) {
-  body:has(.card-table-content) .masthead { min-height: 0; padding-block: .45rem; margin-bottom: .6rem; }
-  main.table-page:has(#screen .card-table-content) { width: calc(100% - .5rem); }
-  #screen:has(.card-table-content) { padding: .5rem 0; }
-  main:has(.card-table-content) { padding-bottom: .6rem; }
-  .table-layout:has(.card-table-content):has(.chat) { padding-bottom: 0; }
-  #screen:has(.card-table-content) .actions { margin-top: .6rem; padding-inline-end: 4.5rem; }
-}
-@media (min-width: 47rem) {
-  body:has(.card-table-content) .masthead { margin-bottom: 1rem; }
-  #screen:has(.card-table-content) { padding: 1rem 1.25rem 1.1rem; }
-  #screen:has(.card-table-content) .actions { margin-top: .7rem; }
-}
-/* Wide screens: the card table centered, the chat a floating button as on phones. */
-@media (min-width: 70rem) {
-  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem); justify-content: center; max-width: none; }
-}
-@media (min-width: 80rem) {
-  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem); }
-}
-/* Below the side chat's width, room under the hand for the round buttons at the
-   bottom corners (chat, last trick: widgets.css). */
-@media (width < 70rem) {
-  .table-layout:has(.card-team-table, .card-duel):has(.chat:not([hidden])) {
-    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
-  }
-}
-
 /* The match line: the game's name and mode, then the score and the deal under way. */
 .card-match-heading {
   display: flex;
@@ -54,18 +13,6 @@
   margin-bottom: .85rem;
 }
 .card-match-heading .waiting-count { flex: none; margin: 0; }
-@media (max-width: 46.99rem) {
-  .card-match-heading h1 { font-size: 1.6rem; }
-  .card-match-heading { margin-bottom: .6rem; }
-  #screen .card-match-heading { margin-bottom: .35rem; }
-  #screen .card-match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
-  #screen .match-heading { margin-bottom: .35rem; }
-  #screen:has(.card-deck-scopone) .card-match-heading h1 { font-size: 1.05rem; line-height: 1.15; }
-}
-@media (min-width: 47rem) {
-  #screen .card-match-heading { margin-bottom: .5rem; }
-  #screen .card-match-heading h1 { font-size: 1.7rem; line-height: 1.15; }
-}
 /* The match score: "Match  You 8 – 3 claude  to 21", on one line. */
 .card-match-score {
   display: flex;
@@ -98,34 +45,14 @@
 }
 .card-match-total { font-size: 1.15rem; }
 .card-match-captured { font-size: .75rem; font-weight: 600; color: var(--muted); }
-@media (max-width: 46.99rem) {
-  .card-match-deal { padding: .05rem .5rem; font-size: .72rem; }
-  .card-match-score { gap: .3rem; }
-  .card-match-score-label { display: none; }
-  .card-match-score > .card-match-name[class*="card-team-"] { flex: none; font-size: .75rem; overflow: visible; }
-  .card-match-score .card-match-points { gap: .08rem; margin-inline-start: 0; padding: .2rem .3rem; }
-  .card-match-score .card-match-total { font-size: 1rem; }
-  .card-match-score .card-match-captured { font-size: .65rem; }
-  .card-match-target { font-size: .72rem; }
-}
 /* Team colors: blue for team A, amber for team B. */
 .card-team-a { --team: var(--team-a); }
 .card-team-b { --team: var(--team-b); }
-
 /* The grid of the parts. Phones: one column. Wider screens: the stock in a narrow
    column beside the table, so the hand stays on screen. */
 .card-table-content { display: grid; gap: .75rem; }
 .card-table-content p { margin: 0; }
-@media (max-width: 46.99rem) {
-  .card-table-content { gap: .5rem; }
-}
-@media (min-width: 47rem) {
-  .card-table-content { grid-template-columns: auto minmax(0, 1fr); grid-auto-flow: row dense; gap: .6rem .9rem; }
-  .card-table-content > * { grid-column: 1 / -1; }
-  .card-table-content > .card-deck-info ~ .card-surface { grid-column: 2; }
-}
 .card-trick-result:not(.game-won, .game-lost) { border-color: var(--x); background: var(--turn-bg); }
-
 /* The panels: the table and the hand. */
 .card-surface, .card-hand {
   display: grid;
@@ -136,10 +63,6 @@
   background: var(--field);
 }
 .card-surface { position: relative; }
-@media (max-width: 46.99rem) {
-  .card-surface, .card-hand { gap: .4rem; padding: .5rem; }
-  .card-hand { padding-inline: .3rem; }
-}
 /* No "Table", "Your cards" or "Trick" headings (they stay for screen readers): the
    cards say where they are. */
 #screen .card-table-content h2 { margin: 0; font-size: 1rem; }
@@ -151,7 +74,6 @@
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .card-surface-heading:not(:has(> :not(h2, .card-trick-lead))) { display: none; }
-
 /* The felt: every table (for two, for four, scopone) blue, framed, and as tall: two
    cards high with the name tags and the gaps. */
 :is(.card-team-table, .card-duel) {
@@ -169,6 +91,29 @@
 }
 .card-duel { grid-template-columns: minmax(0, 1fr); padding-block: .45rem; }
 @media (max-width: 46.99rem) {
+  #screen { --table-card: min(15vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
+  /* The page around the table. */
+  body:has(.card-table-content) .masthead { min-height: 0; padding-block: .45rem; margin-bottom: .6rem; }
+  main.table-page:has(#screen .card-table-content) { width: calc(100% - .5rem); }
+  #screen:has(.card-table-content) { padding: .5rem 0; }
+  main:has(.card-table-content) { padding-bottom: .6rem; }
+  .table-layout:has(.card-table-content):has(.chat) { padding-bottom: 0; }
+  #screen:has(.card-table-content) .actions { margin-top: .6rem; padding-inline-end: 4.5rem; }
+  #screen .card-match-heading { margin-bottom: .35rem; }
+  #screen .card-match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
+  #screen .match-heading { margin-bottom: .35rem; }
+  #screen:has(.card-deck-scopone) .card-match-heading h1 { font-size: 1.05rem; line-height: 1.15; }
+  .card-match-deal { padding: .05rem .5rem; font-size: .72rem; }
+  .card-match-score { gap: .3rem; }
+  .card-match-score-label { display: none; }
+  .card-match-score > .card-match-name[class*="card-team-"] { flex: none; font-size: .75rem; overflow: visible; }
+  .card-match-score .card-match-points { gap: .08rem; margin-inline-start: 0; padding: .2rem .3rem; }
+  .card-match-score .card-match-total { font-size: 1rem; }
+  .card-match-score .card-match-captured { font-size: .65rem; }
+  .card-match-target { font-size: .72rem; }
+  .card-table-content { gap: .5rem; }
+  .card-surface, .card-hand { gap: .4rem; padding: .5rem; }
+  .card-hand { padding-inline: .3rem; }
   :is(.card-team-table, .card-duel) {
     padding: .65rem .3rem .3rem;
     border-radius: .75rem;
@@ -178,5 +123,33 @@
   #screen .card-surface.card-duel { align-content: space-between; padding-block: .3rem; }
 }
 @media (min-width: 47rem) {
+  #screen { --table-card: clamp(4rem, calc((100svh - 30rem) * .18), 5.4rem); }
+  body:has(.card-table-content) .masthead { margin-bottom: 1rem; }
+  #screen:has(.card-table-content) { padding: 1rem 1.25rem 1.1rem; }
+  #screen:has(.card-table-content) .actions { margin-top: .7rem; }
+  #screen .card-match-heading { margin-bottom: .5rem; }
+  #screen .card-match-heading h1 { font-size: 1.7rem; line-height: 1.15; }
+  .card-table-content { grid-template-columns: auto minmax(0, 1fr); grid-auto-flow: row dense; gap: .6rem .9rem; }
+  .card-table-content > * { grid-column: 1 / -1; }
+  .card-table-content > .card-deck-info ~ .card-surface { grid-column: 2; }
   .card-team-table:has(> .card-cross) { padding-block: .45rem; }
+}
+@media (min-width: 64rem) and (min-height: 44rem) {
+  /* Large screens: the cards in hand and in the trick grow with the height of the
+   window, so a big monitor is not left with small cards in the middle. */
+  #screen:has(.card-table-content) { --card: clamp(5rem, 9.5svh, 7rem); }
+}
+@media (min-width: 70rem) {
+  /* Wide screens: the card table centered, the chat a floating button as on phones. */
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem); justify-content: center; max-width: none; }
+}
+@media (min-width: 80rem) {
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem); }
+}
+@media (width < 70rem) {
+  /* Below the side chat's width, room under the hand for the round buttons at the
+   bottom corners (chat, last trick: widgets.css). */
+  .table-layout:has(.card-team-table, .card-duel):has(.chat:not([hidden])) {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
 }

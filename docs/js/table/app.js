@@ -170,6 +170,10 @@ function changeGame(event) {
   });
 }
 
+// Whether the last screen showed a game under way: when one starts, the page goes back
+// to its top, so a phone that had scrolled down to "Start" shows the game whole.
+let shownPlaying = false;
+
 function render() {
   if (table.matchInProgress()) addEventListener("beforeunload", confirmPageExit);
   else removeEventListener("beforeunload", confirmPageExit);
@@ -187,6 +191,9 @@ function render() {
     field?.setSelectionRange(...typing);
   }
   fitBoard();
+  const playing = view.page === "room" && view.state?.board != null;
+  if (playing && !shownPlaying) scrollTo({ top: 0, left: 0, behavior: "instant" });
+  shownPlaying = playing;
 }
 
 // On a wide screen the board takes the height that the rest of the page leaves it:
