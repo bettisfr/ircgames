@@ -23,7 +23,7 @@ function rememberSeen(key, time) {
   }
 }
 
-const accusoText = ([type, value, points, missing]) => `${type === 0
+export const accusoText = ([type, value, points, missing]) => `${type === 0
   ? t("cards.napoletana", { suit: suits[value].name })
   : t("cards.sameRank", { rank: value, count: points, missing: suits[missing]?.name })} (${points})`;
 
@@ -64,7 +64,7 @@ export function accusiList({ accusi, number, seat, players, teamsMode, trick }, 
     const entry = element("div", "", `card-sweeps-side card-accusi-side card-team-${"ab"[index % 2]}${index === seat ? " card-sweeps-own" : ""}`);
     const details = element("div", "", "card-accusi-description");
     details.append(element("span", index === seat ? t("chat.you") : players[index], "card-sweeps-name"),
-      element("span", list.map(accusoText).join(", "), "card-accusi-detail"));
+      ...list.map(item => element("span", accusoText(item), "card-accusi-detail")));
     entry.append(details, element("strong", String(list.reduce((sum, item) => sum + item[2], 0)), "card-sweeps-value"));
     const seen = list.map(item => {
       const key = `${number}:${index}:${JSON.stringify(item)}`;

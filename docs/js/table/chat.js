@@ -29,8 +29,9 @@ function writeLog(log) {
 }
 
 // On wide screens the chat is a column beside the game, which the player can fold
-// (the choice is remembered). On narrow screens it is a sheet that slides up over
-// the game from a floating button, and starts closed.
+// (the choice is remembered). On narrow screens, and at a card table whatever the
+// width, it is a sheet that slides up over the game from a floating button, and
+// starts closed.
 function startsCollapsed() {
   try {
     return localStorage.getItem(storageKey) === "collapsed";
@@ -57,11 +58,14 @@ export function tableChat(nick, peers, send) {
   let unread = 0;
   let peekTimer;
   let log = { room: "", messages: [] };
+  let floating = false;
 
-  const folded = () => wide.matches ? collapsed : !sheetOpen;
+  const beside = () => wide.matches && !floating;
+  const folded = () => beside() ? collapsed : !sheetOpen;
 
   function show() {
-    const narrow = !wide.matches;
+    const narrow = !beside();
+    panel.classList.toggle("chat-float", narrow);
     panel.classList.toggle("chat-collapsed", !narrow && collapsed);
     panel.classList.toggle("chat-sheet-open", narrow && sheetOpen);
     toggle.setAttribute("aria-expanded", String(!folded()));
@@ -101,7 +105,7 @@ export function tableChat(nick, peers, send) {
   }
 
   toggle.onclick = () => {
-    if (!wide.matches) return setSheet(false);
+    if (!beside()) return setSheet(false);
     collapsed = !collapsed;
     try {
       localStorage.setItem(storageKey, collapsed ? "collapsed" : "open");
@@ -114,16 +118,14 @@ export function tableChat(nick, peers, send) {
   fab.onclick = () => setSheet(true);
   peek.onclick = () => setSheet(true);
   addEventListener("keydown", event => {
-    if (event.key === "Escape" && sheetOpen && !wide.matches) setSheet(false);
+    if (event.key === "Escape" && sheetOpen && !beside()) setSheet(false);
   });
-  addEventListener("pointerdown", event => {
-    if (sheetOpen && !wide.matches && !panel.contains(event.target)) setSheet(false);
-  });
+  // A click elsewhere leaves it open: the player closes it.
   wide.addEventListener("change", show);
 
   // A glimpse of a message that arrives while the chat is folded on a phone.
   function glimpse(sender, text) {
-    if (wide.matches || fab.hidden) return;
+    if (beside() || fab.hidden) return;
     peek.replaceChildren(element("strong", sender), " ", element("span", text));
     peek.hidden = false;
     clearTimeout(peekTimer);
@@ -200,8 +202,10 @@ export function tableChat(nick, peers, send) {
       writeLog(log);
       show();
     },
-    update(visible) {
+    // visible: whether this page has the chat; float: a sheet even on a wide screen.
+    update(visible, float = false) {
       panel.hidden = !visible;
+      floating = float;
       available = visible;
       if (!visible) sheetOpen = false;
       show();

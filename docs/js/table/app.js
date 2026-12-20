@@ -175,7 +175,7 @@ function render() {
   else removeEventListener("beforeunload", confirmPageExit);
   const view = table.view();
   if (view.page !== "room" || view.state?.board !== null) invite = { status: "" };
-  chat.update(Boolean(view.state?.players.includes(nick)));
+  chat.update(Boolean(view.state?.players.includes(nick)), webGames[view.gameId]?.category === "card");
   showTitle(view);
   // Redrawing replaces the name field: keep the typing position if it had the focus.
   const typing = document.activeElement?.id === "table-name"

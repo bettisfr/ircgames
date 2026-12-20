@@ -42,22 +42,43 @@ function flyFromDeck(origin, cards, seats, started) {
   });
 }
 
+// The count on the deck goes down as the cards leave it, from what it held before
+// the flight to what it holds after (final, the stock now).
+function countDown(label, flight, final) {
+  if (!label || reducedMotion() || !flight.dealt || !Number.isInteger(final)) return;
+  const span = drawMs + (flight.fresh.length + flight.grown.length) * drawStagger;
+  const step = () => {
+    const progress = Math.min(1, (performance.now() - flight.started) / span);
+    // The screen is built before it is shown: wait for the label to be on it.
+    if (!label.isConnected) {
+      if (progress < 1) requestAnimationFrame(step);
+      return;
+    }
+    label.textContent = String(final + Math.round(flight.dealt * (1 - progress)));
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+
 // New cards since the last screen of this table (key), or all of a fresh deal shown
 // first: a draw, a fresh hand. They fly
 // from origin (the deck) to the own hand, found by data-card in body, and a back to
 // each other seat that grew.
-export function flyDrawnCards({ key, hand, sizes, seat, seatItems, origin, body, fresh = false }) {
+export function flyDrawnCards({ key, hand, sizes, seat, seatItems, origin, body, stock, fresh = false }) {
   // A fresh deal on a table's first screen: as if every hand had been empty.
   const before = lastSeen?.key === key ? lastSeen : fresh ? { hand: [], sizes: sizes.map(() => 0) } : null;
   lastSeen = { key, hand: [...hand], sizes: [...sizes] };
   if (before) {
     const fresh = hand.filter(card => !before.hand.includes(card));
     const grown = sizes.flatMap((size, index) => index !== seat && size > (before.sizes[index] ?? size) ? [index] : []);
-    if (fresh.length || grown.length) drawFlight = { key, fresh, grown, started: performance.now() };
+    // How many cards leave the deck: the own new ones and each other hand's growth.
+    const dealt = fresh.length + grown.reduce((sum, index) => sum + sizes[index] - (before.sizes[index] ?? sizes[index]), 0);
+    if (fresh.length || grown.length) drawFlight = { key, fresh, grown, dealt, started: performance.now() };
   }
   if (drawFlight?.key !== key || performance.now() - drawFlight.started >= drawMs + 12 * drawStagger) return;
   const handNodes = drawFlight.fresh.map(card => body.querySelector(`.card-hand-grid [data-card="${card}"]`)).filter(Boolean);
   flyFromDeck(origin, handNodes, drawFlight.grown.map(index => seatItems[index]).filter(Boolean), drawFlight.started);
+  countDown(body.querySelector(".card-pile-count"), drawFlight, stock);
 }
 
 // Flies the cards (a container's children, or a list) to the taker.

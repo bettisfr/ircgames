@@ -31,7 +31,11 @@ const validRules = (kind, value) => value !== null && typeof value === "object" 
 // tressette cards, their points (thirds in tressette) and the last trick.
 const validTally = value => Array.isArray(value) && value.length === 2 && value.every(line => Array.isArray(line)
   && line.length === 3 && line.every(number => Number.isInteger(number) && number >= 0 && number <= 120));
-const withTally = (value, keys) => Object.keys(value).every(key => [...keys, "tally", "captured", "sweeps", "won"].includes(key))
+// Scopa: each sweep's cards, per side (older boards have none).
+const sweepCards = value => Array.isArray(value) && value.length === 2 && value.every(side => Array.isArray(side)
+  && side.length <= 20 && side.every(sweep => cards(sweep) && sweep.length >= 2));
+const withTally = (value, keys) => Object.keys(value).every(key => [...keys, "tally", "captured", "sweeps", "won", "sweepCards"].includes(key))
+  && (value.sweepCards === undefined || sweepCards(value.sweepCards))
   && (value.won === undefined || (Array.isArray(value.won) && value.won.length === 2 && value.won.every(cards)
     && new Set(value.won.flat()).size === value.won.flat().length))
   && (value.sweeps === undefined || (scores(value.sweeps) && value.sweeps.every(count => count <= 40)))
@@ -73,7 +77,8 @@ export function validBoard(board, count, kind) {
       || !(board.call === undefined || spoken(board.call, count)) || !(board.lastCall === undefined || spoken(board.lastCall, count))
       || !(board.calls === undefined || spokenAll(board.calls, count))
       || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa"]).some(game => validRules(game, board.rules)))
-      || !(board.tally === undefined || validTally(board.tally))) return false;
+      || !(board.tally === undefined || validTally(board.tally))
+      || !(board.sweepCards === undefined || sweepCards(board.sweepCards))) return false;
   const all = [...board.hands.flat(), ...board.stock, ...board.table, ...board.won.flat()];
   return all.length === 40 && new Set(all).size === 40;
 }
@@ -103,7 +108,7 @@ export function privateView(kind, board, seat) {
 }
 
 function viewRules(kind, board) {
-  const tally = { captured: board.won.map(cards => cards.length), ...(board.tally ? { tally: board.tally, won: board.won } : {}) };
+  const tally = { captured: board.won.map(cards => cards.length), ...(board.tally ? { tally: board.tally, won: board.won, ...(board.sweepCards ? { sweepCards: board.sweepCards } : {}) } : {}) };
   if (kind === "briscola") return board.rules ? { bestOf: board.rules.bestOf, ...tally } : undefined;
   if (kind === "scopa" || kind === "scopone") return board.rules
     ? { target: board.rules.target, reBello: board.rules.reBello, sweeps: board.sweeps, ...tally } : undefined;

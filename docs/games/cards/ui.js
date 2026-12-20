@@ -78,8 +78,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const shownHand = dealing && seat >= 0
     ? previousHand.filter(card => !table.includes(card) && !(last ?? []).includes(card))
     : drawing && previousHand ? hand.filter(card => previousHand.includes(card)) : hand;
-  // The stock as it was until the drawn cards leave it: they leave once the trick is gone.
-  const shownStock = drawing ? earlier.stock : stock;
+  // The stock as it was until the drawn cards leave it: they leave once the trick is gone,
+  // and in scopa a new hand's cards once the last play is over.
+  const shownStock = drawing || dealing ? earlier.stock : stock;
   const leadTurn = taking ? earlier?.turn : turn;
   const playedCount = taking && previous ? trickLength(previous) : table.length;
   const lead = !isFishing && Number.isInteger(leadTurn)
@@ -94,9 +95,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const status = element("p", statusText,
     `game-status${taking ? " card-trick-result" : waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
   status.setAttribute("role", "status");
-  // While the deal goes on, the lit seat says whose turn it is: the line is only
-  // for screen readers, and shows again at the end of a deal or of the game.
-  if (!over && !breakdown) status.classList.add("game-status-quiet");
+  // The lit seat says whose turn it is, and who takes; the deal's points have their
+  // own table: the line is only for screen readers, and shows at the end of the game.
+  if (!over || taking) status.classList.add("game-status-quiet");
   const ownSide = seat < 0 ? seat : seat % 2;
   colorResult(status, ownSide, taking ? taker % 2 : winner);
   if (waiting) {
@@ -127,7 +128,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       flag: flagged ? trickLeaderFlag(element, isFishing ? "cards.dealOpener" : "cards.trickLeader") : null,
       count: shownSizes[index], countLabel: t("cards.count", { count: shownSizes[index] }),
       active: !taking && index === turn && index !== taker,
-      className: teamsMode ? `seat-team card-team-${"ab"[team]}` : "",
+      // Each side in its color, as in the match line: the two players of a game for two too.
+      className: `${teamsMode ? "seat-team " : ""}card-team-${"ab"[team]}`,
     };
   }), teamsMode ? "↺" : "⇄");
   // By seat, for the cards that fly to a taker or from the deck.
@@ -151,9 +153,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   {
     const line = element("p", "", "card-match-score");
     line.append(element("span", t("cards.match"), "card-match-score-label"));
-    // "Squadra A – Squadra B  13 – 2": the names, then the score.
+    // "Squadra A – Squadra B  13 – 2": the names, then the score; the two sides in
+    // their colors, the two players of a game for two too.
     const name = index => element("span", ownSide === index && !teamsMode ? t("chat.you") : label(index),
-      `card-match-side card-match-name${teamsMode ? ` card-team-${"ab"[index]}` : ""}`);
+      `card-match-side card-match-name card-team-${"ab"[index]}`);
     const captured = extra?.captured ?? extra?.tally?.map(side => side[0]);
     const score = element("strong", "", "card-match-points");
     totals.forEach((value, side) => {
@@ -161,7 +164,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       score.append(element("span", String(value), "card-match-total"));
       if (captured) score.append(element("span", ` (${captured[side]})`, "card-match-captured"));
     });
+    // The deal under way (the round), in sight with the score.
     line.append(name(0), element("span", "–", "card-match-dash"), name(1), score,
+      element("span", t("cards.deal", { number }), "card-match-deal"),
       element("span", kind === "briscola" ? t("option.bestOf.value", { count: bestOf }) : target === 0 ? t("option.target.0") : t("cards.matchTarget", { points: target }), "card-match-target"));
     matchHeader.prepend(line);
   }
@@ -178,7 +183,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     face.classList.add("card-pile-trump");
     pile.append(face);
   }
-  if (shownStock) pile.append(createCardBack());
+  // The cards left in the stock, written on its back.
+  if (shownStock) pile.append(createCardBack(), element("span", String(shownStock), "card-pile-count"));
   // The stock gone: its place stays, dashed, so the row (and the page) never jumps.
   else if (trump === null) pile.append(element("span", "", "card-pile-empty"));
   deckInfo.append(pile);
@@ -189,8 +195,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     trumpLine.setAttribute("aria-label", `${t("cards.trump")}: ${cardLabel(trump)}`);
     deckText.append(trumpLine);
   }
-  // Every game the same: the deal and the stock (a briscola of a single deal too).
-  deckText.append(element("p", t("cards.stock", { number, stock: shownStock }), "muted"));
+  // The stock's count is on the deck (the deal is in the match line above): said here
+  // for screen readers.
+  deckText.append(element("p", t("cards.stockLeft", { stock: shownStock }), "sr-only"));
   deckInfo.append(deckText);
   body.append(deckInfo);
   // Declarations, shown for a few seconds from when this page first sees them; the
@@ -331,7 +338,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   else if (!taking) tableCards.append(element("span", t("cards.empty"), "muted"));
   // A deal over: its points, in a table where the cards lay (empty by now).
   if (showingResults) {
-    tableCards.replaceWith(dealTable(kind, { breakdown, tally: extra?.tally, won: extra?.won, declared: extra?.declared, last, players, seat,
+    tableCards.replaceWith(dealTable(kind, { breakdown, tally: extra?.tally, won: extra?.won, sweepCards: extra?.sweepCards, declared: extra?.declared, last, players, seat,
       label: side => side === ownSide && !teamsMode ? t("chat.you") : label(side), teamsMode }, element));
   }
   if (taking && isFishing) {
@@ -341,8 +348,12 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const taken = new Set(last.slice(2));
     tableCards.replaceChildren(...before.map(card => {
       const face = cardFace(card);
-      if (taken.has(card)) face.classList.add("card-taken");
-      return face;
+      if (!taken.has(card)) return face;
+      // A card taken lies on its empty place: as it flies off, the place shows.
+      face.classList.add("card-taken");
+      const place = element("span", "", "card-table-slot card-table-slot-taken");
+      place.append(face);
+      return place;
     }));
     tableCards.classList.add("card-table-slots");
     for (let index = before.length; index < Math.max(10, Math.ceil((before.length + 1) / 5) * 5); index += 1) {
@@ -359,7 +370,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const free = tableCards.querySelector(".card-table-slot:last-child");
     if (free) free.replaceWith(playedCardItem);
     else tableCards.append(playedCardItem);
-    collectTrick([...tableCards.querySelectorAll(":scope > .card-taken"), playedCardItem], seatItems[taker], transition.started, capturePause);
+    collectTrick([...tableCards.querySelectorAll(":scope > .card-table-slot > .card-taken"), playedCardItem], seatItems[taker], transition.started, capturePause);
   } else if (taking) {
     tableCards.classList.add("card-trick-taking");
     // The last trick is stored in seat order, each card in its seat's place.
@@ -576,8 +587,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const panel = element("div", "", "card-last-body");
     panel.dataset.title = text;
     panel.append(recent);
-    // On phones the summary is a round button at the bottom left (the chat's is at the
-    // right), and the panel opens above it: two small cards for an icon.
+    // The summary is a round button, on phones at the bottom left of the screen (the
+    // chat's is at the right), on wider screens at the table's lower left corner; the
+    // panel opens above it. Two small cards for an icon.
     const head = element("summary", "");
     head.setAttribute("aria-label", text);
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -589,7 +601,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     summary.append(head, panel);
     const lastCall = isFishing ? null : (taking ? earlier?.extra : extra)?.lastCall;
     if (lastCall) panel.append(spokenCall(lastCall, t("cards.lastCall", { name: lastCall[0] === seat ? t("chat.you") : players[lastCall[0]] }), element));
-    body.append(summary);
+    // In the stock's column on wider screens, by the table's lower left corner.
+    deckInfo.append(summary);
   } else if (!showingResults) {
     body.append(element("div", t("cards.item.lastTrick") + " —", "card-last muted"));
   }
@@ -597,14 +610,30 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const openHand = element("section", "", "card-hand card-partner-hand");
     const partnerCards = element("div", "", "card-fan");
     partnerCards.append(...orderedHand(kind, partner, trump).map(cardFace));
-    openHand.append(element("h2", t("cards.partnerHand", { name: players[(seat + 2) % 4] })), partnerCards);
-    body.append(openHand);
+    const partnerName = element("h2", t("cards.partnerHand", { name: players[(seat + 2) % 4] }), `card-team-${"ab"[seat % 2]}`);
+    openHand.append(partnerName, partnerCards);
+    // Beside the own cards, smaller, under the partner's name: one hand panel, not two.
+    // With the own hand already played out, its panel stays, empty, to hold them.
+    let own = body.querySelector(".card-hand:not(.card-partner-hand)");
+    if (!own) {
+      own = element("section", "", "card-hand card-hand-out");
+      // An unseen card keeps the panel as tall as with cards in it.
+      const keep = element("div", "", "card-fan card-hand-grid card-hand-keep");
+      keep.style.setProperty("--hand-count", 1);
+      keep.setAttribute("aria-hidden", "true");
+      const ghost = element("div", "", "card-action");
+      ghost.append(cardFace(partner[0]));
+      keep.append(ghost);
+      own.append(keep);
+      body.append(own);
+    }
+    own.append(openHand);
   }
   // New cards since the last screen (a draw, a fresh hand): they fly from the deck.
   // A deal nobody has played in yet (last is null) flies in whole on the table's first
   // screen too: the first hand of a match.
   flyDrawnCards({ key: `${kind}|${players.join()}|${seat}`, hand: shownHand, sizes: shownSizes, seat, seatItems,
-    origin: body.contains(pile) ? pile : surface, body, fresh: !last && !breakdown });
+    origin: body.contains(pile) ? pile : surface, body, stock, fresh: !last && !breakdown });
   if (breakdown && (kind !== "briscola" || bestOf > 1) && !taking && !finalDiscard) {
     if (!over) {
       if (seat === hostSeat) body.append(button(t("cards.nextDeal"), "again", () => play("deal"), { disabled: !canPlay, primary: true }));

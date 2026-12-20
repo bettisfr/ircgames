@@ -104,7 +104,9 @@ export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1,
   const memory = kind === "tressette"
     ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []),
       ...(rules?.parlate && seats === 4 ? { call: null, lastCall: null, calls: [], plays: Array.from({ length: seats }, () => []) } : {}) }
-    : kind === "briscola" ? { tricks: [] } : {};
+    : kind === "briscola" ? { tricks: [] }
+    // Scopa: each sweep's cards, per side, the card played first, for the deal's detail.
+    : fishing(kind) ? { sweepCards: [[], []] } : {};
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
     won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
 }
@@ -215,7 +217,10 @@ function fishingMove(kind, state, seat, card, taken) {
     state.table = state.table.filter(other => !taken.includes(other));
     state.won[team(seat)].push(card, ...taken);
     state.lastCapture = seat;
-    if (!state.table.length && (state.stock.length || state.hands.some(hand => hand.length))) state.sweeps[team(seat)]++;
+    if (!state.table.length && (state.stock.length || state.hands.some(hand => hand.length))) {
+      state.sweeps[team(seat)]++;
+      state.sweepCards?.[team(seat)].push([card, ...taken]);
+    }
   } else state.table.push(card);
   state.last = [seat, card, ...taken];
   state.turn = (seat + 1) % state.hands.length;

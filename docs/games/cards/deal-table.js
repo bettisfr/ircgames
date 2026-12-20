@@ -3,8 +3,9 @@
 import { fishing } from "./rules.js";
 import { t } from "../../js/i18n.js";
 import { cardFace, cardLabel } from "./faces.js";
+import { accusoText } from "./declarations.js";
 
-export function dealTable(kind, { breakdown, tally, won, declared, last, players, seat, label, teamsMode }, element) {
+export function dealTable(kind, { breakdown, tally, won, sweepCards, declared, last, players, seat, label, teamsMode }, element) {
   const isFishing = fishing(kind);
   // Tressette counts the cards in thirds: 29 thirds are 9⅔, worth 9 points.
   const thirds = value => `${Math.floor(value / 3) || ""}${["", "⅓", "⅔"][value % 3]}` || "0";
@@ -27,7 +28,7 @@ export function dealTable(kind, { breakdown, tally, won, declared, last, players
   grid.append(element("caption", t("cards.dealScore")));
   const head = element("tr");
   head.append(element("th", ""), ...breakdown.map((_, side) => {
-    const cell = element("th", label(side), teamsMode ? `card-team-${"ab"[side]}` : "");
+    const cell = element("th", label(side), `card-team-${"ab"[side]}`);
     cell.scope = "col";
     return cell;
   }));
@@ -48,10 +49,18 @@ export function dealTable(kind, { breakdown, tally, won, declared, last, players
       return suited.length ? [suited.reduce((a, b) => prime[a % 10] >= prime[b % 10] ? a : b)] : [];
     });
     if (item === "points" || (item === "cards" && !isFishing)) cards = cards.filter(card => values[card % 10]);
-    if (item === "accusi") {
-      cards = (declared ?? []).flatMap((list, seat) => seat % 2 !== side ? [] : (list ?? []).flatMap(([type, value, count, missing]) =>
-        type === 0 ? [value * 10, value * 10 + 1, value * 10 + 2] : [0, 1, 2, 3].filter(suit => count === 4 || suit !== missing).map(suit => suit * 10 + value - 1)));
-    }
+    // Sweeps: one row each, the card played and the cards it swept.
+    const sweeps = item === "sweeps" && sweepCards ? sweepCards[side].map((sweep, index) => ({
+      title: t("cards.detail.sweep", { number: index + 1 }), cards: sweep, played: true })) : null;
+    // Declarations: one row each, who made it and what it is, then its cards.
+    const groups = sweeps ?? (item !== "accusi" ? null : (declared ?? []).flatMap((list, index) => index % 2 !== side ? [] : (list ?? []).map(accuso => {
+      const [type, value, count, missing] = accuso;
+      return {
+        title: `${index === seat ? t("chat.you") : players?.[index] ?? label(side)} · ${accusoText(accuso)}`,
+        cards: type === 0 ? [value * 10, value * 10 + 1, value * 10 + 2] : [0, 1, 2, 3].filter(suit => count === 4 || suit !== missing).map(suit => suit * 10 + value - 1),
+      };
+    })));
+    if (groups) cards = [];
     if (item === "sweeps") cards = [];
     if (item === "lastTrick") cards = last?.[0] % 2 === side ? last.slice(1, 1 + (teamsMode ? 4 : 2)) : [];
     const fan = element("div", "", "card-points-cards");
@@ -65,8 +74,26 @@ export function dealTable(kind, { breakdown, tally, won, declared, last, players
       if (value !== null) figure.append(element("figcaption", value === 1 / 3 ? "⅓" : String(value)));
       fan.append(figure);
     });
-    dialog.append(fan);
-    if (["total", "sweeps", "primiera"].includes(item)) {
+    if (groups) {
+      for (const group of groups) {
+        const row = element("div", "", "card-points-group");
+        const cardsRow = element("div", "", "card-points-cards");
+        cardsRow.append(...group.cards.flatMap((card, index) => {
+          const figure = element("figure");
+          const face = cardFace(card);
+          face.setAttribute("aria-label", cardLabel(card));
+          figure.append(face);
+          // A sweep: the card played, an arrow, the cards it took.
+          if (!group.played || index !== 0) return [figure];
+          const arrow = element("span", "→", "card-points-arrow");
+          arrow.setAttribute("aria-label", t("cards.took"));
+          return [figure, arrow];
+        }));
+        row.append(element("p", group.title, "card-points-group-title"), cardsRow);
+        dialog.append(row);
+      }
+    } else dialog.append(fan);
+    if (["total", "primiera"].includes(item) || (item === "sweeps" && !sweeps)) {
       dialog.append(element("p", t(`cards.detail.${item}`, { points })));
     }
     const close = element("button", "×", "card-points-close");

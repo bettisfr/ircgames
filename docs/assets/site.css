@@ -634,10 +634,10 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .chat form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (min-width: 70rem) {
-  .table-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); }
+  .table-layout:has(.chat:not(.chat-float)) { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); }
   .table-layout:has(.chat[hidden]) { grid-template-columns: minmax(0, 1fr); }
-  .chat { position: sticky; top: 1rem; }
-  .chat ol { min-height: 14rem; max-height: calc(100svh - 14rem); }
+  .chat:not(.chat-float) { position: sticky; top: 1rem; }
+  .chat:not(.chat-float) ol { min-height: 14rem; max-height: calc(100svh - 14rem); }
   /* During a match the chat runs as tall as the game beside it. */
   .table-layout:has(.match-heading) { align-items: stretch; }
   .table-layout:has(.match-heading) .chat:not(.chat-collapsed) { display: flex; flex-direction: column; }
@@ -649,68 +649,71 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 @media (max-width: 46.99rem) {
   #screen { padding-inline: .85rem; }
 }
-@media (width < 70rem) {
-  /* The chat as a sheet over the game, opened from a floating button. */
-  .table-layout:has(.chat:not([hidden])) { padding-bottom: 4.5rem; }
-  .chat {
-    position: fixed;
-    inset: auto .5rem 0;
-    z-index: 30;
-    max-height: min(70svh, 32rem);
-    display: flex;
-    flex-direction: column;
-    padding: 1rem;
-    border-radius: 1rem 1rem 0 0;
-    box-shadow: 0 -.6rem 2rem #0006;
-    transform: translateY(105%);
-    visibility: hidden;
-    transition: transform .22s ease, visibility 0s .22s;
-  }
-  .chat.chat-sheet-open { transform: none; visibility: visible; transition: transform .22s ease; }
-  .chat-body { display: flex; flex-direction: column; min-height: 0; }
-  .chat ol { flex: 1; min-height: 8rem; max-height: none; }
-  .chat-fab:not([hidden]) {
-    position: fixed;
-    right: 1rem;
-    bottom: calc(1rem + env(safe-area-inset-bottom));
-    z-index: 25;
-    display: grid;
-    place-items: center;
-    width: 3.4rem;
-    height: 3.4rem;
-    padding: 0;
-    border-radius: 50%;
-    background: var(--o);
-    color: var(--accent-ink);
-    border: 0;
-    box-shadow: 0 .4rem 1.2rem #0005;
-  }
-  .chat-fab .control-icon { width: 1.5rem; height: 1.5rem; }
-  .chat-fab .chat-unread { position: absolute; top: -.2rem; right: -.2rem; box-shadow: 0 0 0 2px var(--panel); }
-  .chat-peek:not([hidden]) {
-    position: fixed;
-    right: 5rem;
-    bottom: calc(1.4rem + env(safe-area-inset-bottom));
-    z-index: 25;
-    display: block;
-    max-width: min(16rem, calc(100vw - 6.5rem));
-    margin: 0;
-    padding: .5rem .75rem;
-    border: 1px solid var(--border);
-    border-radius: .8rem .8rem .2rem .8rem;
-    background: var(--panel);
-    box-shadow: 0 .4rem 1.2rem #0004;
-    font-size: .9rem;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    animation: chat-peek .25s ease;
-  }
-  .chat-peek strong { color: var(--o); }
+/* The chat as a sheet over the game, opened from a floating button: on screens too
+   narrow for a column beside the game, and at card tables (chat.js sets chat-float). */
+.table-layout:has(.chat-float:not([hidden])) { padding-bottom: 4.5rem; }
+.chat.chat-float {
+  position: fixed;
+  inset: auto .5rem 0;
+  z-index: 30;
+  max-height: min(70svh, 32rem);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  border-radius: 1rem 1rem 0 0;
+  box-shadow: 0 -.6rem 2rem #0006;
+  transform: translateY(105%);
+  visibility: hidden;
+  transition: transform .22s ease, visibility 0s .22s;
+}
+.chat-float.chat-sheet-open { transform: none; visibility: visible; transition: transform .22s ease; }
+.chat-float .chat-body { display: flex; flex-direction: column; min-height: 0; }
+.chat-float ol { flex: 1; min-height: 8rem; max-height: none; }
+.chat-fab:not([hidden]) {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--o);
+  color: var(--accent-ink);
+  border: 0;
+  box-shadow: 0 .4rem 1.2rem #0005;
+}
+.chat-fab .control-icon { width: 1.5rem; height: 1.5rem; }
+.chat-fab .chat-unread { position: absolute; top: -.2rem; right: -.2rem; box-shadow: 0 0 0 2px var(--panel); }
+.chat-peek:not([hidden]) {
+  position: fixed;
+  right: 5rem;
+  bottom: calc(1.4rem + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: block;
+  max-width: min(16rem, calc(100vw - 6.5rem));
+  margin: 0;
+  padding: .5rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .8rem .8rem .2rem .8rem;
+  background: var(--panel);
+  box-shadow: 0 .4rem 1.2rem #0004;
+  font-size: .9rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: chat-peek .25s ease;
+}
+.chat-peek strong { color: var(--o); }
+/* On a wide screen the sheet is a box in the corner (card tables). */
+@media (min-width: 70rem) {
+  .chat.chat-float { inset: auto 1rem 1rem auto; width: 23rem; max-height: min(60svh, 28rem); border-radius: 1rem; }
 }
 @keyframes chat-peek { from { opacity: 0; transform: translateY(.5rem); } }
 @media (prefers-reduced-motion: reduce) {
-  .chat, .chat.chat-sheet-open { transition: none; }
+  .chat.chat-float, .chat-float.chat-sheet-open { transition: none; }
   .chat-peek:not([hidden]) { animation: none; }
 }
 .table-invite, .table-rules {
@@ -833,7 +836,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
     width: min(100%, calc(var(--board) + 2.6rem));
   }
   #screen:has(> .board) { --board: min(30rem, 100vw - 5rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
-  .chat { inset-inline: max(.5rem, calc((100% - 32rem) / 2)); }
+  .chat.chat-float { inset-inline: max(.5rem, calc((100% - 32rem) / 2)); }
   .table-layout:has(.match-heading) #screen { padding-bottom: 1.1rem; }
 }
 /* Wider screens, a board game in progress: a slimmer masthead and tighter rows,

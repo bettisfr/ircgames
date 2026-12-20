@@ -42,8 +42,29 @@
   border-radius: .7rem;
   background: var(--field);
 }
-.card-partner-hand { border-style: dashed; }
-.card-partner-hand .card-fan { justify-content: center; }
+/* Briscola in pairs, once the stock is drawn: the partner's cards, small, at the right
+   end of the own hand's panel under the partner's name in the team's color; the own
+   cards stay where they always are (on phones, to the left to make room). */
+.card-hand:has(> .card-partner-hand) { position: relative; }
+/* The own cards all played: an unseen card keeps the panel a hand's height. */
+.card-hand-keep { visibility: hidden; }
+.card-hand > .card-partner-hand {
+  position: absolute; right: .8rem; top: 50%; translate: 0 -50%;
+  display: grid; justify-items: center; gap: .3rem; margin: 0; padding: 0 0 0 .9rem;
+  border: 0; border-inline-start: 1px dashed var(--border); border-radius: 0; background: none; box-shadow: none;
+}
+#screen .card-table-content .card-hand > .card-partner-hand > h2 {
+  position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap;
+  margin: 0; color: var(--team); font-size: .78rem; font-weight: 700;
+}
+#screen .card-hand > .card-partner-hand > .card-fan { display: flex; flex-wrap: nowrap; justify-content: center; gap: .3rem; }
+#screen .card-hand > .card-partner-hand > .card-fan > .card-face { flex: none; width: 3.4rem; }
+@media (max-width: 46.99rem) {
+  .card-hand:has(> .card-partner-hand) > .card-hand-grid { justify-content: start; }
+  .card-hand > .card-partner-hand { right: .5rem; padding-inline-start: .6rem; }
+  #screen .card-hand > .card-partner-hand > .card-fan > .card-face { width: 2.3rem; }
+  #screen .card-table-content .card-hand > .card-partner-hand > h2 { font-size: .68rem; }
+}
 #screen .card-table-content h2 { margin: 0; font-size: 1rem; }
 .card-surface-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; }
 .card-trick-lead { font-size: .86rem; }
@@ -70,7 +91,7 @@
   background: var(--panel);
 }
 .card-seats-cross .seat-mark-letter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.card-seats-cross .seat-name { grid-area: name; color: var(--team); text-align: center; white-space: normal; overflow-wrap: anywhere; font-size: clamp(.72rem, 2.4vw, .95rem); align-self: start; }
+.card-seats-cross .seat-name { grid-area: name; color: var(--team); text-align: center; white-space: normal; overflow-wrap: anywhere; font-size: clamp(.72rem, 2.4vw, .95rem); align-self: center; }
 .card-seats-cross .seat-flag-slot { grid-area: flag; min-height: .8rem; }
 .card-seats-cross .seat-count { grid-area: count; font-size: .75rem; padding-inline-end: .25rem; }
 .card-seats-cross .seat-list > li.seat-active { background: var(--turn-bg); outline: 1px solid var(--o); }
@@ -143,8 +164,47 @@
 .card-cross .card-played:nth-child(2) { grid-area: 3 / 4 / 5 / 5; }
 .card-cross .card-played:nth-child(3) { grid-area: 2 / 3 / 4 / 4; }
 .card-cross .card-played:nth-child(4) { grid-area: 3 / 2 / 5 / 3; }
-@media (min-width: 70rem) {
-  .card-cross { --cross-card: clamp(4.5rem, 9.5svh, 5.5rem); }
+/* Wider screens: the cards on the table as big as at a table for two, short of
+   a screen too low to hold them, and the name tags as at a table for two (with
+   the team's color on top), the side ones close to the cards. */
+@media (min-width: 47rem) {
+  #screen { --table-card: clamp(4rem, calc((100svh - 30rem) * .18), 5.4rem); }
+  .card-cross { --cross-card: var(--table-card); width: min(100%, 36rem); }
+  .card-team-table:has(> .card-cross) { padding-block: .45rem; }
+  /* Scopone's ten places need the width the other games give to empty felt. */
+  .card-cross.card-cross-fishing { width: min(100%, 42rem); }
+  .card-cross .seat-list > li.seat-team {
+    width: min(100%, 10rem);
+    min-height: 0;
+    grid-template-columns: .8rem minmax(0, 1fr) auto;
+    grid-template-areas: "flag name count";
+    gap: .3rem;
+    padding: .05rem .5rem;
+    border: 1px solid color-mix(in srgb, var(--team) 55%, var(--border));
+    border-top: 3px solid var(--team);
+    border-radius: .45rem;
+    font-size: .8rem;
+    line-height: 1.35;
+  }
+  .card-cross .seat-name { font-size: inherit; font-weight: 700; }
+  .card-cross .seat-list > li :is(.seat-flag-slot, .seat-count) { font-size: .75rem; }
+  .card-cross .seat-list > li svg { width: .8rem; height: .8rem; }
+  .card-cross .seat-list > li.seat-team.seat-active {
+    background: var(--panel);
+    outline: 0;
+    border-color: var(--o);
+    box-shadow: 0 0 0 2px var(--o), 0 0 .7rem color-mix(in srgb, var(--o) 55%, transparent);
+  }
+  .card-cross .seat-active::before { content: none; }
+  .card-cross .seat-active .seat-name::before {
+    content: "";
+    display: inline-block;
+    width: .5rem;
+    height: .5rem;
+    margin-right: .35rem;
+    border-radius: 50%;
+    background: #2fbd7e;
+  }
 }
 .card-cross .card-played .card-face, .card-cross .card-played .card-trick-empty { width: min(100%, var(--cross-card)); }
 :is(.card-team-table, .card-duel) .card-trick-grid .card-played figcaption { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
@@ -254,6 +314,16 @@
    to the right of it by most of its length. */
 .card-pile { position: relative; flex: none; width: 7.4rem; height: 5rem; }
 .card-pile .card-back { position: absolute; left: 0; top: 0; z-index: 1; width: 3rem; }
+/* The count of the stock on its back: a small round label in the middle. */
+.card-pile-count {
+  position: absolute; z-index: 2; left: 0; top: 0; display: grid; place-items: center; isolation: isolate;
+  width: 3rem; aspect-ratio: 76 / 126; pointer-events: none;
+  font-size: .85rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.card-pile-count::before {
+  content: ""; position: absolute; z-index: -1; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: var(--panel); box-shadow: 0 0 0 2px var(--o), 0 .15rem .4rem #0005;
+}
 .card-pile .card-pile-trump {
   position: absolute;
   left: 3.2rem;
@@ -318,6 +388,13 @@
 }
 .card-match-score-label, .card-match-target, .card-match-dash { flex: none; color: var(--muted); }
 .card-match-target { margin-inline-start: auto; }
+/* The deal under way, a pill at the right of the score, before the match's goal. */
+.card-match-deal {
+  flex: none; margin-inline-start: auto; padding: .1rem .65rem; border-radius: 999px;
+  background: var(--o); color: var(--accent-ink); font-size: .85rem; font-weight: 750; white-space: nowrap;
+}
+.card-match-deal + .card-match-target { margin-inline-start: .3rem; }
+@media (max-width: 46.99rem) { .card-match-deal { padding: .05rem .5rem; font-size: .72rem; } }
 .card-match-side { display: inline-flex; align-items: baseline; gap: .35rem; min-width: 0; }
 .card-match-side-right { flex-direction: row-reverse; }
 .card-match-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -416,6 +493,8 @@
   .card-deck-tressette { min-height: 4.6rem; }
   .card-pile { height: 4rem; }
   .card-pile .card-back, .card-pile .card-pile-trump { width: 2.4rem; }
+  .card-pile-count { width: 2.4rem; font-size: .78rem; }
+  .card-pile-count::before { width: 1.5rem; height: 1.5rem; }
   .card-pile .card-pile-trump { left: 2.6rem; }
   .card-pile:not(:has(.card-pile-trump)) { width: 2.4rem; }
   .card-pile { width: 5.6rem; }
@@ -468,9 +547,8 @@
    is not left with small cards in the middle (a hand of ten still fits: the
    columns shrink when they must). */
 @media (min-width: 64rem) and (min-height: 44rem) {
-  #screen:has(.card-table-content) { --card: clamp(5.4rem, 12.5svh, 9rem); }
-  /* Scopa keeps room for a table of many cards and the capture row under it. */
-  #screen:has(:is(.card-deck-scopa, .card-deck-scopone)) { --card: clamp(5rem, 9.5svh, 7rem); }
+  /* Every game the same hand (scopa's measure, which leaves the table its room). */
+  #screen:has(.card-table-content) { --card: clamp(5rem, 9.5svh, 7rem); }
   .card-hand-grid { --hand-card: var(--card); --hand-gap: .7rem; }
   .card-trick-empty, .card-played .card-face { width: min(100%, calc(var(--card) * .93)); }
   .card-fan > .card-face, .card-capture-played .card-played .card-face { width: calc(var(--card) * .85); }
@@ -519,6 +597,10 @@
 .card-deal-table th[scope="row"] { text-align: start; font-weight: 500; color: var(--muted); }
 .card-deal-table th[scope="col"] { text-align: center; }
 .card-deal-table th.card-team-a, .card-deal-table th.card-team-b { color: var(--team); }
+/* The deal's points: a title in the middle, each side's name in its color over a line
+   of that color, right-aligned over its points. */
+.card-deal-results .card-deal-table caption { text-align: center; font-size: 1rem; font-weight: 750; padding-bottom: .55rem; }
+.card-deal-results .card-deal-table th[scope="col"] { text-align: right; padding-inline-end: .6rem; font-size: .92rem; font-weight: 800; border-bottom: 3px solid var(--team, var(--border)); }
 .card-deal-table .card-deal-total th, .card-deal-table .card-deal-total td { border-bottom: 0; font-weight: 800; color: inherit; }
 .card-match-name.card-team-a, .card-match-name.card-team-b { color: var(--team); font-weight: 650; }
 .card-match-points { margin-inline-start: .35rem; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -540,14 +622,12 @@
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .card-surface-heading:not(:has(> :not(h2, .card-trick-lead))) { display: none; }
-/* Wide screens: the card table centered with the chat beside it, as the board games. */
+/* Wide screens: the card table centered, the chat a floating button as on phones. */
 @media (min-width: 70rem) {
-  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem) minmax(15rem, 19rem); justify-content: center; }
-  .table-layout:has(.card-table-content):has(.chat[hidden]) { grid-template-columns: minmax(0, 46rem); max-width: none; }
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem); justify-content: center; max-width: none; }
 }
 @media (min-width: 80rem) {
-  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem) minmax(15rem, 21rem); }
-  .table-layout:has(.card-table-content):has(.chat[hidden]) { grid-template-columns: minmax(0, 58rem); }
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem); }
 }
 /* In portrait, a tablet has room for two rows of generously sized cards. */
 @media (47rem <= width < 70rem) and (orientation: portrait) {
@@ -621,14 +701,15 @@
   100% { background: transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .card-accuso-new { animation: none; } }
-/* Tressette face to face: the cards just drawn lie on the table, yours at the left,
-   the other's at the right, level with the trick. */
+/* Tressette face to face: the cards just drawn lie on the table, smaller than the
+   trick, yours at the left and lower, toward you, the other's at the right and higher,
+   toward the other player. */
 .card-duel .card-duel-draw {
   position: absolute; top: 42%; translate: 0 -50%; z-index: 1;
   width: clamp(2.8rem, 12vw, 4rem); margin: 0; text-align: center;
 }
-.card-duel .card-duel-draw-own { left: clamp(.5rem, 3vw, 1.5rem); }
-.card-duel .card-duel-draw-other { right: clamp(.5rem, 3vw, 1.5rem); }
+.card-duel .card-duel-draw-own { left: clamp(.5rem, 3vw, 1.5rem); top: 62%; }
+.card-duel .card-duel-draw-other { right: clamp(.5rem, 3vw, 1.5rem); top: 38%; }
 .card-duel .card-duel-draw .card-face { width: 100%; }
 .card-duel .card-duel-draw figcaption {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: #e6ecf8;
@@ -648,42 +729,43 @@
 .card-duel { --duel-card: clamp(3.6rem, 17vw, 5.4rem); min-height: 20.6rem; }
 .card-duel .card-played .card-face, .card-duel .card-trick-empty, .card-duel > .card-fan > .card-face,
 .card-duel .card-capture-played .card-played .card-face { width: var(--duel-card); }
-.card-duel .card-duel-draw { width: var(--duel-card); }
+.card-duel .card-duel-draw { width: calc(var(--duel-card) * .55); }
+.card-duel .card-duel-draw.card-played .card-face, .card-duel .card-duel-draw .card-flip { width: 100%; }
 /* Face to face: the names close to the table's edges; any room left over goes between
    the cards, not above the other player or under you. */
 .card-duel { padding-block: .45rem; align-content: space-between; }
-/* Phones and tablets: the last trick as a round button at the bottom left, as the chat's
-   at the right; open, its cards in a panel above it, over the game. */
-.card-last-icon { display: none; }
-@media (width < 70rem) {
-  details.card-last {
-    position: fixed; left: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 24;
-    margin: 0; padding: 0; border: 0; background: none;
-  }
-  details.card-last > summary {
-    display: grid; place-items: center; width: 3.4rem; height: 3.4rem; padding: 0;
-    border-radius: 50%; background: var(--panel); color: var(--text);
-    border: 3px solid var(--border); box-shadow: 0 .4rem 1.2rem #0005; list-style: none;
-  }
-  details.card-last > summary::-webkit-details-marker { display: none; }
-  details.card-last > summary::marker { content: ""; }
-  details.card-last.card-last-ours > summary { border-color: var(--win-border); }
-  details.card-last.card-last-theirs > summary { border-color: var(--loss-border); }
-  details.card-last[open] > summary { outline: 2px solid var(--o); outline-offset: 2px; }
-  .card-last-icon { display: block; width: 1.6rem; height: 1.6rem; }
-  details.card-last .card-last-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  details.card-last[open] > .card-last-body {
-    position: fixed; left: .75rem; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom));
-    max-width: 26rem; margin: 0; padding: .7rem; border: 1px solid var(--border); border-radius: .9rem;
-    background: var(--panel); box-shadow: 0 .6rem 2rem #0006;
-  }
-  details.card-last[open] > .card-last-body::before {
-    content: attr(data-title); display: block; width: 100%; margin-bottom: .35rem; font-size: .85rem; font-weight: 650; text-align: center;
-  }
-  div.card-last.muted { display: none; }
-  /* Room under the hand for the round buttons: the chat's room (.table-layout) is enough. */
+/* The last trick as a round button at the bottom left, as the chat's at the right;
+   open, its cards in a panel above it, over the game. The room under the hand for
+   the round buttons is the chat's (.table-layout). */
+details.card-last {
+  position: fixed; left: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 24;
+  margin: 0; padding: 0; border: 0; background: none;
 }
+details.card-last > summary {
+  display: grid; place-items: center; width: 3.4rem; height: 3.4rem; padding: 0;
+  border-radius: 50%; background: var(--panel); color: var(--text);
+  border: 3px solid var(--border); box-shadow: 0 .4rem 1.2rem #0005; list-style: none;
+}
+details.card-last > summary::-webkit-details-marker { display: none; }
+details.card-last > summary::marker { content: ""; }
+details.card-last.card-last-ours > summary { border-color: var(--win-border); }
+details.card-last.card-last-theirs > summary { border-color: var(--loss-border); }
+details.card-last[open] > summary { outline: 2px solid var(--o); outline-offset: 2px; }
+.card-last-icon { display: block; width: 1.6rem; height: 1.6rem; }
+details.card-last .card-last-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+details.card-last[open] > .card-last-body {
+  position: fixed; left: .75rem; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom));
+  max-width: 26rem; margin: 0; padding: .7rem; border: 1px solid var(--border); border-radius: .9rem;
+  background: var(--panel); box-shadow: 0 .6rem 2rem #0006;
+}
+details.card-last[open] > .card-last-body::before {
+  content: attr(data-title); display: block; width: 100%; margin-bottom: .35rem; font-size: .85rem; font-weight: 650; text-align: center;
+}
+div.card-last.muted { display: none; }
 /* Face to face: small name tags, a line of small text, as wide as the trick. */
+/* Each player in their side's color, as the teams at a table for four. */
+.card-duel .seat-list > li[class*="card-team-"] { border-color: color-mix(in srgb, var(--team) 55%, var(--border)); border-top: 3px solid var(--team); }
+.card-duel .seat-list > li[class*="card-team-"] .seat-name { color: var(--team); font-weight: 700; }
 .card-duel .seat-list > li { width: min(100%, 10rem); min-height: 0; padding: .05rem .5rem; gap: .3rem; font-size: .8rem; line-height: 1.35; border-radius: .45rem; }
 .card-duel .seat-list > li .seat-name { font-size: inherit; }
 .card-duel .seat-list > li :is(.seat-flag-slot, .seat-cards) { font-size: .75rem; }
@@ -695,6 +777,9 @@
 .card-table-slots > * { width: 100%; min-width: 0; margin: 0; }
 .card-table-slots .card-face { width: 100%; }
 .card-table-slot { aspect-ratio: 76 / 126; border: 2px dashed #ffffff73; border-radius: .45rem; }
+/* A taken card covers its place, border and all, until it flies off. */
+.card-table-slot-taken { position: relative; }
+.card-table-slot-taken > .card-face { position: absolute; inset: -2px; width: auto; height: auto; }
 /* Scopa for two: the card played sits in a free place, its player's name under it
    small; a scopa's note floats over the table. */
 .card-table-slots > .card-capture-card { position: relative; }
@@ -739,6 +824,25 @@
 @media (max-width: 46.99rem) {
   .card-table-content > .card-deck-info.card-deck-tressette { min-height: 4.65rem; max-height: 4.65rem; }
 }
+/* Wider screens: the declarations' or sweeps' button fixed at the bottom of the
+   stock's column, by the table's lower left corner, so the stock and the deal's
+   line above it stay put; opened, its panel rises above it. */
+@media (min-width: 47rem) {
+  .card-table-content > .card-deck-info { align-self: stretch; }
+  .card-table-content > .card-deck-info > .card-accusi-row,
+  .card-table-content > .card-deck-info > .card-accusi-row[open] { position: absolute; left: 0; bottom: 0; margin: 0; }
+  .card-table-content > .card-deck-info > .card-accusi-row[open] > .card-accusi-panel { top: auto; right: auto; bottom: calc(100% + .4rem); left: 0; }
+  /* The last trick first, the declarations or sweeps beside it. */
+  .card-table-content > .card-deck-info > details.card-last { position: absolute; left: 0; bottom: 0; z-index: 21; }
+  .card-table-content > .card-deck-info > details.card-last > summary { width: 2.9rem; height: 2.9rem; }
+  .card-table-content > .card-deck-info > details.card-last ~ .card-accusi-row,
+  .card-table-content > .card-deck-info:has(> details.card-last) > .card-accusi-row { left: 3.5rem; }
+  .card-table-content > .card-deck-info > details.card-last[open] > .card-last-body {
+    position: absolute; left: 0; right: auto; bottom: calc(100% + .4rem); width: max-content; max-width: min(26rem, 80vw);
+  }
+  .card-table-content > .card-deck-info > details.card-last .card-last-cards { flex-wrap: wrap; gap: .4rem; }
+  .card-table-content > .card-deck-info > details.card-last .card-last-cards .card-face { width: 4rem; }
+}
 /* Tressette for two: a drawn card arrives face down and turns over. */
 .card-flip { position: relative; display: grid; transform-style: preserve-3d; animation: card-flip .6s ease both; }
 .card-flip > * { grid-area: 1 / 1; width: 100%; backface-visibility: hidden; }
@@ -776,7 +880,6 @@
   body:has(.card-table-content) .chat-fab:not([hidden]),
   details.card-last > summary { width: 2.9rem; height: 2.9rem; }
   body:has(.card-table-content) .chat-fab .control-icon, .card-last-icon { width: 1.3rem; height: 1.3rem; }
-  .card-duel .card-duel-draw { top: 36%; }
 }
 /* Phones: a lower stock's row (a smaller deck), and the room it frees to the cards. */
 @media (max-width: 46.99rem) {
@@ -877,7 +980,7 @@
 
 .card-accusi-side { align-items: flex-start; }
 .card-accusi-description { display: grid; gap: .15rem; min-width: 0; }
-.card-accusi-detail { font-size: .68rem; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.card-accusi-detail { display: block; font-size: .68rem; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
 .card-accusi-panel > .muted { margin: 0; font-size: .75rem; }
 
 .card-deck-tressette > .card-accusi-row[open] > .card-accusi-panel {
@@ -887,6 +990,8 @@
 /* A shared, compact results layout for every card game. */
 .card-deal-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .card-deal-results > .card-deck-info { display: none; }
+/* The stock's column is gone: the results take the whole width (on wider screens too). */
+.card-table-content.card-deal-results > .card-surface { grid-column: 1 / -1; }
 .card-deal-results .card-surface { margin: 0; padding: .6rem; }
 .card-deal-results .card-deal-table { table-layout: fixed; font-size: .82rem; }
 .card-deal-results .card-deal-table th,
@@ -910,12 +1015,20 @@
 }
 .card-deal-results .card-deal-count { margin-inline-end: .1rem; }
 
+/* Points with their detail behind them: a small button, framed, with a chevron. */
 .card-deal-table .card-points-button {
-  display: inline-block; padding: .2rem 0; min-height: 2rem; border: 0;
-  background: transparent; color: inherit; border-radius: .3rem;
-  text-decoration: underline dotted; text-underline-offset: .25rem;
+  display: inline-flex; align-items: center; gap: .3rem; min-height: 1.9rem; padding: .1rem .5rem .1rem .65rem;
+  border: 1px solid color-mix(in srgb, var(--o) 60%, var(--border)); border-radius: 999px;
+  background: var(--field); color: inherit; cursor: pointer;
 }
-.card-deal-table .card-points-button:hover { background: var(--turn-bg); }
+.card-deal-table .card-points-button::after { content: "›"; color: var(--o); font-size: 1.05rem; font-weight: 800; line-height: 1; }
+.card-deal-table .card-points-button:hover { background: var(--turn-bg); border-color: var(--o); }
+/* Declarations in the points' detail: one per row, named, then its cards. */
+.card-points-group { display: grid; gap: .3rem; padding-block: .5rem; border-top: 1px solid var(--border); }
+.card-points-group-title { margin: 0; font-size: .88rem; font-weight: 650; }
+.card-points-group .card-points-cards { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.card-points-group .card-points-cards figure { width: 3.6rem; }
+.card-points-arrow { align-self: center; justify-self: center; font-size: 1.4rem; font-weight: 700; color: var(--muted); }
 .card-points-dialog {
   position: fixed; width: min(34rem, calc(100vw - 1.5rem)); max-height: 85svh;
   box-sizing: border-box; padding: 1.1rem; border: 1px solid var(--border);
@@ -925,7 +1038,8 @@
 .card-points-dialog h2 { margin: 0 2rem 1rem 0; font-size: 1rem; }
 .card-points-dialog p { font-size: .85rem; line-height: 1.5; }
 .card-points-close { position: absolute; top: .4rem; right: .4rem; min-width: 2.5rem; min-height: 2.5rem; font-size: 1.4rem; }
-.card-points-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr)); gap: .6rem; }
+/* Every detail's cards the same size: one card width for all, rows or groups. */
+.card-points-cards { display: grid; grid-template-columns: repeat(auto-fill, 3.6rem); gap: .5rem; }
 .card-points-cards figure { margin: 0; text-align: center; }
 .card-points-cards .card-face { width: 100%; }
 .card-points-cards figcaption { margin-top: .2rem; font-size: .8rem; font-weight: 700; }
@@ -981,7 +1095,7 @@
   grid-template-rows: minmax(0, 1fr) calc(var(--cross-card) * 126 / 76);
 }
 .card-fishing-center > .card-fan:not(.card-capture-played) {
-  min-height: 0; overflow-y: auto; align-content: center; overscroll-behavior: contain;
+  min-height: 0; align-content: center;
 }
 .card-fishing-center > .card-capture-played,
 .card-fishing-center > .card-capture-played:has(> .card-capture-spacer:only-child) {
@@ -1053,12 +1167,16 @@
   }
 }
 
-/* A single fixed grid for Scopones table and the card making a capture. */
-.card-cross-fishing .card-fishing-center { display: block; min-height: 0; }
+/* A single fixed grid for Scopones table and the card making a capture. Two rows of
+   places always fit: each as wide as the width allows and as the height does (the
+   centre is a size container). Nothing scrolls: the cards of a capture fly out of
+   it to the taker, over the table. */
+.card-cross-fishing .card-fishing-center { display: block; min-height: 0; container-type: size; }
 .card-fishing-center > .card-fan.card-table-slots {
   display: grid; height: 100%; box-sizing: border-box; padding: .4rem;
-  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem;
-  align-content: safe center; align-items: start; overflow-y: auto;
+  grid-template-columns: repeat(5, min(calc((100cqw - 2.2rem) / 5), calc((100cqh - 1.2rem) / 2 * 76 / 126)));
+  justify-content: center; gap: .35rem;
+  align-content: center; align-items: start; overflow: visible;
 }
 .card-fishing-center .card-table-slot { box-sizing: border-box; width: 100%; }
 .card-fishing-center .card-capture-card { margin: 0; width: 100%; }
@@ -1164,4 +1282,11 @@
 @media (max-width: 46.99rem) {
   .card-cross { --cross-card: min(15vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
   #screen:has(.card-team-table) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
+}
+/* Wider screens: the table for two with the same cards as the table for four
+   (--table-card), and so the same height. */
+@media (min-width: 47rem) {
+  .card-duel { --duel-card: var(--table-card); }
+  /* Two cards high with the name tags and the gaps; a hair more than either needs. */
+  :is(.card-duel, .card-team-table:has(> .card-cross)) { min-height: calc(var(--table-card) * 126 / 38 + 6.3rem); align-content: center; }
 }
