@@ -1,0 +1,20 @@
+.board {
+  width: min(100%, 22rem);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  margin-top: .8rem;
+}
+.cell {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 3px;
+  padding: 0;
+  border-radius: .75rem;
+}
+.cell:disabled { opacity: 1; }
+.cell.last-move:has(.mark-x) { --move-color: var(--x); }
+.cell.last-move:has(.mark-o) { --move-color: var(--o); }
+.cell.last-move { border-color: var(--move-color); box-shadow: inset 0 0 0 2px var(--move-color); }

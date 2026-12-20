@@ -2,7 +2,7 @@
    and at every table (for two, for four, scopone). A flag slot, the name in the
    side's color, and the cards left in hand printed on a little card; the side's
    color on top. Whose turn: a tinted tag with a thin ring and a green dot on its
-   corner. Where a tag sits (and the side ones' rotation on phones) is the table's
+   corner. Where a tag sits (and the side ones' rotation in the compact layout) is the table's
    business, in board.css; how it looks is only here. */
 .card-surface .seat-list > li {
   --tag-width: 10rem;
@@ -68,8 +68,8 @@
 }
 .card-surface .seat-list > li.seat-taker.game-won { background: var(--win-bg); }
 .card-surface .seat-list > li.seat-taker.game-lost { background: var(--loss-bg); }
-@media (max-width: 46.99rem) {
-  /* Phones: the same tag, smaller, with the color only on top. */
+@media (width < 70rem) {
+  /* Compact: the same tag, smaller, with the color only on top. */
   .card-surface .seat-list > li {
     --tag-width: 5.5rem;
     --tag-flag: .5rem;

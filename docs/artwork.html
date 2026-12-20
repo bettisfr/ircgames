@@ -5,75 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Game artwork · IRC Games</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./assets/site.css?v=202612201753">
-  <link rel="stylesheet" href="./assets/showcase.css?v=202612201753">
-  <link rel="stylesheet" href="./assets/cards.css?v=202612201753">
-  <link rel="stylesheet" href="./games/chess/piece.css?v=202612201753">
-  <link rel="stylesheet" href="./games/chess/board.css?v=202612201753">
-  <link rel="stylesheet" href="./games/checkers/board.css?v=202612201753">
-  <link rel="stylesheet" href="./games/othello/board.css?v=202612201753">
-  <link rel="stylesheet" href="./games/go/board.css?v=202612201753">
-  <link rel="stylesheet" href="./games/connect-four/board.css?v=202612201753">
+  <link rel="stylesheet" href="./assets/site.css?v=202612202200">
+  <link rel="stylesheet" href="./assets/boards.css?v=202612202200">
+  <link rel="stylesheet" href="./assets/showcase.css?v=202612202200">
+  <link rel="stylesheet" href="./assets/cards.css?v=202612202200">
+  <link rel="stylesheet" href="./assets/french-cards.css?v=202612202200">
+  <link rel="stylesheet" href="./games/domino/piece.css?v=202612202200">
+  <link rel="stylesheet" href="./games/mill/piece.css?v=202612202200">
+  <link rel="stylesheet" href="./games/battleship/piece.css?v=202612202200">
+  <link rel="stylesheet" href="./games/poker/piece.css?v=202612202200">
+  <link rel="stylesheet" href="./games/chess/piece.css?v=202612202200">
+  <link rel="stylesheet" href="./games/tris/board.css?v=202612202200">
+  <link rel="stylesheet" href="./games/chess/board.css?v=202612202200">
+  <link rel="stylesheet" href="./games/checkers/board.css?v=202612202200">
+  <link rel="stylesheet" href="./games/othello/board.css?v=202612202200">
+  <link rel="stylesheet" href="./games/go/board.css?v=202612202200">
+  <link rel="stylesheet" href="./games/connect-four/board.css?v=202612202200">
   <script type="importmap">
   {
     "imports": {
-      "./games/bot-kit.js": "./games/bot-kit.js?v=202612201753",
-      "./games/cards/briscola-bot.js": "./games/cards/briscola-bot.js?v=202612201753",
-      "./games/cards/briscola-expert.js": "./games/cards/briscola-expert.js?v=202612201753",
-      "./games/cards/briscola-net.js": "./games/cards/briscola-net.js?v=202612201753",
-      "./games/cards/card-net.js": "./games/cards/card-net.js?v=202612201753",
-      "./games/cards/deal-table.js": "./games/cards/deal-table.js?v=202612201753",
-      "./games/cards/declarations.js": "./games/cards/declarations.js?v=202612201753",
-      "./games/cards/experts.js": "./games/cards/experts.js?v=202612201753",
-      "./games/cards/faces.js": "./games/cards/faces.js?v=202612201753",
-      "./games/cards/index.js": "./games/cards/index.js?v=202612201753",
-      "./games/cards/motion.js": "./games/cards/motion.js?v=202612201753",
-      "./games/cards/parlate.js": "./games/cards/parlate.js?v=202612201753",
-      "./games/cards/rules.js": "./games/cards/rules.js?v=202612201753",
-      "./games/cards/scopa-bot.js": "./games/cards/scopa-bot.js?v=202612201753",
-      "./games/cards/scopa-expert.js": "./games/cards/scopa-expert.js?v=202612201753",
-      "./games/cards/timing.js": "./games/cards/timing.js?v=202612201753",
-      "./games/cards/tressette-bot.js": "./games/cards/tressette-bot.js?v=202612201753",
-      "./games/cards/ui.js": "./games/cards/ui.js?v=202612201753",
-      "./games/cards/views.js": "./games/cards/views.js?v=202612201753",
-      "./games/checkers/bot.js": "./games/checkers/bot.js?v=202612201753",
-      "./games/checkers/index.js": "./games/checkers/index.js?v=202612201753",
-      "./games/checkers/rules.js": "./games/checkers/rules.js?v=202612201753",
-      "./games/checkers/ui.js": "./games/checkers/ui.js?v=202612201753",
-      "./games/chess/bot.js": "./games/chess/bot.js?v=202612201753",
-      "./games/chess/index.js": "./games/chess/index.js?v=202612201753",
-      "./games/chess/piece.js": "./games/chess/piece.js?v=202612201753",
-      "./games/chess/rules.js": "./games/chess/rules.js?v=202612201753",
-      "./games/chess/ui.js": "./games/chess/ui.js?v=202612201753",
-      "./games/chess/vendor/chess.js/engine.mjs": "./games/chess/vendor/chess.js/engine.mjs?v=202612201753",
-      "./games/connect-four/bot.js": "./games/connect-four/bot.js?v=202612201753",
-      "./games/connect-four/index.js": "./games/connect-four/index.js?v=202612201753",
-      "./games/connect-four/perfect.js": "./games/connect-four/perfect.js?v=202612201753",
-      "./games/connect-four/piece.js": "./games/connect-four/piece.js?v=202612201753",
-      "./games/connect-four/rules.js": "./games/connect-four/rules.js?v=202612201753",
-      "./games/connect-four/ui.js": "./games/connect-four/ui.js?v=202612201753",
-      "./games/define.js": "./games/define.js?v=202612201753",
-      "./games/go/bot.js": "./games/go/bot.js?v=202612201753",
-      "./games/go/index.js": "./games/go/index.js?v=202612201753",
-      "./games/go/rules.js": "./games/go/rules.js?v=202612201753",
-      "./games/go/ui.js": "./games/go/ui.js?v=202612201753",
-      "./games/index.js": "./games/index.js?v=202612201753",
-      "./games/othello/bot.js": "./games/othello/bot.js?v=202612201753",
-      "./games/othello/index.js": "./games/othello/index.js?v=202612201753",
-      "./games/othello/rules.js": "./games/othello/rules.js?v=202612201753",
-      "./games/othello/ui.js": "./games/othello/ui.js?v=202612201753",
-      "./games/tris/bot.js": "./games/tris/bot.js?v=202612201753",
-      "./games/tris/index.js": "./games/tris/index.js?v=202612201753",
-      "./games/tris/rules.js": "./games/tris/rules.js?v=202612201753",
-      "./games/tris/ui.js": "./games/tris/ui.js?v=202612201753",
-      "./games/web.js": "./games/web.js?v=202612201753",
-      "./js/artwork.js": "./js/artwork.js?v=202612201753",
-      "./js/cards/piacentine.js": "./js/cards/piacentine.js?v=202612201753",
-      "./js/i18n.js": "./js/i18n.js?v=202612201753",
-      "./js/theme.js": "./js/theme.js?v=202612201753",
-      "./js/ui/controls.js": "./js/ui/controls.js?v=202612201753",
-      "./js/ui/result.js": "./js/ui/result.js?v=202612201753",
-      "./js/ui/seats.js": "./js/ui/seats.js?v=202612201753"
+      "./games/battleship/piece.js": "./games/battleship/piece.js?v=202612202200",
+      "./games/bot-kit.js": "./games/bot-kit.js?v=202612202200",
+      "./games/cards/briscola-bot.js": "./games/cards/briscola-bot.js?v=202612202200",
+      "./games/cards/briscola-expert.js": "./games/cards/briscola-expert.js?v=202612202200",
+      "./games/cards/briscola-net.js": "./games/cards/briscola-net.js?v=202612202200",
+      "./games/cards/card-net.js": "./games/cards/card-net.js?v=202612202200",
+      "./games/cards/deal-table.js": "./games/cards/deal-table.js?v=202612202200",
+      "./games/cards/declarations.js": "./games/cards/declarations.js?v=202612202200",
+      "./games/cards/experts.js": "./games/cards/experts.js?v=202612202200",
+      "./games/cards/faces.js": "./games/cards/faces.js?v=202612202200",
+      "./games/cards/index.js": "./games/cards/index.js?v=202612202200",
+      "./games/cards/motion.js": "./games/cards/motion.js?v=202612202200",
+      "./games/cards/parlate.js": "./games/cards/parlate.js?v=202612202200",
+      "./games/cards/rules.js": "./games/cards/rules.js?v=202612202200",
+      "./games/cards/scopa-bot.js": "./games/cards/scopa-bot.js?v=202612202200",
+      "./games/cards/scopa-expert.js": "./games/cards/scopa-expert.js?v=202612202200",
+      "./games/cards/timing.js": "./games/cards/timing.js?v=202612202200",
+      "./games/cards/tressette-bot.js": "./games/cards/tressette-bot.js?v=202612202200",
+      "./games/cards/ui.js": "./games/cards/ui.js?v=202612202200",
+      "./games/cards/views.js": "./games/cards/views.js?v=202612202200",
+      "./games/checkers/bot.js": "./games/checkers/bot.js?v=202612202200",
+      "./games/checkers/index.js": "./games/checkers/index.js?v=202612202200",
+      "./games/checkers/rules.js": "./games/checkers/rules.js?v=202612202200",
+      "./games/checkers/ui.js": "./games/checkers/ui.js?v=202612202200",
+      "./games/chess/bot.js": "./games/chess/bot.js?v=202612202200",
+      "./games/chess/index.js": "./games/chess/index.js?v=202612202200",
+      "./games/chess/piece.js": "./games/chess/piece.js?v=202612202200",
+      "./games/chess/rules.js": "./games/chess/rules.js?v=202612202200",
+      "./games/chess/ui.js": "./games/chess/ui.js?v=202612202200",
+      "./games/chess/vendor/chess.js/engine.mjs": "./games/chess/vendor/chess.js/engine.mjs?v=202612202200",
+      "./games/connect-four/bot.js": "./games/connect-four/bot.js?v=202612202200",
+      "./games/connect-four/index.js": "./games/connect-four/index.js?v=202612202200",
+      "./games/connect-four/perfect.js": "./games/connect-four/perfect.js?v=202612202200",
+      "./games/connect-four/piece.js": "./games/connect-four/piece.js?v=202612202200",
+      "./games/connect-four/rules.js": "./games/connect-four/rules.js?v=202612202200",
+      "./games/connect-four/ui.js": "./games/connect-four/ui.js?v=202612202200",
+      "./games/define.js": "./games/define.js?v=202612202200",
+      "./games/domino/piece.js": "./games/domino/piece.js?v=202612202200",
+      "./games/go/bot.js": "./games/go/bot.js?v=202612202200",
+      "./games/go/index.js": "./games/go/index.js?v=202612202200",
+      "./games/go/rules.js": "./games/go/rules.js?v=202612202200",
+      "./games/go/ui.js": "./games/go/ui.js?v=202612202200",
+      "./games/index.js": "./games/index.js?v=202612202200",
+      "./games/mill/piece.js": "./games/mill/piece.js?v=202612202200",
+      "./games/othello/bot.js": "./games/othello/bot.js?v=202612202200",
+      "./games/othello/index.js": "./games/othello/index.js?v=202612202200",
+      "./games/othello/rules.js": "./games/othello/rules.js?v=202612202200",
+      "./games/othello/ui.js": "./games/othello/ui.js?v=202612202200",
+      "./games/poker/piece.js": "./games/poker/piece.js?v=202612202200",
+      "./games/tris/bot.js": "./games/tris/bot.js?v=202612202200",
+      "./games/tris/index.js": "./games/tris/index.js?v=202612202200",
+      "./games/tris/rules.js": "./games/tris/rules.js?v=202612202200",
+      "./games/tris/ui.js": "./games/tris/ui.js?v=202612202200",
+      "./games/web.js": "./games/web.js?v=202612202200",
+      "./js/artwork-planned.js": "./js/artwork-planned.js?v=202612202200",
+      "./js/artwork.js": "./js/artwork.js?v=202612202200",
+      "./js/cards/french.js": "./js/cards/french.js?v=202612202200",
+      "./js/cards/piacentine.js": "./js/cards/piacentine.js?v=202612202200",
+      "./js/i18n.js": "./js/i18n.js?v=202612202200",
+      "./js/theme.js": "./js/theme.js?v=202612202200",
+      "./js/ui/controls.js": "./js/ui/controls.js?v=202612202200",
+      "./js/ui/layout.js": "./js/ui/layout.js?v=202612202200",
+      "./js/ui/result.js": "./js/ui/result.js?v=202612202200",
+      "./js/ui/seats.js": "./js/ui/seats.js?v=202612202200",
+      "./js/ui/svg.js": "./js/ui/svg.js?v=202612202200"
     }
   }
   </script>
@@ -87,6 +102,15 @@
       <button class="theme-toggle" type="button" id="theme-toggle">Light theme</button>
     </header>
     <h1>Game artwork</h1>
+    <nav class="artwork-nav" aria-label="Artwork sections">
+      <a href="#deck-title">Piacentine</a>
+      <a href="#french-title">French deck</a>
+      <a href="#domino-title">Domino</a>
+      <a href="#mill-title">Mulino</a>
+      <a href="#naval-title">Battaglia navale</a>
+      <a href="#poker-title">Poker</a>
+      <a href="#boards-title">Boards</a>
+    </nav>
     <section class="showcase-section" aria-labelledby="deck-title">
       <div class="deck-intro">
         <div>
@@ -99,6 +123,43 @@
       </div>
       <div id="deck"></div>
       <p class="artwork-credit"><a href="https://it.wikipedia.org/wiki/File:Carte_piacentine_al_completo.jpg">Traditional Piacentine deck reference</a></p>
+      <p class="muted">Also used for Rubamazzo, Asso pigliatutto and Traversone.</p>
+    </section>
+    <section class="showcase-section" aria-labelledby="french-title">
+      <div class="deck-intro">
+        <div>
+          <h2 id="french-title">French deck</h2>
+          <p class="muted">52 cards, two jokers and two backs · Scala 40, Ramino, Burraco, Texas Hold’em and Poker.</p>
+        </div>
+      </div>
+      <div id="french-deck"></div>
+      <div id="french-extras" class="artwork-card-samples"></div>
+      <h3 class="artwork-subheading">Runs and sets</h3>
+      <div id="card-combinations" class="artwork-combinations"></div>
+    </section>
+    <section class="showcase-section" aria-labelledby="domino-title">
+      <h2 id="domino-title">Domino</h2>
+      <p class="muted">Double-six set · all 28 tiles, including blanks and doubles.</p>
+      <div id="domino-set" class="domino-set"></div>
+      <div id="domino-back" class="artwork-piece-row"></div>
+    </section>
+    <section class="showcase-section" aria-labelledby="mill-title">
+      <h2 id="mill-title">Mulino</h2>
+      <p class="muted">24 intersections · nine pieces per player.</p>
+      <div id="mill-artwork" class="artwork-game-grid"></div>
+    </section>
+    <section class="showcase-section" aria-labelledby="naval-title">
+      <h2 id="naval-title">Battaglia navale</h2>
+      <p class="muted">Fleet pieces, a 10×10 sea grid and shot markers.</p>
+      <div id="naval-artwork" class="artwork-game-grid"></div>
+      <div id="fleet-samples" class="artwork-fleet"></div>
+      <div id="naval-markers" class="artwork-piece-row"></div>
+    </section>
+    <section class="showcase-section" aria-labelledby="poker-title">
+      <h2 id="poker-title">Poker</h2>
+      <p class="muted">Chips, dealer and blind buttons · community-card sample for Texas Hold’em.</p>
+      <div id="poker-pieces" class="artwork-piece-row"></div>
+      <div id="poker-community" class="artwork-card-samples"></div>
     </section>
     <section class="showcase-section" aria-labelledby="boards-title">
       <h2 id="boards-title">Boards and pieces</h2>

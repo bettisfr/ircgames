@@ -1,5 +1,5 @@
 /* The round buttons: the last trick, the declarations (tressette) or the sweeps (scopa)
-   and the chat's. Phones: the last trick and the chat on the table's lower corners;
+   and the chat's. Compact: the last trick and the chat on the table's lower corners;
    narrow windows: at the screen's bottom corners. Wider screens: the last trick and
    the declarations at the bottom of the stock's column, by the table's lower left
    corner, so the stock and the deal's line stay put. Opened, each panel rises above
@@ -124,7 +124,7 @@ details.card-last[open] > .card-last-body::before {
  .card-accuso-new { animation: none; } 
 }
 @media (width < 70rem) {
-  /* Phones and narrow windows: the buttons at the bottom corners, the chat's at the
+  /* Compact screens: the buttons at the bottom corners, the chat's at the
    right, smaller; their panels over the game, scrolling if they must. */
   body:has(.card-table-content) .chat-fab:not([hidden]) {
     top: auto; bottom: calc(.5rem + env(safe-area-inset-bottom));
@@ -139,10 +139,10 @@ details.card-last[open] > .card-last-body::before {
     top: auto; bottom: calc(4rem + env(safe-area-inset-bottom));
     max-height: min(60svh, 26rem); overflow-y: auto;
   }
-}
-@media (max-width: 46.99rem) {
+
+
   .card-accusi-list { grid-column: 1; justify-items: start; text-align: start; }
-  /* Phones: the two round buttons on the table's lower corners (the felt is their
+  /* Compact: the two round buttons on the table's lower corners (the felt is their
      anchor), the last trick at the left and the chat at the right, smaller, so that
      nothing lies over the hand and its controls. Their panels open over the table.
      Without a felt (a deal's points) or in a browser without anchors, the chat's button
@@ -166,7 +166,7 @@ details.card-last[open] > .card-last-body::before {
     position-anchor: --felt; top: auto; bottom: calc(anchor(bottom, .15rem) + 3rem);
   }
 }
-@media (min-width: 47rem) {
+@media (min-width: 70rem) {
   /* Wider screens: in the stock's column, the last trick first, the declarations or
    sweeps beside it. */
   .card-table-content > .card-deck-info > .card-accusi-row,

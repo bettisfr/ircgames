@@ -96,7 +96,7 @@ async function run(game, mode, seats) {
 }
 
 // The host copies the invitation link; whoever opens it sits straight at the table,
-// and the tab title tells the host that it is their move.
+// and the tab title tells the opening player that it is their move.
 async function invite() {
   const host = await openPlayer("chess", "invite-host");
   await host.getByRole("button", { name: "Create", exact: true }).click();
@@ -106,7 +106,11 @@ async function invite() {
   const guest = await openPlayer("chess", "invite-guest", link);
   await host.getByText("2/2 players").waitFor({ timeout: 15000 });
   await host.getByRole("button", { name: "Start" }).click();
-  await host.waitForFunction(() => document.title.startsWith("● Your turn"), null, { timeout: 10000 });
+  // The opening seat is drawn: either player may be the first to move.
+  await host.waitForFunction(() => JSON.parse(JSON.parse(sessionStorage.room).state).board !== null);
+  const starter = await host.evaluate(() => JSON.parse(JSON.parse(sessionStorage.room).state).starter);
+  const first = starter === 0 ? host : guest;
+  await first.waitForFunction(() => document.title.startsWith("● Your turn"), null, { timeout: 10000 });
   const guestTitle = await guest.title();
   results.push(`invite: guest seated from the link, host title "${await host.title()}", guest title "${guestTitle}"`);
   await Promise.all([host, guest].map(page => page.context().close()));

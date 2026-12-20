@@ -1,0 +1,15 @@
+.fleet-ship { display: block; width: 100%; height: auto; }
+.fleet-hull { fill: #a4b8cd; stroke: #293d59; stroke-width: 1.5; }
+.fleet-deck { fill: #5c7691; stroke: #293d59; stroke-width: 1; }
+.fleet-detail { fill: none; stroke: #ecf1f8; stroke-width: 1.5; stroke-linecap: round; }
+.fleet-cell { fill: none; stroke: #293d594d; stroke-width: 1; }
+.fleet-sunk .fleet-hull { fill: #ab5a63; stroke: #64313e; }
+.fleet-sunk .fleet-deck { fill: #753b4a; stroke: #64313e; }
+.naval-marker { display: block; width: 1.75rem; aspect-ratio: 1; }
+.naval-shot { fill: none; stroke: #eaf5ff; stroke-width: 2.5; stroke-linecap: round; }
+.naval-impact { fill: #9d283e; stroke: #f5998c; stroke-width: 1; }
+.naval-hit .naval-shot { stroke: #ffe3b0; stroke-width: 3; }
+.naval-board { display: block; width: 100%; max-width: 25rem; aspect-ratio: 1; }
+.naval-sea { fill: #294e72; }
+.naval-grid-line { fill: none; stroke: #7294b1; stroke-width: .7; }
+.naval-coord { fill: var(--muted); font: 10px system-ui, sans-serif; text-anchor: middle; }

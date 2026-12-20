@@ -1,7 +1,7 @@
 /* A card table's page: the measures every part takes, the page around the table, the
    grid of its parts (match line, stock's column, table, hand) and the felt.
    Measures: one card size for the table (--table-card), at every table (for two, for
-   four, scopone), and one for the hand (--hand-card, in hand.css). On a phone they
+   four, scopone), and one for the hand (--hand-card, in hand.css). In the compact layout they
    follow the screen's height so that everything fits on one screen; on wider screens
    they grow with the window, short of a screen too low to hold them. */
 /* The match line: the game's name and mode, then the score and the deal under way. */
@@ -48,7 +48,7 @@
 /* Team colors: blue for team A, amber for team B. */
 .card-team-a { --team: var(--team-a); }
 .card-team-b { --team: var(--team-b); }
-/* The grid of the parts. Phones: one column. Wider screens: the stock in a narrow
+/* The grid of the parts. Compact: one column. Wider screens: the stock in a narrow
    column beside the table, so the hand stays on screen. */
 .card-table-content { display: grid; gap: .75rem; }
 .card-table-content p { margin: 0; }
@@ -93,10 +93,10 @@
 .card-duel { grid-template-columns: minmax(0, 1fr); }
 .card-surface.card-duel { align-content: space-between; padding-block: 0; }
 .card-surface.card-duel .seat-list > li { margin-block: -1px; }
-@media (max-width: 46.99rem) {
+@media (width < 70rem) {
   /* As the hand's cards (hand.css), it grows with the screen's height: together they
      take what the page leaves, the table a little more than before the hand. */
-  #screen { --table-card: min(16vw, calc((100svh - 17.1rem - env(safe-area-inset-bottom)) * .151)); }
+  #screen { --table-card: clamp(2rem, min(16vw, calc((100svh - 17.1rem - env(safe-area-inset-bottom)) * .151)), 7.5rem); }
   main.table-page { --corner-room: 2rem; }
   /* The page around the table. */
   body:has(.card-table-content) .masthead { min-height: 0; padding-block: .45rem; margin-bottom: .6rem; }
@@ -129,8 +129,8 @@
     box-shadow: inset 0 0 1rem #0a132c99;
   }
 }
-@media (min-width: 47rem) {
-  #screen { --table-card: clamp(4rem, calc((100svh - 29rem) * .3), 7.5rem); }
+@media (min-width: 70rem) {
+  #screen { --table-card: clamp(4rem, calc((100svh - 29rem) * .3), 7.5rem); --card: clamp(5rem, 9.5svh, 7rem); }
   body:has(.card-table-content) .masthead { margin-bottom: 1rem; }
   #screen:has(.card-table-content) { padding: 1rem 1.25rem 1.1rem; }
   /* The dot and the settings on the heading's line, inside the same margins. */
@@ -142,28 +142,19 @@
   .card-table-content > * { grid-column: 1 / -1; }
   .card-table-content > .card-deck-info ~ .card-surface { grid-column: 2; }
   .card-team-table:has(> .card-cross) { padding-block: .45rem; }
-}
-@media (min-width: 64rem) and (min-height: 44rem) {
-  /* Large screens: the cards in hand and in the trick grow with the height of the
-   window, so a big monitor is not left with small cards in the middle. */
-  #screen:has(.card-table-content) { --card: clamp(5rem, 9.5svh, 7rem); }
-}
-@media (min-width: 70rem) {
-  /* Wide screens: the card table centered, the chat a floating button as on phones;
+
+
+  /* Wide screens: the card table centered, the chat a floating button as in the compact layout;
      the button sits in the margin beside the table, so no room is kept under it. */
-  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem); justify-content: center; max-width: none; }
+  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 1fr); justify-content: center; max-width: none; }
   .table-layout:has(.card-table-content):has(.chat-float) { padding-bottom: 0; }
   /* The page as wide as the table, so the settings at its top right end the heading's line. */
-  main.table-page:has(.card-table-content) { width: min(100% - 2rem, 46rem); }
+  main.table-page:has(.card-table-content) { width: min(100% - 2rem, clamp(46rem, 72vw, 58rem)); }
   main:has(.card-table-content) { padding-bottom: 1rem; }
-}
-@media (min-width: 80rem) {
-  .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem); }
-  main.table-page:has(.card-table-content) { width: min(100% - 2rem, 58rem); }
 }
 @media (width < 70rem) {
   /* Below the side chat's width, room under the hand for the round buttons at the
-   bottom corners (chat, last trick: widgets.css); on phones less, the buttons over the
+   bottom corners (chat, last trick: widgets.css); in the compact layout less, the buttons over the
    hand panel's lower corners (never its cards, which are centered). */
   .table-layout:has(.card-team-table, .card-duel):has(.chat:not([hidden])) {
     padding-bottom: calc(var(--corner-room, 3.5rem) + env(safe-area-inset-bottom));

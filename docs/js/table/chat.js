@@ -1,12 +1,12 @@
 import { element, labelWithIcon } from "../ui/controls.js";
 import { t } from "../i18n.js";
+import { desktopViewport as wide } from "../ui/layout.js";
 
 const chatClock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 
 const storageKey = "ircgames-chat";
-const wide = matchMedia("(min-width: 70rem)");
 const peekMs = 4000;
 const logKey = "ircgames-chat-log";
 const logLimit = 50;

@@ -35,5 +35,4 @@
 .connect-four-board .connect-four-disc { position: relative; z-index: 1; width: 83%; }
 .connect-four-slot.connect-four-last-move { box-shadow: inset 0 0 0 2px #ffd098; }
 .connect-four-slot.connect-four-winning { box-shadow: inset 0 0 0 3px #fff3cc; }
-.players .connect-four-disc { width: .9rem; flex: none; }
 .connect-four-board .connect-four-stroke { z-index: 2; }

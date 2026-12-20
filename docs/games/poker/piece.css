@@ -1,0 +1,13 @@
+.poker-chip, .poker-button { display: block; width: 3.5rem; aspect-ratio: 1; filter: drop-shadow(0 2px 2px #10132140); }
+.poker-chip { --chip: #ede3cb; --chip-text: #263345; }
+.poker-chip-5 { --chip: #b33449; --chip-text: #fff8e6; }
+.poker-chip-25 { --chip: #287759; --chip-text: #fff8e6; }
+.poker-chip-100 { --chip: #252c40; --chip-text: #fff8e6; }
+.poker-chip-500 { --chip: #7550a4; --chip-text: #fff8e6; }
+.poker-chip-body { fill: var(--chip); stroke: #171d2d; stroke-width: 1; }
+.poker-chip-edge { fill: none; stroke: var(--chip-text); stroke-width: 5; stroke-dasharray: 8 11.63; }
+.poker-chip-center { fill: var(--chip); stroke: var(--chip-text); stroke-width: .8; }
+.poker-chip-value { fill: var(--chip-text); font: 700 15px system-ui, sans-serif; text-anchor: middle; }
+.poker-button-body { fill: #f7f0dc; stroke: #afa38b; stroke-width: 1.5; }
+.poker-button-ring { fill: none; stroke: #263345; stroke-width: 1; }
+.poker-button-label { fill: #263345; font: 800 17px system-ui, sans-serif; text-anchor: middle; }

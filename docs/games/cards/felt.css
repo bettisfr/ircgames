@@ -113,18 +113,14 @@
 .card-surface .card-cross .seat-list > li.seat-team:nth-child(3) { left: 50%; top: var(--tag-top); transform: translateX(-50%); }
 .card-surface .card-cross .seat-list > li.seat-team:nth-child(2) { right: var(--tag-edge); top: 50%; transform: translate(50%, -50%) rotate(-90deg); }
 .card-surface .card-cross .seat-list > li.seat-team:nth-child(4) { left: var(--tag-edge); top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
-@media (min-width: 47rem) {
-  .card-fan > .card-face { width: 4.6rem; }
-  .card-trick-empty, .card-played .card-face { width: min(100%, 5rem); }
+@media (min-width: 70rem) {
+  .card-fan > .card-face { width: calc(var(--card) * .85); }
+  .card-trick-empty, .card-played .card-face { width: min(100%, calc(var(--card) * .93)); }
   .card-cross { width: min(100%, 36rem); }
   /* Scopone's ten places need the width the other games give to empty felt. */
   .card-cross.card-cross-fishing { width: min(100%, 42rem); }
 }
-@media (min-width: 64rem) and (min-height: 44rem) {
-  .card-fan > .card-face { width: calc(var(--card) * .85); }
-  .card-trick-empty, .card-played .card-face { width: min(100%, calc(var(--card) * .93)); }
-}
-@media (max-width: 46.99rem) {
+@media (width < 70rem) {
   .card-played figcaption { min-height: 1lh; }
   /* Every trick slot reserves the same two lines for player names. */
   .card-trick-grid .card-played figcaption { height: 2lh; min-height: 2lh; align-items: start; }

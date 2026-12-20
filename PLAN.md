@@ -14,6 +14,7 @@ The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and 
 
 ## Architecture
 
+- The interface has two responsive layouts: compact below `70rem`, desktop from `70rem`. Components scale fluidly within each layout; JavaScript observes the shared breakpoint in `docs/js/ui/layout.js`.
 - The platform shares its catalog, lobby, tables, seats, teams, start flow and reconnection behavior across games.
 - Each game declares its modes and seat layouts, validates and applies actions, provides a view for each player, and determines when play ends. Each title supplies its own game interface.
 - A public IRC lobby is used for discovery. A browser asks about open tables for a selected game, and hosts reply directly. Each table uses a temporary IRC channel. Updates carry a revision so clients can recognize stale actions.
@@ -28,5 +29,31 @@ The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and 
 3. Complete tic-tac-toe and verify valid turns, wins, draws and recovery after a reload.
 4. Verify that Othello, chess, Italian checkers, Go and Connect Four reuse the lobby and table with their own rules and interfaces. Recover large board states after a browser reload.
 5. Verify the four card games use the shared table, including four-seat seating, team scoring, private hand delivery and reconnecting to a deal.
+
+## Planned games
+
+Agreed on 2026-12-20. Implement the games in the order listed within each group; no priority between groups has been set.
+
+### Board and tile games
+
+1. [ ] Domino
+2. [ ] Mulino (Nine Men's Morris)
+3. [ ] Battaglia navale (Battleship)
+
+### Italian-deck card games
+
+1. [ ] Rubamazzo
+2. [ ] Asso pigliatutto
+3. [ ] Traversone
+
+### French-deck card games
+
+1. [ ] Scala 40
+2. [ ] Ramino
+3. [ ] Burraco
+4. [ ] Texas Hold’em
+5. [ ] Poker classico
+
+Build shared French-deck support, including jokers and distinct copies of cards for games using multiple decks. Reuse hand ordering and combination controls across Scala 40, Ramino and Burraco, and betting controls across the two poker games. Define the exact rules and variants before implementing each title.
 
 See the [README](README.md) for the local setup and acceptance test.

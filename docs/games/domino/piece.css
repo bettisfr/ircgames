@@ -1,0 +1,7 @@
+.domino-tile { display: block; width: 3rem; aspect-ratio: 1 / 2; filter: drop-shadow(0 2px 2px #10132138); }
+.domino-body { fill: #fff3d9; stroke: #b7a481; stroke-width: 1.5; }
+.domino-dot { fill: #222638; }
+.domino-divider { fill: none; stroke: #b7a481; stroke-width: 1; }
+.domino-pin { fill: #ae8847; }
+.domino-back .domino-body { fill: #303342; stroke: #666b7d; }
+.domino-back-rim { fill: none; stroke: #5a6073; stroke-width: 1; }

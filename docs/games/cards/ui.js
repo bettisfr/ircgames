@@ -14,6 +14,7 @@ import { callMeaning, callName, callsFor } from "./parlate.js";
 import { dealTable } from "./deal-table.js";
 import { seatRound } from "../../js/ui/seats.js";
 import { t } from "../../js/i18n.js";
+import { desktopViewport } from "../../js/ui/layout.js";
 
 // Whether the player keeps the last trick open, across redraws.
 let lastTrickOpen = false;
@@ -534,7 +535,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       picker.append(groups);
       // On a phone what the chosen call means goes in the calls' box above the table:
       // a line under the chips would push the page past the screen.
-      if (callNotes && matchMedia("(max-width: 46.99rem)").matches) {
+      if (callNotes && !desktopViewport.matches) {
         callControls.append(picker);
         callNotes.append(meaning);
       } else callControls.append(picker, meaning);

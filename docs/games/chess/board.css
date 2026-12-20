@@ -66,7 +66,6 @@
 }
 .chess-controls:not(:empty) { margin-top: .55rem; }
 .chess-promotion {
-  box-sizing: border-box;
   width: min(25rem, calc(100% - 2rem));
   padding: clamp(.85rem, 4vw, 1.4rem);
   background: var(--panel);
@@ -76,7 +75,7 @@
   box-shadow: 0 1rem 3rem #14112659;
 }
 .chess-promotion::backdrop { background: #14112666; }
-.chess-promotion h2, #screen .chess-promotion h2 { margin: 0 0 .75rem; }
+.chess-promotion h2 { margin: 0 0 .75rem; }
 .chess-promotion-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-bottom: .85rem; }
 .chess-promotion-piece { display: grid; place-items: center; padding: .4rem; }
 .chess-promotion-piece .chess-piece { width: min(100%, 2.2rem); }

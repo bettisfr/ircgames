@@ -1,0 +1,8 @@
+.mill-piece { display: block; width: 2rem; aspect-ratio: 1; --mill-fill: #1d2332; --mill-edge: #70768b; }
+.mill-white { --mill-fill: #fff2da; --mill-edge: #9c8058; }
+.mill-disc { fill: var(--mill-fill); stroke: var(--mill-edge); stroke-width: 1.5; }
+.mill-ring { fill: none; stroke: var(--mill-edge); stroke-width: .8; }
+.mill-board { display: block; width: 100%; max-width: 25rem; aspect-ratio: 1; }
+.mill-wood { fill: #e2c399; stroke: #b89469; stroke-width: 2; }
+.mill-lines { fill: none; stroke: #71553d; stroke-width: 2.5; }
+.mill-point { fill: #71553d; }

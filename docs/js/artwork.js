@@ -1,7 +1,9 @@
 import { webGames as games } from "../games/web.js";
 import { chessPiece } from "../games/chess/piece.js";
 import { cardFace, createCardBack, suits } from "./cards/piacentine.js";
+import { createFrenchCard, createFrenchJoker, createFrenchBack, frenchSuits } from "./cards/french.js";
 import { element } from "./ui/controls.js";
+import { renderPlannedArtwork } from "./artwork-planned.js";
 
 const deck = document.querySelector("#deck");
 document.querySelector(".back-sample").prepend(createCardBack());
@@ -16,7 +18,28 @@ for (const suit of suits) {
 }
 
 const boards = document.querySelector("#boards");
+const frenchDeck = document.querySelector("#french-deck");
+for (const suit of frenchSuits) {
+  const section = element("section", "", "showcase-suit");
+  const heading = element("h3", suit.name);
+  heading.lang = "it";
+  const row = element("div", "", "deck-row french-deck-row");
+  for (let rank = 1; rank <= 13; rank++) {
+    const card = createFrenchCard(suit.id, rank);
+    const figure = element("figure", "", "deck-card");
+    figure.append(card, element("figcaption", card.getAttribute("aria-label")));
+    row.append(figure);
+  }
+  section.append(heading, row);
+  frenchDeck.append(section);
+}
+for (const card of [createFrenchJoker(), createFrenchJoker(true), createFrenchBack(), createFrenchBack(true)]) {
+  const figure = element("figure", "", "deck-card");
+  figure.append(card, element("figcaption", card.getAttribute("aria-label")));
+  document.querySelector("#french-extras").append(figure);
+}
 const samples = { tris: [0, 4, 8], othello: [26, 18], chess: ["e2e4"], "connect-four": [2, 1, 4, 2, 3, 3, 1, 5, 3] };
+renderPlannedArtwork();
 
 for (const [id, game] of Object.entries(games)) {
   if (game.category !== "board") continue;

@@ -1,5 +1,5 @@
 /* The hand: the own cards, as wide as in a full hand (--hand-full cards) and at most
-   --hand-card each, so a hand keeps its place as it empties; on phones a hand of more
+   --hand-card each, so a hand keeps its place as it empties; in the compact layout a hand of more
    than five takes two even rows (5 + 5, 5 + 4). Beside it, in briscola for four once
    the stock is gone, the partner's cards. */
 .card-hand-grid {
@@ -37,9 +37,9 @@
 }
 .card-hand > .card-partner-hand > .card-fan { display: flex; flex-wrap: nowrap; justify-content: center; gap: .3rem; }
 .card-hand > .card-partner-hand > .card-fan > .card-face { flex: none; width: 3.4rem; }
-@media (max-width: 46.99rem) {
+@media (width < 70rem) {
   .card-hand-grid {
-    --hand-card: min(4.4rem, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151));
+    --hand-card: clamp(2rem, min(18vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)), 8rem);
     --hand-gap: .4rem;
     grid-template-columns: repeat(var(--hand-half, 5),
       min(var(--hand-card), calc((100% - (var(--hand-full-half, 5) - 1) * var(--hand-gap)) / var(--hand-full-half, 5))));
@@ -50,17 +50,6 @@
   .card-hand > .card-partner-hand > .card-fan > .card-face { width: 2.3rem; }
   .card-table-content .card-hand > .card-partner-hand > h2 { font-size: .68rem; }
 }
-@media (min-width: 47rem) {
-  .card-hand-grid { --hand-card: 5.4rem; --hand-gap: .55rem; }
-}
-@media (min-width: 64rem) and (min-height: 44rem) {
+@media (min-width: 70rem) {
   .card-hand-grid { --hand-card: var(--card); --hand-gap: .7rem; }
-}
-@media (47rem <= width < 70rem) and (orientation: portrait) {
-  /* In portrait, a tablet has room for two rows of generously sized cards. */
-  .card-hand-grid {
-    --hand-card: clamp(5.4rem, 12vw, 8rem);
-    grid-template-columns: repeat(var(--hand-half, 5),
-      min(var(--hand-card), calc((100% - (var(--hand-full-half, 5) - 1) * var(--hand-gap)) / var(--hand-full-half, 5))));
-  }
 }

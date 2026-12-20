@@ -7,6 +7,7 @@ import { tableChat } from "./chat.js";
 import { myTurn, renderTable, seatArrivalMs } from "./view.js";
 import { configuredEndpoint, customEndpoint, tabNick } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
+import { desktopViewport as wide } from "../ui/layout.js";
 import { createTable } from "./core.js";
 import { onLanguageChange, t } from "../i18n.js";
 import { readableName } from "../names.js";
@@ -209,7 +210,6 @@ function render() {
 // On a wide screen the board takes the height that the rest of the page leaves it:
 // what sits above and below it is measured (it differs by game, and with the
 // controls of the moment), and the CSS sizes the board from it (--board-chrome).
-const wide = matchMedia("(min-width: 47rem)");
 const boards = ".board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board";
 // A row of buttons with its margin above (4.45rem).
 const actionsRoom = 4.45 * parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -240,6 +240,8 @@ function fitBoard() {
   screen.style.setProperty("--board-chrome", `${boardChrome.value}px`);
 }
 addEventListener("resize", fitBoard);
+// Some controls move between the compact and desktop layouts.
+wide.addEventListener("change", render);
 
 render();
 onLanguageChange(() => {

@@ -1,5 +1,6 @@
 :root {
   --checkers-dark-square: #78543e;
+  --exit-red: #e0566b;
   --win-bg: #163d30;
   --win-ink: #c4f4d8;
   --win-border: #4b9b74;
@@ -32,6 +33,7 @@
   --board: min(100%, 40rem, max(18rem, 100svh - 15rem));
 }
 :root[data-theme="light"] {
+  --exit-red: #c0283f;
   --win-bg: #dbf4e3;
   --win-ink: #174e34;
   --win-border: #74ac89;
@@ -159,13 +161,13 @@ main.table-page { width: min(100% - 2rem, 78rem); }
 .identity-chip {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   gap: .55rem;
   padding: .4rem .65rem;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--panel);
 }
-.identity-chip { min-width: 0; }
 .identity-chip a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; font-weight: 650; }
 .identity-chip a:hover { color: var(--o); }
 .text-link { color: var(--o); text-underline-offset: .2em; }
@@ -215,7 +217,7 @@ button:disabled, input:disabled { cursor: default; opacity: .58; }
   align-items: end;
   margin-block: clamp(1.25rem, 6vw, 4rem) clamp(1.5rem, 4vw, 2.5rem);
 }
-@media (min-width: 52rem) {
+@media (min-width: 70rem) {
   .catalog-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 23rem); }
 }
 .catalog-intro h1 small { font-size: .58em; white-space: nowrap; }
@@ -236,7 +238,7 @@ button:disabled, input:disabled { cursor: default; opacity: .58; }
 .profile-hint { margin: 0; font-size: .84rem; }
 .profile-status { font-size: .88rem; }
 .profile-status:empty { display: none; }
-.game-list, .rooms, .players { list-style: none; padding: 0; }
+.game-list, .rooms { list-style: none; padding: 0; }
 .game-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: clamp(.85rem, 3vw, 1.4rem); }
 .game-card {
   display: block;
@@ -363,10 +365,11 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.control-icon-exit { color: var(--exit-red); }
 .game-play .control-icon { width: .9rem; height: .9rem; }
-/* Narrow screens: two compact cards per row instead of one tall card per screen. */
-@media (max-width: 40rem) {
-  .game-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+/* Compact catalog: at least two cards per row, adding columns as space allows. */
+@media (width < 70rem) {
+  .game-list { grid-template-columns: repeat(auto-fill, minmax(min(calc((100% - .65rem) / 2), 16rem), 1fr)); gap: .65rem; }
   .game-list .game-art { aspect-ratio: 4 / 3; }
   .game-list .game-art .mini-board, .game-list .game-art.preview-go .go-board { width: clamp(4.5rem, 26vw, 7rem); }
   .game-list .game-art .mini-card { width: clamp(2.2rem, 11vw, 3.2rem); }
@@ -375,6 +378,15 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   .game-meta { margin-top: .3rem; }
   .game-play { display: none; }
   .game-mode { font-size: .8rem; }
+}
+
+@media (min-width: 70rem) {
+  main.catalog { width: min(100% - 3rem, 78rem); }
+  .catalog > .masthead { margin-bottom: 1.5rem; }
+  .catalog-intro { align-items: center; margin-block: 0 1.5rem; }
+  .catalog-intro h1 { font-size: 2rem; }
+  .catalog .game-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+  .catalog .game-category + .game-category { margin-top: 1.5rem; }
 }
 
 .rooms { display: grid; gap: .6rem; }
@@ -437,7 +449,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 #screen .waiting-art .mini-card { width: clamp(2.1rem, 8vw, 3rem); }
 .waiting-status { margin-top: .75rem; font-size: .9rem; }
 /* Each seat needs room for its label, name and the bot menu: two seats a row, four
-   as a two-by-two, one a row on a phone. */
+   as a two-by-two, one a row in the compact layout. */
 .waiting-seats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -446,7 +458,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   padding: 0;
   list-style: none;
 }
-/* Two teams: a box each, side by side (one above the other on a phone), its seats inside. */
+/* Two teams: a box each, side by side (one above the other in the compact layout), its seats inside. */
 .waiting-teams {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -485,15 +497,16 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   display: grid;
   place-items: center;
   flex: 0 0 2.2rem;
+  font-weight: 700;
+  color: var(--accent-ink);
   height: 2.2rem;
   border-radius: .5rem;
   background: var(--surface);
 }
 .waiting-seat-token > * { width: 1.35rem; }
-.waiting-seat-details { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.waiting-seat-details { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .waiting-seat-label { color: var(--muted); font-size: .82rem; }
 /* Taken seats are solid, yours stands out, free ones are dashed and faint. */
-.waiting-seat-token { font-weight: 700; color: var(--accent-ink); }
 .waiting-seats .waiting-seat-taken .waiting-seat-token,
 .waiting-seats .waiting-seat-bot .waiting-seat-token { background: var(--o); }
 .waiting-seats .waiting-seat-mine { border: 2px solid var(--o); background: var(--turn-bg); padding: calc(.65rem - 1px) calc(.75rem - 1px); }
@@ -501,18 +514,21 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .waiting-seats .waiting-seat-open { background: transparent; border-style: dashed; }
 .waiting-seats .waiting-seat-open .waiting-seat-token { background: transparent; border: 1px dashed var(--border); }
 .waiting-seats .waiting-seat-open strong { color: var(--muted); font-weight: 500; }
-.players { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem .75rem; }
-.players li {
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  border: 1px solid var(--border);
-  padding: .3rem .6rem;
-  border-radius: .5rem;
-  overflow-wrap: anywhere;
+/* Waiting room: a seat's bot button sits at its right end. */
+.waiting-seats li > button { margin-inline-start: auto; flex: none; padding: .35rem .6rem; font-size: .85rem; }
+/* The menu of bot levels, under its button. */
+.bot-menu { position: relative; margin-inline-start: auto; flex: none; }
+.bot-menu-toggle { padding: .35rem .6rem; font-size: .85rem; }
+.bot-menu-toggle::after { content: "▾"; margin-inline-start: .15rem; font-size: .75em; }
+.bot-menu-list {
+  position: absolute; inset: calc(100% + .3rem) 0 auto auto; z-index: 5;
+  display: grid; min-width: 10rem; padding: .3rem;
+  border: 1px solid var(--border); border-radius: .6rem; background: var(--panel);
+  box-shadow: 0 .6rem 1.4rem rgb(0 0 0 / .28);
 }
-.players .mark { width: .9rem; flex: none; }
-.players .current-player { border-color: var(--o); }
+.bot-menu-list[hidden] { display: none; }
+.bot-menu-item { padding: .5rem .7rem; border: 0; border-radius: .4rem; background: none; color: inherit; font: inherit; text-align: start; }
+.bot-menu-item:hover, .bot-menu-item:focus-visible { background: var(--field); }
 .game-status {
   display: flex;
   align-items: center;
@@ -524,6 +540,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   border-radius: .6rem;
   font-weight: 700;
 }
+.game-status.game-status-quiet { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .your-turn {
   background: var(--o);
   color: var(--accent-ink);
@@ -546,26 +563,6 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   animation: turn-hourglass 1.8s ease-in-out infinite;
 }
 @keyframes turn-hourglass { 0%, 62% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
-.board {
-  width: min(100%, 22rem);
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  position: relative;
-  margin-top: .8rem;
-}
-.cell {
-  min-height: 0;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  margin: 3px;
-  padding: 0;
-  border-radius: .75rem;
-}
-.cell:disabled { opacity: 1; }
-.cell.last-move:has(.mark-x) { --move-color: var(--x); }
-.cell.last-move:has(.mark-o) { --move-color: var(--o); }
-.cell.last-move { border-color: var(--move-color); box-shadow: inset 0 0 0 2px var(--move-color); }
 .mark { position: relative; display: inline-block; width: 54%; aspect-ratio: 1; }
 .mark-x::before, .mark-x::after {
   content: "";
@@ -597,8 +594,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 @keyframes draw-line { from { transform: translateY(-50%) rotate(var(--angle)) scaleX(0); } }
 .chat-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .65rem; }
 .chat-heading h2 { margin: 0; white-space: nowrap; }
-.chat-toggle { flex: none; white-space: nowrap; }
-.chat-toggle { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.2rem; padding: .25rem .7rem; font-size: .86rem; }
+.chat-toggle { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.2rem; padding: .25rem .7rem; font-size: .86rem; }
 .chat-unread {
   min-width: 1.35rem;
   padding: 0 .35rem;
@@ -641,7 +637,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   .table-layout:has(.match-heading) .chat ol { flex: 1; max-height: none; }
 }
 .chat-fab, .chat-peek { display: none; }
-@media (max-width: 46.99rem) {
+@media (width < 70rem) {
   #screen { padding-inline: .85rem; }
 }
 /* The chat as a sheet over the game, opened from a floating button: on screens too
@@ -649,7 +645,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .table-layout:has(.chat-float:not([hidden])) { padding-bottom: 4.5rem; }
 .chat.chat-float {
   position: fixed;
-  inset: auto .5rem 0;
+  inset: auto max(.5rem, calc((100% - 32rem) / 2)) 0;
   z-index: 30;
   max-height: min(70svh, 32rem);
   display: flex;
@@ -725,10 +721,6 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .table-invite p, .table-rules p { margin: 0; font-size: .9rem; }
 #screen .table-rules h2 { margin: 0; font-size: 1rem; }
 .table-invite-link { width: 100%; font-size: .85rem; }
-@media (max-width: 30rem) {
-  .profile input:focus-visible { outline-offset: 1px; }
-  .masthead { gap: .6rem; }
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -748,8 +740,8 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .table-create-actions { margin-top: 1rem; }
 .table-create-actions > button { flex: 1; max-width: 30rem; }
 #screen:has(.table-create) > .actions:empty { display: none; }
-@media (max-width: 46.99rem) {
-  /* Phones: no picture; the button to create stays at the screen's bottom while the
+@media (width < 70rem) {
+  /* Compact: no picture; the button to create stays at the screen's bottom while the
      choices and the tables scroll by; a table's buttons under its facts. */
   #screen:has(.table-create) .game-entry-art { display: none; }
   /* Its section lets the button stick over the whole page, not only over its part. */
@@ -764,7 +756,7 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   .table-open .rooms li > button, .table-open .room-teams { flex: 1 1 100%; }
   .table-open .room-teams > button { flex: 1; }
 }
-@media (min-width: 60rem) {
+@media (min-width: 70rem) {
   /* Wide screens: two columns, the picture, the rules and the new table at the left,
      the open tables at the right. */
   .table-layout:has(.table-create):has(.chat[hidden]) { max-width: 72rem; }
@@ -778,9 +770,9 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .table-options { display: grid; gap: .7rem; width: min(100%, 30rem); margin-top: .9rem; }
 .table-option { display: grid; gap: .35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .table-option legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: .92rem; }
-/* The choices of an option on one line: they share the width and stay unbroken. */
-.table-option-choices { display: flex; flex-wrap: nowrap; gap: .3rem; }
-.table-option-choice { flex: 0 1 auto; min-width: 0; min-height: 2.3rem; padding: .3rem clamp(.45rem, 2vw, .8rem); font-size: .9rem; white-space: nowrap; }
+/* Option labels wrap naturally when a row runs out of space. */
+.table-option-choices { display: flex; flex-wrap: wrap; gap: .3rem; }
+.table-option-choice { flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 2.3rem; padding: .3rem clamp(.45rem, 2vw, .8rem); font-size: .9rem; white-space: normal; }
 .table-option-choice[aria-pressed="true"] { background: var(--o); border-color: var(--o); color: var(--accent-ink); font-weight: 700; }
 .waiting-options { margin-top: .25rem; color: var(--muted); font-size: .9rem; }
 /* The IRC server in the settings, and the dialog that changes it. */
@@ -801,156 +793,13 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .server-url-label { margin-top: .4rem; font-weight: 700; font-size: .92rem; }
 .server-dialog input { width: 100%; }
 .server-hint { font-size: .86rem; }
-/* During a match: the game's name and its mode on one line, compact. */
-.match-heading { display: flex; justify-content: space-between; align-items: center; gap: .65rem; margin-bottom: .7rem; }
-.match-heading .waiting-count { flex: none; margin: 0; }
-#screen .match-heading h1 { margin: 0; font-size: 1.7rem; line-height: 1.15; }
-@media (max-width: 46.99rem) {
-  #screen .match-heading { margin-bottom: .5rem; }
-  #screen .match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
-}
-/* A match in progress, any game: less room around the table so the board fits. */
-@media (min-width: 47rem) {
-  body:has(.match-heading) .masthead { margin-bottom: 1rem; }
-  #screen:has(.match-heading) { padding: 1rem 1.25rem 1.1rem; }
-  #screen:has(.match-heading) .actions { margin-top: .8rem; }
-}
-@media (max-width: 46.99rem) {
-  body:has(.match-heading) .masthead { min-height: 0; padding-block: .45rem; margin-bottom: .6rem; }
-  #screen:has(.match-heading) { padding: .7rem; }
-  main:has(.match-heading) { padding-bottom: .6rem; }
-  .table-layout:has(.match-heading):has(.chat) { padding-bottom: 0; }
-  /* The chat button sits to the right of the actions. */
-  #screen:has(.match-heading) .actions { margin-top: .6rem; padding-inline-end: 4.5rem; }
-}
-/* Wider screens, every game: names, turn, board and controls stacked (the chat
-   sits on the right), the board as big as the height left by what sits above
-   and below it, which differs a little by game. */
-@media (min-width: 47rem) {
-  #screen { --board: min(100%, 40rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
-  #screen:has(.connect-four-board) { --board-chrome: 24.8rem; }
-  #screen:has(.chess-board) { --board-chrome: 24.5rem; }
-  #screen:has(.othello-board), #screen:has(.go-board) { --board-chrome: 28rem; }
-  #screen:has(.checkers-board) { --board-chrome: 32.5rem; }
-}
-/* Wider screens, board games: the game panel only as wide as its board, the
-   chat right beside it and the two centered, rather than a small board alone
-   in a wide, half empty panel. */
-@media (min-width: 47rem) {
-  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
-    grid-template-columns: auto minmax(15rem, 19rem);
-    justify-content: center;
-  }
-  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)):has(.chat[hidden]) {
-    grid-template-columns: auto;
-    max-width: none;
-  }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
-    --board: min(54rem, 100vw - 30rem, max(18rem, 100svh - var(--board-chrome, 27.5rem)));
-    width: calc(var(--board) + 2.6rem);
-    padding-inline: 1.3rem;
-  }
-  #screen:has(> .board) { --board: min(30rem, 100vw - 30rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
-  #screen > .board { width: var(--board); }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .game-status:not(.game-status-quiet) { width: 100%; }
-}
-/* Tablets have a full-width table and the same floating chat as phones. */
-@media (47rem <= width < 70rem) {
-  .table-layout, .table-layout:has(.chat[hidden]),
-  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)),
-  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)):has(.chat[hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: none;
-    justify-items: center;
-  }
-  #screen { width: min(100%, 56rem); }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
-    --board: min(54rem, 100vw - 5rem, max(18rem, 100svh - var(--board-chrome, 27.5rem)));
-    width: min(100%, calc(var(--board) + 2.6rem));
-  }
-  #screen:has(> .board) { --board: min(30rem, 100vw - 5rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
-  .chat.chat-float { inset-inline: max(.5rem, calc((100% - 32rem) / 2)); }
-  .table-layout:has(.match-heading) #screen { padding-bottom: 1.1rem; }
-}
-/* Wider screens, a board game in progress: a slimmer masthead and tighter rows,
-   all for the board. */
-@media (min-width: 47rem) {
-  body:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .masthead { min-height: 0; padding-block: .5rem; margin-bottom: .7rem; }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) { padding-block: .9rem 1rem; }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .match-heading { margin-bottom: .5rem; }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .actions { margin-top: .6rem; }
-}
-@media (min-width: 47rem) {
-  #screen:has(> .connect-four-board), #screen:has(> .board) { --board-chrome: 18rem; }
-  #screen:has(> .chess-board) { --board-chrome: 20rem; }
-  #screen:has(> .othello-board) { --board-chrome: 21.4rem; }
-  #screen:has(> .go-board) { --board-chrome: 21.8rem; }
-  #screen:has(> .checkers-board) { --board-chrome: 26rem; }
-}
-/* A game's own controls in an .actions row right before the shared one (Go's
-   pass): both on one line. */
-#screen > .actions:has(+ .actions) { display: inline-flex; vertical-align: top; margin-inline-end: .35rem; }
-#screen > .actions:has(+ .actions) + .actions { display: inline-flex; vertical-align: top; }
-@media (max-width: 46.99rem) {
-  #screen > .actions:has(+ .actions), #screen > .actions:has(+ .actions) + .actions { padding-inline-end: 0; }
-}
-/* "Leave the table" in the match heading: small, right before the mode. */
-.match-heading .match-leave { margin-inline-start: auto; padding: .3rem .65rem; font-size: .85rem; gap: .35rem; min-height: 0; }
-.match-heading h1 { min-width: 0; }
-.match-heading .match-leave { white-space: nowrap; flex: none; }
-@media (max-width: 46.99rem) {
-  .match-heading .match-leave { padding: .35rem .6rem; }
-}
-/* Phones, a match in progress: the table almost to the screen's edges. */
-@media (max-width: 46.99rem) {
-  main.table-page:has(.match-heading) { width: calc(100% - .8rem); }
-}
-/* Waiting room: a seat's bot button sits at its right end. */
-.waiting-seats li > button { margin-inline-start: auto; flex: none; padding: .35rem .6rem; font-size: .85rem; }
-.waiting-seat-details { flex: 1; }
-/* The menu of bot levels, under its button. */
-.bot-menu { position: relative; margin-inline-start: auto; flex: none; }
-.bot-menu-toggle { padding: .35rem .6rem; font-size: .85rem; }
-.bot-menu-toggle::after { content: "▾"; margin-inline-start: .15rem; font-size: .75em; }
-.bot-menu-list {
-  position: absolute; inset: calc(100% + .3rem) 0 auto auto; z-index: 5;
-  display: grid; min-width: 10rem; padding: .3rem;
-  border: 1px solid var(--border); border-radius: .6rem; background: var(--panel);
-  box-shadow: 0 .6rem 1.4rem rgb(0 0 0 / .28);
-}
-.bot-menu-list[hidden] { display: none; }
-.bot-menu-item { padding: .5rem .7rem; border: 0; border-radius: .4rem; background: none; color: inherit; font: inherit; text-align: start; }
-.bot-menu-item:hover, .bot-menu-item:focus-visible { background: var(--field); }
-/* Board games: the seats above the board (assets/seats.css), no flag slot. */
-.board-seat-strip { margin-bottom: .5rem; }
-.board-seat-strip .seat-list > li { grid-template-columns: auto minmax(0, 1fr) 0 auto; }
-.game-status.game-status-quiet { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Leaving a table: the door in red, wherever it is. */
-:root { --exit-red: #e0566b; }
-:root:is([data-theme="light"]) { --exit-red: #c0283f; }
-.control-icon-exit { color: var(--exit-red); }
-.match-leave { color: #fff; background: #b42e48; border-color: #b42e48; }
-.match-leave .control-icon-exit { color: currentColor; }
-.match-leave:hover:not(:disabled) { background: #a3263e; border-color: #a3263e; }
 
-@media (min-width: 70rem) {
-  main.catalog { width: min(100% - 3rem, 78rem); }
-  .catalog > .masthead { margin-bottom: 1.5rem; }
-  .catalog-intro { align-items: center; margin-block: 0 1.5rem; }
-  .catalog-intro h1 { font-size: 2rem; }
-  .catalog .game-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
-  .catalog .game-category + .game-category { margin-top: 1.5rem; }
-}
-/* The active table has its own workspace, with the controls above the play area. */
-#screen:has(.match-heading) { border: 0; background: transparent; padding-inline: 0; }
-#screen:has(.match-heading) .match-heading { padding-bottom: .65rem; border-bottom: 1px solid var(--border); }
-@media (max-width: 46.99rem) {
-  main.table-page:has(.match-heading) { width: calc(100% - 1.4rem); }
-}
-/* A match in progress, on every screen: one line at the top. "Games" goes ("Leave" is
-   in the heading) and so does the name (the seats say "You"); the connection's dot and
-   the settings stay, at the right of the heading's line. */
+/* Active matches: the page, its compact heading and the shared controls. Board
+   layout is in boards.css; card-table layout is in games/cards/table.css. */
 main.table-page:has(.match-heading) { position: relative; }
+html:has(.match-heading) { scrollbar-gutter: stable; }
+#screen:has(.match-heading) { border: 0; background: transparent; padding-inline: 0; }
+/* The connection and settings sit at the right of the match heading. */
 body:has(.match-heading) .masthead {
   position: absolute; z-index: 6; top: 0; right: 0;
   min-height: 0; gap: .35rem; padding: 0; margin: 0; border: 0;
@@ -959,7 +808,35 @@ body:has(.match-heading) .masthead .back-to-catalog,
 body:has(.match-heading) .masthead .identity-chip a { display: none; }
 body:has(.match-heading) .masthead .identity-chip { padding: .55rem; border: 0; background: none; }
 body:has(.match-heading) .masthead .settings-toggle { width: 2.3rem; height: 2.3rem; }
+.match-heading { display: flex; justify-content: space-between; align-items: center; gap: .65rem; margin-bottom: .7rem; }
+.match-heading .waiting-count { flex: none; margin: 0; }
 #screen .match-heading { min-height: 2.3rem; padding-inline-end: 5rem; }
-/* A table: room kept for the scrollbar where there is one (desktop browsers), so a page
-   that scrolls is as wide as one that does not. */
-html:has(.match-heading) { scrollbar-gutter: stable; }
+#screen:has(.match-heading) .match-heading { padding-bottom: .65rem; border-bottom: 1px solid var(--border); }
+.match-heading h1 { min-width: 0; }
+#screen .match-heading h1 { margin: 0; font-size: 1.7rem; line-height: 1.15; }
+.match-heading .match-leave {
+  margin-inline-start: auto; padding: .3rem .65rem; font-size: .85rem;
+  gap: .35rem; min-height: 0; white-space: nowrap; flex: none;
+}
+.match-leave { color: #fff; background: #b42e48; border-color: #b42e48; }
+.match-leave .control-icon-exit { color: currentColor; }
+.match-leave:hover:not(:disabled) { background: #a3263e; border-color: #a3263e; }
+/* A game's controls (such as Go's pass) and the shared actions share a line. */
+#screen > .actions:has(+ .actions) { display: inline-flex; vertical-align: top; margin-inline-end: .35rem; }
+#screen > .actions:has(+ .actions) + .actions { display: inline-flex; vertical-align: top; }
+@media (min-width: 70rem) {
+  #screen:has(.match-heading) { padding-block: 1rem 1.1rem; }
+  #screen:has(.match-heading) .actions { margin-top: .8rem; }
+}
+@media (width < 70rem) {
+  main.table-page:has(.match-heading) { width: calc(100% - 1.4rem); }
+  main:has(.match-heading) { padding-bottom: .6rem; }
+  #screen:has(.match-heading) { padding-block: .7rem; }
+  .table-layout:has(.match-heading):has(.chat) { padding-bottom: 0; }
+  #screen .match-heading { margin-bottom: .5rem; }
+  #screen .match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
+  .match-heading .match-leave { padding: .35rem .6rem; }
+  /* Room beside the actions for the chat button. */
+  #screen:has(.match-heading) .actions { margin-top: .6rem; padding-inline-end: 4.5rem; }
+  #screen > .actions:has(+ .actions), #screen > .actions:has(+ .actions) + .actions { padding-inline-end: 0; }
+}

@@ -1,6 +1,6 @@
 /* The stock's corner: the deck with its count and the trump under it, the trump's
    name, the cards just drawn; in tressette for two the drawn cards lie on the table.
-   Phones: a row above the table. Wider screens: a narrow column beside it. */
+   Compact: a row above the table. Wider screens: a narrow column beside it. */
 .card-deck-info {
   position: relative;
   display: flex;
@@ -74,7 +74,7 @@
 @keyframes card-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
 /* A card back flying from the deck to another player's seat. */
 .card-draw-back { position: fixed; z-index: 30; width: 2.4rem; translate: -50% -50%; pointer-events: none; }
-@media (max-width: 46.99rem) {
+@media (width < 70rem) {
   .card-deck-info { flex-wrap: nowrap; gap: .7rem; }
   /* The same height in every game, so the table starts at the same place. */
   .card-table-content > .card-deck-info,
@@ -92,7 +92,7 @@
   .card-draws figcaption { max-width: 3rem; }
   .card-duel .card-duel-draw { width: calc(var(--table-card) * .8); }
 }
-@media (min-width: 47rem) {
+@media (min-width: 70rem) {
   .card-table-content > .card-deck-info {
     grid-column: 1;
     flex-direction: column;

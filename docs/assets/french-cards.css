@@ -1,0 +1,30 @@
+.french-card {
+  display: block;
+  width: 100%;
+  aspect-ratio: 76 / 106;
+  border: 1px solid #c9c4b8;
+  border-radius: .45rem;
+  background: #fffdf8;
+  box-shadow: 0 2px 5px #10132130;
+  overflow: hidden;
+}
+.french-red { color: #b82038; }
+.french-black { color: #182638; }
+.french-index { fill: currentColor; font: 700 12px Georgia, serif; }
+.french-court-frame { fill: #f7e8c8; stroke: #b89a56; stroke-width: .6; }
+.french-court-coat { fill: #314c76; stroke: #172a46; stroke-width: .6; }
+.french-red .french-court-coat { fill: #a4263c; stroke: #671a2a; }
+.french-court-gold { fill: #dfb34f; stroke: #8c651d; stroke-width: .5; }
+.french-court-skin { fill: #f5d6b3; stroke: #9c7254; stroke-width: .5; }
+.french-court-hair { fill: #2f2930; }
+.french-court-detail { fill: none; stroke: #342b30; stroke-width: .65; stroke-linecap: round; }
+.french-court-sceptre { fill: none; stroke: #8c651d; stroke-width: 1.1; stroke-linecap: round; }
+.french-joker-symbol { fill: none; stroke: currentColor; stroke-width: .65; stroke-linejoin: round; }
+.french-jester-hat { fill: currentColor; stroke: #e0b34e; stroke-width: 1; }
+.french-joker-name { fill: currentColor; font: 700 8px Georgia, serif; letter-spacing: 2px; }
+.french-card-back { color: #304b77; }
+.french-back-red { color: #962d42; }
+.french-back-field { fill: currentColor; }
+.french-back-weave { fill: #fff4d6; opacity: .48; }
+.french-back-frame { fill: none; stroke: #fff4d6; stroke-width: .8; }
+.french-back-medallion { fill: currentColor; stroke: #fff4d6; stroke-width: 1.2; }

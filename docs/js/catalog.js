@@ -1,5 +1,6 @@
 import { webGames as games } from "../games/web.js";
 import { gamePreview } from "./game-art.js";
+import { plannedGames, plannedGamePreview } from "./catalog-planned.js";
 import { nicknamePattern, rememberNick, rememberedNick } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
 import { onLanguageChange, t } from "./i18n.js";
@@ -53,31 +54,38 @@ function listGames() {
   showStatus(profileMessage);
   for (const list of Object.values(lists)) list.replaceChildren();
   for (const [id, game] of Object.entries(games)) addGame(id, game);
+  for (const game of plannedGames) addGame(game.id, game);
 }
 
 function addGame(id, game) {
   const item = document.createElement("li");
-  const card = document.createElement("a");
-  card.className = "game-card";
-  card.href = `./play.html#${encodeURIComponent(id)}`;
-  card.onclick = event => {
-    if (!saveNickname()) event.preventDefault();
-  };
-  card.append(gamePreview(id, game));
+  item.dataset.game = id;
+  const card = document.createElement(game.planned ? "article" : "a");
+  card.className = `game-card${game.planned ? " game-card-planned" : ""}`;
+  if (!game.planned) {
+    card.href = `./play.html#${encodeURIComponent(id)}`;
+    card.onclick = event => {
+      if (!saveNickname()) event.preventDefault();
+    };
+  }
+  card.append(game.planned ? plannedGamePreview(id) : gamePreview(id, game));
 
   const details = document.createElement("div");
   details.className = "game-card-details";
   const title = document.createElement("h2");
   title.textContent = t(`game.${id}`);
   const modes = document.createElement("span");
-  modes.className = "game-mode";
-  modes.textContent = Object.values(game.modes).map(mode => mode.label).join(" · ");
-  const action = document.createElement("span");
-  action.className = "game-play";
-  labelWithIcon(action, t("catalog.play"), "play");
+  modes.className = game.planned ? "game-planned" : "game-mode";
+  modes.textContent = game.planned ? t("catalog.comingSoon") : Object.values(game.modes).map(mode => mode.label).join(" · ");
   const meta = document.createElement("div");
   meta.className = "game-meta";
-  meta.append(modes, action);
+  meta.append(modes);
+  if (!game.planned) {
+    const action = document.createElement("span");
+    action.className = "game-play";
+    labelWithIcon(action, t("catalog.play"), "play");
+    meta.append(action);
+  }
   details.append(title, meta);
   card.append(details);
   item.append(card);

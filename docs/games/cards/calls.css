@@ -1,6 +1,6 @@
 /* Tressette in pairs: the calls. Under the hand, the menu to choose one when the player
    leads; under the trick, every call of the deal, one compact line per player who spoke
-   (wrapping on phones), with what it means: in full where there is room, short on a
+   (wrapping in the compact layout), with what it means: in full where there is room, short on a
    phone. */
 .card-call-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .9rem; }
 .card-call-label { margin-inline-end: .25rem; font-weight: 700; }
@@ -36,9 +36,9 @@
 .card-calls-chip.card-calls-now { background: var(--o); border-color: var(--o); color: var(--accent-ink); font-weight: 700; }
 .card-calls-meaning { margin: 0; font-size: .8rem; }
 .card-calls-meaning:empty { display: none; }
-/* A call's meaning: in full, or short on a phone. */
+/* A call's meaning: in full, or short in the compact layout. */
 .card-call-short { display: none; }
-@media (max-width: 46.99rem) {
+@media (width < 70rem) {
   /* "Muto" right after "Dichiari". */
   .card-call-picker { gap: .4rem; }
   .card-call-group { padding-inline-start: 0; border-inline-start: 0; }
