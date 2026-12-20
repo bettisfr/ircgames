@@ -44,7 +44,7 @@
 }
 /* Briscola in pairs, once the stock is drawn: the partner's cards, small, at the right
    end of the own hand's panel under the partner's name in the team's color; the own
-   cards stay where they always are (on phones, to the left to make room). */
+   cards stay where they always are (on phones, centered in the room left to them). */
 .card-hand:has(> .card-partner-hand) { position: relative; }
 /* The own cards all played: an unseen card keeps the panel a hand's height. */
 .card-hand-keep { visibility: hidden; }
@@ -60,8 +60,9 @@
 #screen .card-hand > .card-partner-hand > .card-fan { display: flex; flex-wrap: nowrap; justify-content: center; gap: .3rem; }
 #screen .card-hand > .card-partner-hand > .card-fan > .card-face { flex: none; width: 3.4rem; }
 @media (max-width: 46.99rem) {
-  .card-hand:has(> .card-partner-hand) > .card-hand-grid { justify-content: start; }
-  .card-hand > .card-partner-hand { right: .5rem; padding-inline-start: .6rem; }
+  .card-hand:has(> .card-partner-hand) { display: flex; align-items: center; gap: .5rem; }
+  .card-hand:has(> .card-partner-hand) > .card-hand-grid { flex: 1; min-width: 0; justify-content: center; }
+  .card-hand > .card-partner-hand { position: static; translate: none; flex: none; padding-inline-start: .6rem; }
   #screen .card-hand > .card-partner-hand > .card-fan > .card-face { width: 2.3rem; }
   #screen .card-table-content .card-hand > .card-partner-hand > h2 { font-size: .68rem; }
 }
@@ -318,11 +319,11 @@
 .card-pile-count {
   position: absolute; z-index: 2; left: 0; top: 0; display: grid; place-items: center; isolation: isolate;
   width: 3rem; aspect-ratio: 76 / 126; pointer-events: none;
-  font-size: .85rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums;
+  font-size: .75rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums;
 }
 .card-pile-count::before {
-  content: ""; position: absolute; z-index: -1; width: 1.7rem; height: 1.7rem; border-radius: 50%;
-  background: var(--panel); box-shadow: 0 0 0 2px var(--o), 0 .15rem .4rem #0005;
+  content: ""; position: absolute; z-index: -1; width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  background: var(--panel); box-shadow: 0 0 0 1.5px var(--o), 0 .15rem .4rem #0005;
 }
 .card-pile .card-pile-trump {
   position: absolute;
@@ -492,9 +493,9 @@
   /* The stock: a smaller back and smaller drawn cards. */
   .card-deck-tressette { min-height: 4.6rem; }
   .card-pile { height: 4rem; }
-  .card-pile .card-back, .card-pile .card-pile-trump { width: 2.4rem; }
-  .card-pile-count { width: 2.4rem; font-size: .78rem; }
-  .card-pile-count::before { width: 1.5rem; height: 1.5rem; }
+  .card-pile .card-back, .card-pile .card-pile-trump, .card-pile .card-pile-count { width: 2.4rem; }
+  .card-pile-count { width: 2.4rem; font-size: .66rem; }
+  .card-pile-count::before { width: 1.15rem; height: 1.15rem; }
   .card-pile .card-pile-trump { left: 2.6rem; }
   .card-pile:not(:has(.card-pile-trump)) { width: 2.4rem; }
   .card-pile { width: 5.6rem; }
@@ -886,7 +887,7 @@ div.card-last.muted { display: none; }
   .card-table-content > .card-deck-info,
   .card-table-content > .card-deck-info.card-deck-tressette { min-height: 3.6rem; max-height: none; }
   .card-pile { height: 3.4rem; }
-  .card-pile .card-back, .card-pile .card-pile-trump, .card-pile-empty { width: 2.05rem; }
+  .card-pile .card-back, .card-pile .card-pile-trump, .card-pile-empty, .card-pile .card-pile-count { width: 2.05rem; }
   .card-pile .card-pile-trump { left: 2.25rem; }
   .card-pile:not(:has(.card-pile-trump)), .card-pile:has(.card-pile-empty) { width: 2.05rem; }
   .card-pile { width: 4.9rem; }
@@ -1289,4 +1290,36 @@ div.card-last.muted { display: none; }
   .card-duel { --duel-card: var(--table-card); }
   /* Two cards high with the name tags and the gaps; a hair more than either needs. */
   :is(.card-duel, .card-team-table:has(> .card-cross)) { min-height: calc(var(--table-card) * 126 / 38 + 6.3rem); align-content: center; }
+}
+/* Phones: as on wider screens, one card size for every table (the one that fits the
+   table for four, the tallest), and so one height; one hand size too. */
+@media (max-width: 46.99rem) {
+  #screen { --table-card: min(15vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
+  .card-duel { --duel-card: var(--table-card); }
+  .card-cross { --cross-card: var(--table-card); }
+  .card-hand-grid,
+  #screen:has(.card-deck-tressette, .card-deck-scopone) .card-hand-grid,
+  #screen:has(.card-team-table) .card-hand-grid { --hand-card: min(4.4rem, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)); }
+  :is(.card-duel, .card-team-table:has(> .card-cross)) { min-height: calc(var(--table-card) * 126 / 38 + 6.3rem); align-content: center; }
+  /* The tags as near the edge as at the table for four. */
+  #screen .card-surface.card-duel { align-content: space-between; padding-block: .3rem; }
+  /* The name tags of a table for two as small as those of a table for four. */
+  #screen .card-duel .seat-list > li {
+    width: max-content; min-width: 5.5rem; max-width: 7rem; min-height: 0; box-sizing: border-box;
+    border-width: 3px 0 0; grid-template-columns: .5rem minmax(0, 1fr) auto;
+    padding: .08rem .18rem; gap: .15rem; border-radius: .4rem; line-height: 1.2;
+  }
+  #screen .card-duel .seat-list > li .seat-name { font-size: .64rem; }
+  /* Whose turn: as at the table for four, a tinted tag with a thin ring and the dot
+     on its corner. */
+  #screen .card-duel .seat-active { position: relative; }
+  #screen .card-duel .seat-active .seat-name::before { content: none; }
+  #screen .card-duel .seat-active::before {
+    content: ""; position: absolute; top: -.35rem; left: -.2rem; width: .55rem; height: .55rem;
+    border: 2px solid var(--panel); border-radius: 50%; background: #2fbd7e;
+  }
+  #screen .card-duel .seat-list > li.seat-active { background: var(--turn-bg); box-shadow: none; outline: 1px solid var(--o); }
+  /* Tressette's drawn cards: the table's cards are smaller here, these less so. */
+  .card-duel .card-duel-draw { width: calc(var(--duel-card) * .8); }
+  #screen .card-duel .seat-list > li .seat-count-cards { width: .95rem; min-width: .95rem; height: 1.2rem; font-size: .62rem; }
 }
