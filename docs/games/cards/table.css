@@ -126,6 +126,8 @@
   #screen { --table-card: clamp(4rem, calc((100svh - 30rem) * .18), 5.4rem); }
   body:has(.card-table-content) .masthead { margin-bottom: 1rem; }
   #screen:has(.card-table-content) { padding: 1rem 1.25rem 1.1rem; }
+  /* The dot and the settings on the heading's line, inside the same margins. */
+  body:has(.card-table-content) .masthead { top: 1rem; right: 1.25rem; }
   #screen:has(.card-table-content) .actions { margin-top: .7rem; }
   #screen .card-match-heading { margin-bottom: .5rem; }
   #screen .card-match-heading h1 { font-size: 1.7rem; line-height: 1.15; }
@@ -144,10 +146,13 @@
      the button sits in the margin beside the table, so no room is kept under it. */
   .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem); justify-content: center; max-width: none; }
   .table-layout:has(.card-table-content):has(.chat-float) { padding-bottom: 0; }
+  /* The page as wide as the table, so the settings at its top right end the heading's line. */
+  main.table-page:has(.card-table-content) { width: min(100% - 2rem, 46rem); }
   main:has(.card-table-content) { padding-bottom: 1rem; }
 }
 @media (min-width: 80rem) {
   .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem); }
+  main.table-page:has(.card-table-content) { width: min(100% - 2rem, 58rem); }
 }
 @media (width < 70rem) {
   /* Below the side chat's width, room under the hand for the round buttons at the

@@ -906,21 +906,19 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 @media (max-width: 46.99rem) {
   main.table-page:has(.match-heading) { width: calc(100% - 1.4rem); }
 }
-/* Phones, a match in progress: one line at the top. "Games" goes ("Leave" is in the
-   heading) and so does the name (the seats say "You"); the connection's dot and the
-   settings stay, at the right of the heading's line. */
-@media (max-width: 46.99rem) {
-  main.table-page:has(.match-heading) { position: relative; }
-  body:has(.match-heading) .masthead {
-    position: absolute; z-index: 6; top: 0; right: 0;
-    min-height: 0; gap: .35rem; padding: 0; margin: 0; border: 0;
-  }
-  body:has(.match-heading) .masthead .back-to-catalog,
-  body:has(.match-heading) .masthead .identity-chip a { display: none; }
-  body:has(.match-heading) .masthead .identity-chip { padding: .55rem; border: 0; background: none; }
-  body:has(.match-heading) .masthead .settings-toggle { width: 2.3rem; height: 2.3rem; }
-  #screen .match-heading { min-height: 2.3rem; padding-inline-end: 5rem; }
+/* A match in progress, on every screen: one line at the top. "Games" goes ("Leave" is
+   in the heading) and so does the name (the seats say "You"); the connection's dot and
+   the settings stay, at the right of the heading's line. */
+main.table-page:has(.match-heading) { position: relative; }
+body:has(.match-heading) .masthead {
+  position: absolute; z-index: 6; top: 0; right: 0;
+  min-height: 0; gap: .35rem; padding: 0; margin: 0; border: 0;
 }
+body:has(.match-heading) .masthead .back-to-catalog,
+body:has(.match-heading) .masthead .identity-chip a { display: none; }
+body:has(.match-heading) .masthead .identity-chip { padding: .55rem; border: 0; background: none; }
+body:has(.match-heading) .masthead .settings-toggle { width: 2.3rem; height: 2.3rem; }
+#screen .match-heading { min-height: 2.3rem; padding-inline-end: 5rem; }
 /* A table: room kept for the scrollbar where there is one (desktop browsers), so a page
    that scrolls is as wide as one that does not. */
 html:has(.match-heading) { scrollbar-gutter: stable; }
