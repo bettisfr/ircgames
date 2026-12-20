@@ -59,6 +59,8 @@ let saved = JSON.parse(sessionStorage.getItem("room") || "null");
 let invite = { status: "" };
 let tableName = null; // The name typed for a new table; null keeps the default.
 let tableOptions = {}; // The rules picked for a new table, by option id.
+let tableMode = null; // The mode picked for a new table (1vs1, 2vs2); null: the first.
+let showOthers = false; // A game's page lists the tables with other rules too.
 
 const table = createTable({
   games,
@@ -98,6 +100,14 @@ const commands = {
   nameTable(value) { tableName = value; },
   optionTable(id, value) {
     tableOptions = { ...tableOptions, [id]: value };
+    render();
+  },
+  modeTable(mode) {
+    tableMode = mode;
+    render();
+  },
+  showOthers() {
+    showOthers = !showOthers;
     render();
   },
 };
@@ -184,7 +194,7 @@ function render() {
   // Redrawing replaces the name field: keep the typing position if it had the focus.
   const typing = document.activeElement?.id === "table-name"
     ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-  renderTable(screen, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, now: Date.now() });
+  renderTable(screen, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, tableMode, showOthers, now: Date.now() });
   if (typing) {
     const field = screen.querySelector("#table-name");
     field?.focus();

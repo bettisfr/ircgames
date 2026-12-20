@@ -97,7 +97,7 @@ const tressetteOptions = [
   { id: "target", choices: tressetteTargets, default: 21 },
   { id: "accusi", choices: accusiModes, default: "always" },
   // In pairs only: the leader of a trick may declare about its suit (parlate.js).
-  { id: "parlate", choices: [true, false], default: true },
+  { id: "parlate", choices: [true, false], default: true, modes: ["teams"] },
 ];
 export const tressette = cardGame("tressette", "Tressette", { duel, teams }, tressetteOptions);
 // Scopa and scopone: the points to reach, and whether the king of coins scores.

@@ -68,12 +68,14 @@ async function playMove(pages) {
 async function run(game, mode, seats) {
   const label = `${game} ${seats}p`;
   const pages = [await openPlayer(game, "host")];
-  const create = pages[0].getByRole("button", { name: mode ? `Create ${mode}` : "Create", exact: true });
-  await create.click();
+  // The mode is a choice among the rules; one button creates.
+  if (mode) await pages[0].locator(".table-pick .table-option-choice", { hasText: mode }).click();
+  await pages[0].getByRole("button", { name: mode ? `Create ${mode}` : "Create", exact: true }).click();
   for (let seat = 1; seat < seats; seat++) {
     const guest = await openPlayer(game, `guest${seat}`);
     pages.push(guest);
-    await guest.getByRole("button", { name: "Join", exact: true }).click();
+    // The rules chosen on a game's page pick the open tables it lists.
+    if (mode) await guest.locator(".table-pick .table-option-choice", { hasText: mode }).click();
     if (seats === 4) await guest.getByRole("button", { name: `Join Team ${seat % 2 ? "B" : "A"}`, exact: false }).first().click({ timeout: 15000 });
     else await guest.getByRole("button", { name: /^Enter table/ }).click({ timeout: 15000 });
   }

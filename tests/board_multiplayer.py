@@ -49,7 +49,6 @@ def make_table(browser, title):
         pages.append(page)
     host, guest = pages
     host.get_by_role("button", name="Create").click()
-    guest.get_by_role("button", name="Join", exact=True).click()
     guest.locator(".rooms li").filter(has_text=names[0]).get_by_role("button", name="Enter").click(timeout=20000)
     host.get_by_role("button", name="Start").click()
     return host, guest, contexts, errors, frames

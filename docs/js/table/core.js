@@ -55,7 +55,8 @@ export function createTable({
   let page = room ? "room" : "home";
   let irc, ready = false, joined = false, hostOnline = false, attempts = 0;
   let occupants = new Set();
-  let listing = false, rooms = new Map(), pending = false;
+  // listed: a search for this game's tables has ended, so an empty list means none.
+  let listing = false, listed = false, rooms = new Map(), pending = false;
   let query;
   let reconnect, listTimer;
   let nicknameRejected = false;
@@ -165,7 +166,9 @@ export function createTable({
 
   const commands = {
     create: createRoom,
-    list() { page = "list"; refresh(); changed(); },
+    // The open tables are listed on the game's own page: "list" is kept as a name for
+    // looking again.
+    list() { refresh(true); },
     enter(channel, team) { openRoom(channel, null, team); },
     joinTeam(team) {
       if (!ready || !joined || !state?.teamChoice || state.board !== null) return;
@@ -176,7 +179,7 @@ export function createTable({
       changed();
     },
     refresh,
-    back() { page = "home"; changed(); },
+    back() { page = "home"; refresh(); changed(); },
     start() {
       const game = games[gameId];
       // Who begins is drawn, so the host has no edge; rematches and deals then rotate.
@@ -279,6 +282,7 @@ export function createTable({
     page = "home";
     ui.chatCleared();
     say("");
+    refresh();
     changed();
   }
 
@@ -288,15 +292,21 @@ export function createTable({
     gameId = next;
     page = "home";
     listing = false;
+    listed = false;
     query = null;
     rooms.clear();
+    refresh();
     changed();
   }
 
-  function refresh() {
-    if (!ready || listing) return;
+  // Asks the lobby for the open tables of this game. The list on screen stays while the
+  // answers come in (a new table shows at once); those that did not answer then go.
+  let found = null;
+  // force: a new search even while one runs (whoever asks wants what is open now).
+  function refresh(force = false) {
+    if (!ready || (listing && !force)) return;
     listing = true;
-    rooms = new Map();
+    found = new Map();
     const request = random();
     query = request;
     message(LOBBY, format.find(request, gameId));
@@ -304,7 +314,10 @@ export function createTable({
       if (query !== request) return;
       listing = false;
       query = null;
-      if (page === "list") changed();
+      rooms = found;
+      found = null;
+      listed = true;
+      if (page === "home") changed();
     }, 2000);
     changed();
   }
@@ -527,7 +540,7 @@ export function createTable({
       say("");
       ui.connection("connected", "online");
       if (room) irc.send(`JOIN ${room}`);
-      if (page === "list") refresh();
+      if (page === "home") refresh();
       changed();
     } else if (command === "PRIVMSG" && params[0] === LOBBY) {
       const find = parse(params[1]);
@@ -600,7 +613,8 @@ export function createTable({
       const candidate = readState(received.state);
       if (candidate?.host !== sender || candidate.game !== gameId) return;
       rooms.set(received.room, candidate);
-      if (page === "list") changed();
+      found?.set(received.room, candidate);
+      if (page === "home") changed();
     }
   }
 
@@ -648,12 +662,13 @@ export function createTable({
     // What the screen shows; renderTable adds the commands.
     view() {
       return {
-        game: games[gameId], gameId, page, room, ready, listing, rooms, state, nick, joined,
+        game: games[gameId], gameId, page, room, ready, listing, listed, rooms, state, nick, joined,
         hostOnline, pending, nicknameRejected, transition, seatArrivals, requestedTeam,
       };
     },
     start() {
-      listTimer = timers.setInterval(() => { if (page === "list") refresh(); }, 5000);
+      // The game's page keeps its list of open tables fresh.
+      listTimer = timers.setInterval(() => { if (page === "home") refresh(); }, 6000);
       connectIrc();
     },
     dispose() {

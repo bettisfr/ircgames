@@ -48,7 +48,6 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     expect(host.get_by_role("button", name="Start")).to_be_disabled()
 
     def join():
-        guest.get_by_role("button", name="Join").click()
         guest.get_by_role("button", name="Enter", exact=True).click(timeout=15000)
         for page in (host, guest):
             expect(page.get_by_text("1vs1 · 2/2 players")).to_be_visible()
@@ -74,8 +73,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     if reload_and_leave:
         spectator = browser.new_page()
         open_game(spectator)
-        spectator.get_by_role("button", name="Join").click()
-        expect(spectator.get_by_text("No open tables.")).to_be_visible()
+        expect(spectator.get_by_text("No open table with these rules: open one below.")).to_be_visible()
         spectator.close()
 
     for turn, index in enumerate(moves):
