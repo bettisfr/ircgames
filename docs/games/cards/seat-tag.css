@@ -4,7 +4,7 @@
    color on top. Whose turn: a tinted tag with a thin ring and a green dot on its
    corner. Where a tag sits (and the side ones' rotation on phones) is the table's
    business, in board.css; how it looks is only here. */
-#screen .card-surface .seat-list > li {
+.card-surface .seat-list > li {
   --tag-width: 10rem;
   --tag-flag: .8rem;
   --tag-gap: .3rem;
@@ -34,39 +34,43 @@
   font-size: var(--tag-font);
   line-height: 1.35;
 }
-#screen .card-surface .seat-list > li .seat-mark {
+.card-surface .seat-list > li .seat-mark {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
-#screen .card-surface .seat-list > li .seat-flag-slot { grid-area: flag; min-height: 0; }
-#screen .card-surface .seat-list > li .seat-flag-slot svg { width: var(--tag-flag); height: var(--tag-flag); }
-#screen .card-surface .seat-list > li .seat-name {
+.card-surface .seat-list > li .seat-flag-slot { grid-area: flag; min-height: 0; }
+.card-surface .seat-list > li .seat-flag-slot svg { width: var(--tag-flag); height: var(--tag-flag); }
+.card-surface .seat-list > li .seat-name {
   grid-area: name; justify-self: stretch; text-align: center;
   color: var(--team, var(--text)); font-size: inherit; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-#screen .card-surface .seat-list > li .seat-name::before { content: none; }
-#screen .card-surface .seat-list > li .seat-count { grid-area: count; gap: 0; padding: 0; }
-#screen .card-surface .seat-list > li .seat-count-cards {
+.card-surface .seat-list > li .seat-name::before { content: none; }
+.card-surface .seat-list > li .seat-count { grid-area: count; gap: 0; padding: 0; }
+.card-surface .seat-list > li .seat-count-cards {
   display: inline-grid; place-items: center; flex: none;
   box-sizing: border-box; width: var(--tag-count-width); min-width: var(--tag-count-width); height: var(--tag-count-height);
   padding: 0; border: 1.5px solid currentColor; border-radius: .2rem;
   background: var(--panel); color: var(--muted);
   font-size: var(--tag-count-font); font-weight: 800; line-height: 1;
 }
-#screen .card-surface .seat-list > li .seat-count-cards::before { content: none; }
+.card-surface .seat-list > li .seat-count-cards::before { content: none; }
 /* Whose turn. (A tag the table places itself, absolute, keeps that: hence the low weight here.) */
 .card-surface .seat-list > li { position: relative; }
-#screen .card-surface .seat-list > li.seat-active { background: var(--turn-bg); outline: 1px solid var(--o); }
-#screen .card-surface .seat-list > li.seat-active::before {
+.card-surface .seat-list > li.seat-active { background: var(--turn-bg); outline: 1px solid var(--o); }
+.card-surface .seat-list > li.seat-active::before {
   content: ""; position: absolute; top: -.35rem; left: -.2rem; width: .55rem; height: .55rem;
   border: 2px solid var(--panel); border-radius: 50%; background: #2fbd7e;
 }
-/* The trick's taker, at the end of a game. */
-#screen .card-surface .seat-list > li.seat-taker.game-won { background: var(--win-bg); }
-#screen .card-surface .seat-list > li.seat-taker.game-lost { background: var(--loss-bg); }
+/* The trick's taker, at the end of a game: the background says it, the border keeps
+   the side's color. */
+.card-surface .seat-list > li.seat-taker:is(.game-won, .game-lost) {
+  border-color: color-mix(in srgb, var(--team, var(--border)) 55%, var(--border)); border-top-color: var(--team, var(--border));
+}
+.card-surface .seat-list > li.seat-taker.game-won { background: var(--win-bg); }
+.card-surface .seat-list > li.seat-taker.game-lost { background: var(--loss-bg); }
 @media (max-width: 46.99rem) {
   /* Phones: the same tag, smaller, with the color only on top. */
-  #screen .card-surface .seat-list > li {
+  .card-surface .seat-list > li {
     --tag-width: 5.5rem;
     --tag-flag: .5rem;
     --tag-gap: .15rem;

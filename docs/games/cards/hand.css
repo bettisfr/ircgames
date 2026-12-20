@@ -31,12 +31,12 @@
   display: grid; justify-items: center; gap: .3rem; margin: 0; padding: 0 0 0 .9rem;
   border: 0; border-inline-start: 1px dashed var(--border); border-radius: 0; background: none; box-shadow: none;
 }
-#screen .card-table-content .card-hand > .card-partner-hand > h2 {
+.card-table-content .card-hand > .card-partner-hand > h2 {
   position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap;
   margin: 0; color: var(--team); font-size: .78rem; font-weight: 700;
 }
-#screen .card-hand > .card-partner-hand > .card-fan { display: flex; flex-wrap: nowrap; justify-content: center; gap: .3rem; }
-#screen .card-hand > .card-partner-hand > .card-fan > .card-face { flex: none; width: 3.4rem; }
+.card-hand > .card-partner-hand > .card-fan { display: flex; flex-wrap: nowrap; justify-content: center; gap: .3rem; }
+.card-hand > .card-partner-hand > .card-fan > .card-face { flex: none; width: 3.4rem; }
 @media (max-width: 46.99rem) {
   .card-hand-grid {
     --hand-card: min(4.4rem, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151));
@@ -47,8 +47,8 @@
   .card-hand:has(> .card-partner-hand) { display: flex; align-items: center; gap: .5rem; }
   .card-hand:has(> .card-partner-hand) > .card-hand-grid { flex: 1; min-width: 0; justify-content: center; }
   .card-hand > .card-partner-hand { position: static; translate: none; flex: none; padding-inline-start: .6rem; }
-  #screen .card-hand > .card-partner-hand > .card-fan > .card-face { width: 2.3rem; }
-  #screen .card-table-content .card-hand > .card-partner-hand > h2 { font-size: .68rem; }
+  .card-hand > .card-partner-hand > .card-fan > .card-face { width: 2.3rem; }
+  .card-table-content .card-hand > .card-partner-hand > h2 { font-size: .68rem; }
 }
 @media (min-width: 47rem) {
   .card-hand-grid { --hand-card: 5.4rem; --hand-gap: .55rem; }
