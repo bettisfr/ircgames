@@ -66,6 +66,9 @@
 body {
   margin: 0;
   min-height: 100vh;
+  /* A phone's height with its address bar shown: 100vh is the height without it, which
+     would make every page a little taller than the screen. */
+  min-height: 100svh;
   background: radial-gradient(ellipse at 18% 0, var(--page-glow) 0, transparent 55%);
 }
 main { width: min(100% - 2rem, 67rem); margin: 0 auto; padding-bottom: 2rem; }
@@ -134,17 +137,6 @@ main.table-page { width: min(100% - 2rem, 78rem); }
 }
 .settings-panel .language-switch { justify-content: center; }
 .settings-panel .language-switch button { flex: 1; }
-.settings-inline > .settings-toggle { display: none; }
-.settings-inline > .settings-panel {
-  position: static;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
 .language-switch {
   display: inline-flex;
   gap: .15rem;

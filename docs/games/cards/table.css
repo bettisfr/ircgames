@@ -140,8 +140,11 @@
   #screen:has(.card-table-content) { --card: clamp(5rem, 9.5svh, 7rem); }
 }
 @media (min-width: 70rem) {
-  /* Wide screens: the card table centered, the chat a floating button as on phones. */
+  /* Wide screens: the card table centered, the chat a floating button as on phones;
+     the button sits in the margin beside the table, so no room is kept under it. */
   .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 46rem); justify-content: center; max-width: none; }
+  .table-layout:has(.card-table-content):has(.chat-float) { padding-bottom: 0; }
+  main:has(.card-table-content) { padding-bottom: 1rem; }
 }
 @media (min-width: 80rem) {
   .table-layout:has(.card-table-content) { grid-template-columns: minmax(0, 58rem); }
