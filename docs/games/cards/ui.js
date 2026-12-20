@@ -430,7 +430,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   // The own hand sits right under the table, where the cards go.
   // Tressette in pairs: the choice of a call, under the hand when the player leads.
   const callControls = element("div", "", "card-call-controls");
-  if (shownHand.length || (dealing && seat >= 0)) {
+  // A player's hand panel stays while the hand is empty too (scopa's three cards played,
+  // before the next three): it does not come and go between hands. With the partner's
+  // cards shown, their own panel is made below.
+  if (shownHand.length || (seat >= 0 && !showingResults && !partner?.length)) {
     const own = element("section", "", "card-hand");
     const handCards = element("div", "", "card-fan card-hand-grid");
     // Columns for one row on wide screens, and for two even rows on phones.
@@ -474,6 +477,15 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       control.dataset.card = card;
       if (isFishing) handControls.set(card, control);
       handCards.append(control);
+    }
+    // An empty hand: an unseen card keeps the panel as tall as with cards in it.
+    if (!shownHand.length) {
+      handCards.classList.add("card-hand-keep");
+      handCards.style.setProperty("--hand-count", 1);
+      handCards.setAttribute("aria-hidden", "true");
+      const ghost = element("div", "", "card-action");
+      ghost.append(cardFace(0));
+      handCards.append(ghost);
     }
     own.append(element("h2", t("cards.hand")), handCards);
     if (speaking) {

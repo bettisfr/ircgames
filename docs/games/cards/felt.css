@@ -93,6 +93,26 @@
 .card-cross .card-played .card-face, .card-cross .card-played .card-trick-empty { width: min(100%, var(--table-card)); }
 /* Scopone: the ten places in the middle, the card making a capture under them. */
 .card-cross-fishing { grid-template-rows: auto repeat(4, calc(var(--table-card) * 126 / 152)) auto; }
+/* On every screen the four tags sit on the felt's edges, the side ones turned to read
+   along them (their count upright), and the middle is all the cards'. --tag-row: the
+   room of the top and bottom ones (a tag's height); --tag-side: that of the side ones,
+   whose middle is at --tag-edge from the felt's side. */
+.card-cross {
+  --tag-row: 1.85rem;
+  --tag-side: 1.8rem;
+  --tag-edge: calc(.95rem - 2px);
+  --tag-top: -1px;
+  grid-template-columns: minmax(0, 1fr) repeat(3, min(19%, var(--table-card))) minmax(0, 1fr);
+  grid-template-rows: var(--tag-row) repeat(4, calc(var(--table-card) * 126 / 152)) var(--tag-row);
+}
+.card-cross.card-cross-fishing { grid-template-columns: var(--tag-side) repeat(3, minmax(0, 1fr)) var(--tag-side); }
+.card-cross .seat-list > li:nth-child(even) .seat-count { transform: rotate(90deg); }
+.card-cross .seat-list > li:nth-child(4) .seat-count { transform: rotate(-90deg); }
+.card-cross .seat-list > li.seat-team { position: absolute; grid-area: auto; margin: 0; }
+.card-surface .card-cross .seat-list > li.seat-team:nth-child(1) { left: 50%; bottom: var(--tag-top); transform: translateX(-50%); }
+.card-surface .card-cross .seat-list > li.seat-team:nth-child(3) { left: 50%; top: var(--tag-top); transform: translateX(-50%); }
+.card-surface .card-cross .seat-list > li.seat-team:nth-child(2) { right: var(--tag-edge); top: 50%; transform: translate(50%, -50%) rotate(-90deg); }
+.card-surface .card-cross .seat-list > li.seat-team:nth-child(4) { left: var(--tag-edge); top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
 @media (min-width: 47rem) {
   .card-fan > .card-face { width: 4.6rem; }
   .card-trick-empty, .card-played .card-face { width: min(100%, 5rem); }
@@ -116,18 +136,5 @@
     overflow: hidden;
   }
   .card-trick-empty, .card-played .card-face { width: min(100%, 3.8rem); }
-  /* Phones: the four tags on the felt's edges, the side ones turned to read along them
-   (their count upright), and the middle all the cards'. */
-  .card-cross {
-    grid-template-columns: minmax(0, 1fr) repeat(3, min(19%, var(--table-card))) minmax(0, 1fr);
-    grid-template-rows: 1.65rem repeat(4, calc(var(--table-card) * 126 / 152)) 1.65rem;
-  }
-  .card-cross.card-cross-fishing { grid-template-columns: 1.6rem repeat(3, minmax(0, 1fr)) 1.6rem; }
-  .card-cross .seat-list > li:nth-child(even) .seat-count { transform: rotate(90deg); }
-  .card-cross .seat-list > li:nth-child(4) .seat-count { transform: rotate(-90deg); }
-  .card-cross .seat-list > li.seat-team { position: absolute; grid-area: auto; margin: 0; }
-  .card-surface .card-cross .seat-list > li.seat-team:nth-child(1) { left: 50%; bottom: .25rem; transform: translateX(-50%); }
-  .card-surface .card-cross .seat-list > li.seat-team:nth-child(3) { left: 50%; top: .25rem; transform: translateX(-50%); }
-  .card-surface .card-cross .seat-list > li.seat-team:nth-child(2) { right: .85rem; top: 50%; transform: translate(50%, -50%) rotate(-90deg); }
-  .card-surface .card-cross .seat-list > li.seat-team:nth-child(4) { left: .85rem; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+  .card-cross { --tag-row: 1.65rem; --tag-side: 1.6rem; --tag-edge: calc(.85rem - 2px); }
 }
