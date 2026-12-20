@@ -482,6 +482,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     if (!shownHand.length) {
       handCards.classList.add("card-hand-keep");
       handCards.style.setProperty("--hand-count", 1);
+      handCards.style.setProperty("--hand-half", 1);
       handCards.setAttribute("aria-hidden", "true");
       const ghost = element("div", "", "card-action");
       ghost.append(cardFace(0));
@@ -531,7 +532,12 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
         groups.append(group);
       }
       picker.append(groups);
-      callControls.append(picker, meaning);
+      // On a phone what the chosen call means goes in the calls' box above the table:
+      // a line under the chips would push the page past the screen.
+      if (callNotes && matchMedia("(max-width: 46.99rem)").matches) {
+        callControls.append(picker);
+        callNotes.append(meaning);
+      } else callControls.append(picker, meaning);
       choose(pendingCall);
     }
     body.append(own);

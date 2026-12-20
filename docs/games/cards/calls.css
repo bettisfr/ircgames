@@ -39,11 +39,20 @@
 /* A call's meaning: in full, or short on a phone. */
 .card-call-short { display: none; }
 @media (max-width: 46.99rem) {
-  /* "Muto" right after "Dichiari"; the right side kept clear of the chat button. */
+  /* "Muto" right after "Dichiari". */
   .card-call-picker { gap: .4rem; }
-  .card-call-controls { padding-inline-end: 4.2rem; }
   .card-call-group { padding-inline-start: 0; border-inline-start: 0; }
-  .card-call-chip { padding-inline: .5rem; }
+  .card-call-chip { min-height: 1.8rem; padding-block: .15rem; padding-inline: .5rem; }
+  /* One row, scrolled sideways, with what the chosen call means under it: three rows of
+     chips would push the page past the screen. The row takes the room kept under the
+     hand. */
+  .card-call-picker { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: .3rem .4rem; }
+  .card-call-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .card-call-groups::-webkit-scrollbar { display: none; }
+  .card-call-group { flex-wrap: nowrap; flex: none; }
+  .card-notes .card-call-chosen { font-size: .84rem; line-height: 1.3; }
+  .card-notes:has(.card-call-chosen:not(:empty)) > .card-calls.muted { display: none; }
+  main.table-page:has(.card-call-picker) { --corner-room: 0rem; }
   .card-notes { grid-template-columns: minmax(0, 1fr); }
   :is(.card-team-table, .card-duel) .card-notes { padding-inline: .45rem; }
   .card-notes .card-calls { display: flex; align-items: center; gap: .3rem; }

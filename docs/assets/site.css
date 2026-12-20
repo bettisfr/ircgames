@@ -335,7 +335,8 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   padding: clamp(1rem, 3.5vw, 2rem);
   border-radius: 1rem;
 }
-.table-layout:has(.chat[hidden]) { max-width: 46rem; }
+/* Without the chat (a table's entry, a game without a seat): one column, centered. */
+.table-layout:has(.chat[hidden]) { max-width: 46rem; margin-inline: auto; }
 /* Without weight (:where), so that any component's own headings win over it. */
 :where(#screen) h2 { margin-top: 1rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.2rem; }

@@ -1,8 +1,14 @@
 /* The round buttons: the last trick, the declarations (tressette) or the sweeps (scopa)
-   and the chat's. Phones and narrow windows: the last trick at the bottom left, the
-   chat at the bottom right. Wider screens: the last trick and the declarations at the
-   bottom of the stock's column, by the table's lower left corner, so the stock and
-   the deal's line stay put. Opened, each panel rises above its button. */
+   and the chat's. Phones: the last trick and the chat on the table's lower corners;
+   narrow windows: at the screen's bottom corners. Wider screens: the last trick and
+   the declarations at the bottom of the stock's column, by the table's lower left
+   corner, so the stock and the deal's line stay put. Opened, each panel rises above
+   its button. */
+/* One size for every round button at a card table (chat, last trick, declarations,
+   sweeps), and for their icons. */
+body:has(.card-table-content) { --round-button: 2.9rem; --round-icon: 1.3rem; }
+body:has(.card-table-content) .chat-fab:not([hidden]) { width: var(--round-button); height: var(--round-button); min-height: 0; }
+body:has(.card-table-content) .chat-fab .control-icon { width: var(--round-icon); height: var(--round-icon); }
 /* The last trick or capture. */
 .card-last { min-width: 0; border-radius: .55rem; font-size: .9rem; }
 details.card-last {
@@ -11,9 +17,9 @@ details.card-last {
 }
 div.card-last.muted { display: none; }
 details.card-last > summary {
-  display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0;
+  display: grid; place-items: center; width: var(--round-button); height: var(--round-button); padding: 0;
   border-radius: 50%; background: var(--panel); color: var(--text);
-  border: 3px solid var(--border); box-shadow: 0 .4rem 1.2rem #0005; list-style: none;
+  border: 2px solid var(--border); box-shadow: 0 .4rem 1.2rem #0005; list-style: none;
   cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 details.card-last > summary::-webkit-details-marker { display: none; }
@@ -21,7 +27,7 @@ details.card-last > summary::marker { content: ""; }
 details.card-last.card-last-ours > summary { border-color: var(--win-border); }
 details.card-last.card-last-theirs > summary { border-color: var(--loss-border); }
 details.card-last[open] > summary { outline: 2px solid var(--o); outline-offset: 2px; }
-.card-last-icon { display: block; width: 1.6rem; height: 1.6rem; }
+.card-last-icon { display: block; width: var(--round-icon); height: var(--round-icon); }
 details.card-last .card-last-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 details.card-last[open] > .card-last-body {
   position: fixed; left: .75rem; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom));
@@ -49,19 +55,19 @@ details.card-last[open] > .card-last-body::before {
 .card-deck-info > .card-accusi-row { margin-inline-start: auto; align-self: center; max-width: 60%; }
 .card-deck-info > .card-accusi-row,
 .card-deck-info > .card-accusi-row[open] {
-  position: relative; flex: none; width: 2.9rem; height: 2.9rem;
+  position: relative; flex: none; width: var(--round-button); height: var(--round-button);
   padding: 0; border: 0; background: none; box-shadow: none;
 }
 .card-accusi-row[open] { z-index: 20; }
 .card-accusi-list > summary.card-accusi-toggle {
   position: relative; display: grid; place-items: center;
-  width: 2.9rem; height: 2.9rem; padding: 0; border-radius: 50%;
+  width: var(--round-button); height: var(--round-button); padding: 0; border-radius: 50%;
   border: 2px solid var(--border); background: var(--panel); color: var(--text);
   list-style: none; cursor: pointer;
 }
 .card-accusi-toggle::-webkit-details-marker { display: none; }
 .card-accusi-toggle::marker { content: ""; }
-.card-accusi-toggle svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.card-accusi-toggle svg { width: var(--round-icon); height: var(--round-icon); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .card-accusi-count {
   position: absolute; top: -.25rem; right: -.25rem; min-width: 1.15rem;
   height: 1.15rem; padding-inline: .2rem; display: grid; place-items: center;
@@ -117,25 +123,47 @@ details.card-last[open] > .card-last-body::before {
   .card-sweeps-new > .card-accusi-toggle { animation: none; }
  .card-accuso-new { animation: none; } 
 }
-@media (max-width: 46.99rem) {
-  .card-accusi-list { grid-column: 1; justify-items: start; text-align: start; }
-}
 @media (width < 70rem) {
   /* Phones and narrow windows: the buttons at the bottom corners, the chat's at the
    right, smaller; their panels over the game, scrolling if they must. */
   body:has(.card-table-content) .chat-fab:not([hidden]) {
     top: auto; bottom: calc(.5rem + env(safe-area-inset-bottom));
-    right: .5rem; translate: none; width: 2.9rem; height: 2.9rem;
+    right: .5rem; translate: none;
   }
   body:has(.card-table-content) .chat-peek:not([hidden]) {
     top: auto; bottom: calc(4rem + env(safe-area-inset-bottom));
     right: .5rem; translate: none;
   }
-  body:has(.card-table-content) .chat-fab .control-icon, .card-last-icon { width: 1.3rem; height: 1.3rem; }
   details.card-last { top: auto; bottom: calc(.5rem + env(safe-area-inset-bottom)); left: .5rem; }
   details.card-last[open] > .card-last-body {
     top: auto; bottom: calc(4rem + env(safe-area-inset-bottom));
     max-height: min(60svh, 26rem); overflow-y: auto;
+  }
+}
+@media (max-width: 46.99rem) {
+  .card-accusi-list { grid-column: 1; justify-items: start; text-align: start; }
+  /* Phones: the two round buttons on the table's lower corners (the felt is their
+     anchor), the last trick at the left and the chat at the right, smaller, so that
+     nothing lies over the hand and its controls. Their panels open over the table.
+     Without a felt (a deal's points) or in a browser without anchors, the chat's button
+     stays at the screen's corner: the anchors' fallbacks. */
+  body:has(.card-table-content) { --round-button: 2.3rem; --round-icon: 1.1rem; }
+  .card-surface:is(.card-team-table, .card-duel) { anchor-name: --felt; }
+  body:has(.card-table-content) .chat-fab:not([hidden]) {
+    position-anchor: --felt; top: auto; left: auto;
+    right: calc(anchor(right, .15rem) + .35rem); bottom: calc(anchor(bottom, .15rem) + .35rem);
+    box-shadow: 0 .2rem .6rem #0006;
+  }
+  body:has(.card-table-content) .chat-peek:not([hidden]) {
+    position-anchor: --felt; top: auto; right: calc(anchor(right, .15rem) + .35rem); bottom: calc(anchor(bottom, .15rem) + 3rem);
+  }
+  details.card-last {
+    position-anchor: --felt; top: auto;
+    left: calc(anchor(left, .15rem) + .35rem); bottom: calc(anchor(bottom, .15rem) + .35rem);
+  }
+  details.card-last > summary { box-shadow: 0 .2rem .6rem #0006; }
+  details.card-last[open] > .card-last-body {
+    position-anchor: --felt; top: auto; bottom: calc(anchor(bottom, .15rem) + 3rem);
   }
 }
 @media (min-width: 47rem) {

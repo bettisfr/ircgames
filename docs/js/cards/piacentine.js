@@ -91,14 +91,17 @@ const courts = {
     ["court-line", "M40 60c3-7 6-12 13-15m4-8 3 3m5 13 3-1"],
     ["court-eye", "M60 42a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"],
   ] },
+  // A slender king under a tall crown: gold points with a red gem each, just wider
+  // than his head and outlined, so the crown reads at any size.
   10: { name: "Re", illustration: [
-    ["ink", "M25 35c-9 3-14 7-17 17l5 11h50l5-11c-2-8-9-14-17-17l-13 5Z"],
-    ["court-skin", "M33 32h10v9l-5 4-5-4Z"],
-    ["accent", "M25 36 38 44 51 36l7 5-10 22H28L18 41Z"],
-    ["disc", "M24 39l14 9 14-9-3 7-11 8-11-8Z"],
-    ["court-skin", "M28 18h20v7l-2 8-8 6-8-6-2-8Z"],
-    ["disc", "m26 20-3-10 8 5 7-8 7 8 8-5-3 10Z"],
-    ["court-line", "M27 20h22M32 25h2m8 0h2m-7 0-1 4h3m-1 18v12"],
+    ["ink", "M28 35c-7 3-11 7-13 17l4 11h38l4-11c-2-9-6-14-13-17l-10 5Z"],
+    ["court-skin", "M34 32h8v9l-4 4-4-4Z"],
+    ["accent", "M28 36 38 44 48 36l6 5-8 22H30l-8-22Z"],
+    ["disc", "M27 39l11 9 11-9-3 7-8 8-8-8Z"],
+    ["court-skin", "M30 19h16v6l-2 8-6 6-6-6-2-8Z"],
+    ["court-crown", "M28 21 26 9l6 4 2-7 4 5 4-5 2 7 6-4-2 12Z"],
+    ["court-gem", "M26 9m-1.3 0a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M34 6m-1.3 0a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M42 6m-1.3 0a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M50 9m-1.3 0a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M38 16.5m-1.4 0a1.4 1.4 0 1 0 2.8 0 1.4 1.4 0 1 0-2.8 0"],
+    ["court-line", "M28 18.5h20M33 25h2m6 0h2m-6 0-1 4h3m-1 18v12"],
   ] },
 };
 
@@ -204,7 +207,11 @@ function courtArm(parent, rank, [x, y], side = 1) {
   // The knight raises his arm high, over the horse's ears.
   // A lowered arm hangs from the shoulder to an elbow by the body, the forearm comes up
   // to the grip.
-  const elbow = raised ? [rank === 9 ? (sx + x) / 2 : x - side, rank === 9 ? y : sy + 1] : [sx + 3 * side, y + 6];
+  // A knight holding the suit before him bends his arm downward, the elbow under the
+  // line from shoulder to hand, then raises it to the corner.
+  const elbow = raised
+    ? rank === 9 ? [(sx + x) / 2, side > 0 ? sy + 6 : y] : [x - side, sy + 1]
+    : [sx + 3 * side, y + 6];
   const d = `M${sx} ${sy}Q${elbow[0]} ${elbow[1]} ${wrist[0]} ${wrist[1]}`;
   svgNode("path", { d, fill: "none", stroke: "#342b2a", "stroke-width": 6.2, "stroke-linecap": "round" }, parent);
   svgNode("path", { d, class: "court-sleeve" }, parent);
@@ -212,10 +219,11 @@ function courtArm(parent, rank, [x, y], side = 1) {
 }
 
 // How each figure stands, as on the Piacentine deck: whether it faces left (drawn
-// mirrored) and whether it holds the suit before it or at its back. The knight always
-// holds it at his back, clear of the horse's head.
+// mirrored) and whether it holds the suit before it or at its back. The knight holds
+// it at his back, clear of the horse's head, except the coin: raised high in the top
+// right corner, above the horse's ears.
 const courtPoses = {
-  coins: { 8: { left: true }, 9: { back: true }, 10: {} },
+  coins: { 8: { left: true }, 9: {}, 10: {} },
   cups: { 8: {}, 9: {}, 10: {} },
   clubs: { 8: {}, 9: { back: true }, 10: { left: true } },
   swords: { 8: { left: true }, 9: { left: true, back: true }, 10: { left: true } },

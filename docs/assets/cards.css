@@ -29,6 +29,9 @@
 .card-face .sword-ridge { fill: #6f9cb1; }
 .card-face .cup-inner { fill: #762c25; }
 .court-half .court-skin { fill: #f5d2a3; }
+/* The king's crown: gold with a dark outline, a red gem on each point. */
+.court-half .court-crown { fill: var(--card-gold); stroke: #5a3a10; stroke-width: .9; stroke-linejoin: round; }
+.court-half .court-gem { fill: #c8322b; stroke: #5a1410; stroke-width: .4; }
 /* A bay horse with a dark outline, to stand out against every suit's dress. */
 .court-half .court-horse { fill: #a5612f; stroke: #2b1d16; stroke-width: 1.3; stroke-linejoin: round; }
 .court-half .court-mane { fill: #231712; }

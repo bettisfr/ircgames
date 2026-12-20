@@ -104,7 +104,10 @@
   #screen:has(.card-table-content) { padding: .5rem 0; }
   main:has(.card-table-content) { padding-bottom: .6rem; }
   .table-layout:has(.card-table-content):has(.chat) { padding-bottom: 0; }
-  #screen:has(.card-table-content) .actions { margin-top: .6rem; padding-inline-end: 4.5rem; }
+  #screen:has(.card-table-content) .actions { margin-top: .6rem; }
+  /* The buttons under a card table (and at a match's end) from edge to edge: the round
+     ones sit on the table's corners, not beside them. */
+  #screen:has(.card-match-heading) .actions { padding-inline-end: 0; }
   #screen .card-match-heading { margin-bottom: .35rem; }
   #screen .card-match-heading h1 { font-size: 1.3rem; line-height: 1.2; }
   #screen .match-heading { margin-bottom: .35rem; }
