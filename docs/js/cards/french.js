@@ -1,4 +1,5 @@
 import { svgElement as svg, svgText as text } from "../ui/svg.js";
+import { isJoker, isRed, rankOf, suitIds, suitOf } from "./french-deck.js";
 
 export const frenchSuits = [
   { id: "hearts", name: "Cuori", red: true },
@@ -119,5 +120,12 @@ export function createFrenchBack(red = false) {
   svg("rect", { x: 10, y: 10, width: 56, height: 86, rx: 2, class: "french-back-frame" }, card);
   svg("path", { d: "M38 31 53 53 38 75 23 53Z", class: "french-back-medallion" }, card);
   svg("path", { d: "M38 40 47 53 38 66 29 53Z", class: "french-back-frame" }, card);
+  return card;
+}
+
+// The card with this id (french-deck.js), its id in data-card.
+export function createFrenchCardById(id) {
+  const card = isJoker(id) ? createFrenchJoker(isRed(id)) : createFrenchCard(suitIds[suitOf(id)], rankOf(id));
+  card.dataset.card = id;
   return card;
 }

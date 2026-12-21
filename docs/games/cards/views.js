@@ -3,12 +3,15 @@
 // last play, deal number, revealed cards, and for tressette { target, accusi, declared }
 // (the table's rules and the declarations so far)].
 import { validCall } from "./parlate.js";
+import { scoreSides } from "./scoring.js";
 
 const isCard = card => Number.isInteger(card) && card >= 0 && card < 40;
 const cards = value => Array.isArray(value) && value.length <= 40 && value.every(isCard);
 const points = value => Number.isSafeInteger(value) && value >= 0;
-const scores = value => Array.isArray(value) && value.length === 2 && value.every(points);
-const scoreDetails = value => value === null || (Array.isArray(value) && value.length === 2
+// Scores, and anything kept per side, have one entry per side: two (teams, or the two
+// players), or one per seat in a game scored per player (scoring.js).
+const scores = (value, sides = 2) => Array.isArray(value) && value.length === sides && value.every(points);
+const scoreDetails = (value, sides = 2) => value === null || (Array.isArray(value) && value.length === sides
   && value.every(line => Array.isArray(line) && [1, 2, 5, 6].includes(line.length) && line.every(points)));
 // Declarations: per seat, null before the first card, else a list of
 // [0, suit, 3] (napoletana) or [1, rank 1–3, 3 or 4] (three or four of a kind), a
@@ -29,26 +32,26 @@ const validRules = (kind, value) => value !== null && typeof value === "object" 
 // A finished scopa deal: per side, cards taken, coins taken and the primiera.
 // A finished deal, per side: in scopa cards, coins and primiera; in briscola and
 // tressette cards, their points (thirds in tressette) and the last trick.
-const validTally = value => Array.isArray(value) && value.length === 2 && value.every(line => Array.isArray(line)
+const validTally = (value, sides = 2) => Array.isArray(value) && value.length === sides && value.every(line => Array.isArray(line)
   && line.length === 3 && line.every(number => Number.isInteger(number) && number >= 0 && number <= 120));
 // Scopa: each sweep's cards, per side (older boards have none).
-const sweepCards = value => Array.isArray(value) && value.length === 2 && value.every(side => Array.isArray(side)
+const sweepCards = (value, sides = 2) => Array.isArray(value) && value.length === sides && value.every(side => Array.isArray(side)
   && side.length <= 20 && side.every(sweep => cards(sweep) && sweep.length >= 2));
-const withTally = (value, keys) => Object.keys(value).every(key => [...keys, "tally", "captured", "sweeps", "won", "sweepCards"].includes(key))
-  && (value.sweepCards === undefined || sweepCards(value.sweepCards))
-  && (value.won === undefined || (Array.isArray(value.won) && value.won.length === 2 && value.won.every(cards)
+const withTally = (value, keys, sides = 2) => Object.keys(value).every(key => [...keys, "tally", "captured", "sweeps", "won", "sweepCards"].includes(key))
+  && (value.sweepCards === undefined || sweepCards(value.sweepCards, sides))
+  && (value.won === undefined || (Array.isArray(value.won) && value.won.length === sides && value.won.every(cards)
     && new Set(value.won.flat()).size === value.won.flat().length))
-  && (value.sweeps === undefined || (scores(value.sweeps) && value.sweeps.every(count => count <= 40)))
-  && (value.tally === undefined || validTally(value.tally))
-  && (value.captured === undefined || (scores(value.captured) && value.captured.reduce((a, b) => a + b, 0) <= 40));
+  && (value.sweeps === undefined || (scores(value.sweeps, sides) && value.sweeps.every(count => count <= 40)))
+  && (value.tally === undefined || validTally(value.tally, sides))
+  && (value.captured === undefined || (scores(value.captured, sides) && value.captured.reduce((a, b) => a + b, 0) <= 40));
 // The rules in a view: briscola's { bestOf }, tressette's { target, accusi, declared },
 // scopa's and scopone's { target, reBello, tally once a deal is over }.
-const validExtra = (kind, value, count) => value !== null && typeof value === "object" && (kind === "briscola"
-  ? validRules(kind, { bestOf: value.bestOf }) && withTally(value, ["bestOf"])
+const validExtra = (kind, value, count, sides = 2) => value !== null && typeof value === "object" && (kind === "briscola"
+  ? validRules(kind, { bestOf: value.bestOf }) && withTally(value, ["bestOf"], sides)
   : kind !== "tressette"
-  ? validRules(kind, { target: value.target, reBello: value.reBello }) && withTally(value, ["target", "reBello"])
+  ? validRules(kind, { target: value.target, reBello: value.reBello }) && withTally(value, ["target", "reBello"], sides)
   : validRules(kind, { target: value.target, accusi: value.accusi })
-    && withTally(value, ["target", "accusi", "declared", "parlate", "call", "lastCall", "calls"])
+    && withTally(value, ["target", "accusi", "declared", "parlate", "call", "lastCall", "calls"], sides)
     && (value.calls === undefined || spokenAll(value.calls, count))
     && (value.parlate === undefined || typeof value.parlate === "boolean")
     && (value.call === undefined || spoken(value.call, count)) && (value.lastCall === undefined || spoken(value.lastCall, count))
@@ -66,10 +69,11 @@ const lastPlay = (value, count) => value === null || (Array.isArray(value) && va
   && seatIndex(value[0], count) && cards(value.slice(1)));
 
 export function validBoard(board, count, kind) {
+  const sides = scoreSides(kind, count);
   if (!board || ![2, 4].includes(count) || !Array.isArray(board.hands) || board.hands.length !== count
       || !board.hands.every(cards) || !cards(board.stock) || !cards(board.table)
-      || !Array.isArray(board.won) || board.won.length !== 2 || !board.won.every(cards)
-      || !scores(board.scores) || !scores(board.sweeps) || !scoreDetails(board.breakdown)
+      || !Array.isArray(board.won) || board.won.length !== sides || !board.won.every(cards)
+      || !scores(board.scores, sides) || !scores(board.sweeps, sides) || !scoreDetails(board.breakdown, sides)
       || !seatIndex(board.opening, count) || !(board.turn === null ? board.breakdown !== null : seatIndex(board.turn, count))
       || !(board.trump === null || isCard(board.trump)) || !lastPlay(board.last, count)
       || !(board.lastCapture === null || seatIndex(board.lastCapture, count)) || !points(board.number) || !cards(board.shown)
@@ -77,8 +81,8 @@ export function validBoard(board, count, kind) {
       || !(board.call === undefined || spoken(board.call, count)) || !(board.lastCall === undefined || spoken(board.lastCall, count))
       || !(board.calls === undefined || spokenAll(board.calls, count))
       || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa"]).some(game => validRules(game, board.rules)))
-      || !(board.tally === undefined || validTally(board.tally))
-      || !(board.sweepCards === undefined || sweepCards(board.sweepCards))) return false;
+      || !(board.tally === undefined || validTally(board.tally, sides))
+      || !(board.sweepCards === undefined || sweepCards(board.sweepCards, sides))) return false;
   const all = [...board.hands.flat(), ...board.stock, ...board.table, ...board.won.flat()];
   return all.length === 40 && new Set(all).size === 40;
 }
@@ -123,9 +127,10 @@ function viewRules(kind, board) {
 export function validView(kind, view, seat, count) {
   if (!Array.isArray(view) || (view.length !== 11 && view.length !== 12)) return false;
   const { turn, totals, breakdown, sizes, hand, table, trump, stock, last, number, revealed, extra } = readView(view);
-  if (view.length === 12 && !validExtra(kind, extra, count)) return false;
-  return (turn === null ? breakdown !== null : seatIndex(turn, count)) && scores(totals)
-    && scoreDetails(breakdown) && Array.isArray(sizes) && sizes.length === count
+  const sides = scoreSides(kind, count);
+  if (view.length === 12 && !validExtra(kind, extra, count, sides)) return false;
+  return (turn === null ? breakdown !== null : seatIndex(turn, count)) && scores(totals, sides)
+    && scoreDetails(breakdown, sides) && Array.isArray(sizes) && sizes.length === count
     && sizes.every(size => Number.isInteger(size) && size >= 0 && size <= 10)
     && cards(hand) && hand.length === sizes[seat] && new Set(hand).size === hand.length && cards(table)
     && (trump === null || isCard(trump)) && points(stock) && stock <= 40

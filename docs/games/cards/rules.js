@@ -1,8 +1,13 @@
 import { callTrue } from "./parlate.js";
+import { shuffle } from "../../js/cards/shuffle.js";
+import { leader, sideOf } from "./scoring.js";
 const deck = Array.from({ length: 40 }, (_, card) => card);
 export const rank = card => card % 10 + 1;
 export const suit = card => Math.floor(card / 10);
 const team = seat => seat % 2;
+// Trick games scored per player (scoring.js) keep one pile and score per seat: a seat's
+// side is then the seat itself. The sides are as many as the scores.
+const sideIn = (state, seat) => sideOf(seat, state.won.length);
 const briscolaOrder = [2, 4, 5, 6, 7, 8, 9, 10, 3, 1];
 const tressetteOrder = [4, 5, 6, 7, 8, 9, 10, 1, 2, 3];
 const briscolaPoints = [0, 11, 0, 10, 0, 0, 0, 0, 2, 3, 4];
@@ -10,18 +15,6 @@ const tressetteThirds = [0, 3, 1, 1, 0, 0, 0, 0, 1, 1, 1];
 const primieraPoints = [0, 16, 12, 13, 14, 15, 18, 21, 10, 10, 10];
 export const targets = { briscola: 61, tressette: 21, scopa: 11, scopone: 11 };
 export const fishing = kind => kind === "scopa" || kind === "scopone";
-
-function shuffle() {
-  const shuffled = [...deck];
-  for (let index = shuffled.length - 1; index > 0; index--) {
-    const limit = 2 ** 32 - (2 ** 32 % (index + 1));
-    let random;
-    do random = crypto.getRandomValues(new Uint32Array(1))[0]; while (random >= limit);
-    const swap = random % (index + 1);
-    [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
-  }
-  return shuffled;
-}
 
 function deal(stock, hands, count, opening) {
   for (let round = 0; round < count; round++) {
@@ -86,7 +79,7 @@ export function cardRules(kind, options = {}) {
 
 export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1, rules = cardRules(kind)) {
   const hands = Array.from({ length: seats }, () => []);
-  const stock = shuffle();
+  const stock = shuffle(deck);
   deal(stock, hands, kind === "briscola" || kind === "scopa" ? 3 : 10, opening);
   const table = kind === "scopa" ? stock.splice(0, 4) : [];
   if (table.filter(card => rank(card) === 10).length >= 3) return startDeal(kind, seats, opening, scores, number, rules);
@@ -108,7 +101,7 @@ export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1,
     // Scopa: each sweep's cards, per side, the card played first, for the deal's detail.
     : fishing(kind) ? { sweepCards: [[], []] } : {};
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
-    won: [[], []], sweeps: [0, 0], lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
+    won: scores.map(() => []), sweeps: scores.map(() => 0), lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
 }
 
 export function captureOptions(table, card) {
@@ -192,13 +185,13 @@ function finish(kind, state) {
     // What the points rest on, per side: cards taken, their points (thirds in
     // tressette) and whether the side took the last trick.
     state.tally = state.won.map((cards, side) => [cards.length,
-      cards.reduce((sum, card) => sum + points[rank(card)], 0), Number(side === team(state.lastCapture))]);
+      cards.reduce((sum, card) => sum + points[rank(card)], 0), Number(side === sideIn(state, state.lastCapture))]);
     state.breakdown = state.won.map((cards, side) => {
       const total = cards.reduce((sum, card) => sum + points[rank(card)], 0);
       if (kind === "briscola") return [total];
-      const tricks = Math.floor(total / 3) + Number(side === team(state.lastCapture));
+      const tricks = Math.floor(total / 3) + Number(side === sideIn(state, state.lastCapture));
       if (!state.accusi) return [tricks];
-      const declared = state.accusi.reduce((sum, list, seat) => sum + (team(seat) === side ? declarationPoints(list) : 0), 0);
+      const declared = state.accusi.reduce((sum, list, seat) => sum + (sideIn(state, seat) === side ? declarationPoints(list) : 0), 0);
       return [tricks, declared];
     });
   }
@@ -241,7 +234,7 @@ function trickMove(kind, state, seat, card) {
       if (suit(card) !== suit(state.table[0])) state.voids[(state.turn + index) % seats] |= 1 << suit(state.table[0]);
     });
   }
-  state.won[team(winner)].push(...state.table);
+  state.won[sideIn(state, winner)].push(...state.table);
   state.tricks?.push([state.turn, ...state.table]);
   // The trick in seat order (state.turn is its leader again): index i is seat i's card,
   // so the last trick can show who played what; then its leader, to show who began it.
@@ -271,7 +264,7 @@ export function finished(kind, scores, breakdown, target = targets[kind]) {
   if (!breakdown) return false;
   if (kind === "briscola") return target === 1 || target === 61 || Math.max(...scores) > target / 2;
   if (target === 0) return true;
-  return Math.max(...scores) >= target && scores[0] !== scores[1];
+  return Math.max(...scores) >= target && leader(scores) !== null;
 }
 
 export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
