@@ -1,0 +1,119 @@
+.domino-table {
+  display: grid;
+  gap: .8rem;
+  padding: clamp(.6rem, 2vw, 1.2rem);
+  border: 1px solid #1d3d2e;
+  border-radius: .9rem;
+  background: radial-gradient(ellipse at 50% 35%, #3d7a5c, #2a5641 70%, #234a37);
+  box-shadow: inset 0 0 0 .3rem #ffffff0d, inset 0 .5rem 1.5rem #0000002e;
+  color: #fff3d9;
+}
+.domino-rival, .domino-pile { display: flex; justify-content: center; }
+.domino-rival { gap: .25rem; min-height: 2.6rem; flex-wrap: wrap; }
+.domino-rival .domino-tile { width: clamp(1rem, 2.6vw, 1.3rem); }
+.domino-chain {
+  --domino-half: clamp(1.55rem, 4.4vw, 2.5rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  padding-block: .6rem;
+}
+.domino-unit { position: absolute; width: var(--domino-half); height: 0; visibility: hidden; }
+.domino-empty { margin: 0; color: #fff3d9cc; font-style: italic; }
+.domino-canvas { position: relative; }
+.domino-chain-tile, .domino-slot { position: absolute; }
+.domino-chain-tile .domino-tile {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: var(--domino-half);
+  height: calc(2 * var(--domino-half));
+  transform: translate(-50%, -50%) rotate(var(--tile-angle, -90deg));
+}
+.domino-slot {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 2px dashed #fff3d973;
+  border-radius: .45rem;
+  background: #ffffff0f;
+  color: #fff3d9b3;
+  font-weight: 700;
+  font-size: calc(var(--domino-half) * .5);
+  box-shadow: none;
+  transform: scale(.88);
+}
+.domino-slot:disabled { opacity: 1; cursor: default; }
+.domino-slot-open {
+  border: 2px solid #ffd27a;
+  background: #ffd27a33;
+  color: #fff3d9;
+  cursor: pointer;
+  animation: domino-slot-pulse 1.2s ease-in-out infinite alternate;
+}
+.domino-slot-open:hover, .domino-slot-open:focus-visible { background: #ffd27a66; }
+@keyframes domino-slot-pulse { from { box-shadow: 0 0 0 0 #ffd27a00; } to { box-shadow: 0 0 .7rem .1rem #ffd27a99; } }
+.domino-stock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem .8rem;
+}
+.domino-pile { position: relative; width: 2.4rem; height: 2.4rem; }
+.domino-pile .domino-tile { position: absolute; width: 1.2rem; top: 0; left: .6rem; }
+.domino-pile .domino-tile:nth-child(2) { transform: translate(-.35rem, .15rem) rotate(-8deg); }
+.domino-pile .domino-tile:nth-child(3) { transform: translate(.35rem, .1rem) rotate(9deg); }
+.domino-stock-count { font-size: .9rem; }
+.domino-stock-action {
+  background: var(--o);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 650;
+}
+.domino-stock-action:disabled {
+  background: #254c3b;
+  color: #dce8df;
+  border-color: #8ca797;
+  opacity: 1;
+}
+.domino-stock-action:hover:not(:disabled) { border-color: #fff3d9; }
+.domino-status { width: 100%; margin: .5rem 0 .65rem; }
+.domino-hand {
+  margin-top: .8rem;
+  padding: .55rem .8rem .7rem;
+  border-radius: .8rem;
+  background: linear-gradient(#7a5536, #5c3e27);
+  box-shadow: inset 0 2px 0 #ffffff26, 0 .25rem .6rem #0000003d;
+  color: #fff3d9;
+}
+.domino-hand h2 { font-size: .9rem; text-align: center; margin: 0 0 .45rem; color: #fff3d9; }
+.domino-hand-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
+.domino-hand-tile {
+  display: grid;
+  place-items: center;
+  padding: .15rem;
+  border: 2px solid transparent;
+  border-radius: .5rem;
+  background: transparent;
+  box-shadow: none;
+  min-width: 0;
+  min-height: 0;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.domino-hand-tile .domino-tile { width: clamp(2.1rem, 7vw, 2.9rem); }
+.domino-hand-tile:disabled { opacity: 1; cursor: default; }
+.domino-hand-active .domino-hand-tile:disabled { opacity: .5; }
+.domino-hand-tile:not(:disabled) { transform: translateY(-.3rem); cursor: pointer; }
+.domino-hand-tile:not(:disabled):hover { transform: translateY(-.5rem); }
+.domino-hand-tile:not(:disabled) .domino-tile { filter: drop-shadow(0 0 .35rem #ffd27acc); }
+.domino-hand-tile[aria-pressed="true"] { border-color: #ffd27a; transform: translateY(-.6rem); }
+.domino-hint { margin: .45rem 0 0; min-height: 1lh; text-align: center; font-size: .85rem; color: #ffe3a8; }
+.domino-score { text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .domino-slot-open { animation: none; box-shadow: 0 0 .6rem #ffd27a99; }
+  .domino-hand-tile { transition: none; }
+}

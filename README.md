@@ -1,6 +1,6 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four. Keep the suggested nickname or choose your own, pick a game, then select **Create** in one browser and **Join** in another browser or private window, or send the link from **Copy invite link**, which seats a friend directly at the table. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
+A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship. Keep the suggested nickname or choose your own, pick a game, then select **Create** in one browser and **Join** in another browser or private window, or send the link from **Copy invite link**, which seats a friend directly at the table. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
 The catalog also offers Briscola and Tressette in 1vs1 and 2vs2, Scopa in 1vs1, and Scopone scientifico in 2vs2. When joining a four-player table, choose **Join Team A** or **Join Team B**. Seats 1 and 3 form Team A, and seats 2 and 4 form Team B. Before the game starts, any seated player can switch teams if the other side has an open seat.
 
@@ -17,6 +17,9 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 - **Othello** follows the [World Othello Federation rules](https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english). The game passes automatically when a player has no legal placement.
 - **Go** uses a 19×19 board with positional superko, area scoring, 7.5 komi for White, and two consecutive passes to score the board as played. Suicide is forbidden in this variant of the [Tromp–Taylor rules](https://tromp.github.io/go.html).
 - **Connect Four** uses a seven-column, six-row board. Drop a disc into a column and connect four horizontally, vertically or diagonally to win.
+- **Domino** uses a double-six set, seven tiles per player and a single round. Match either end, draw when no tile fits and pass when the stock runs out. Empty your hand to win, or have fewer remaining pips when both players pass. The winner scores the difference in remaining pips.
+- **Nine Men's Morris** uses nine pieces per player. Place them on the 24 points, then move along the lines. A player with three pieces may fly to any empty point. Forming a mill allows one capture, outside existing enemy mills when possible. Reduce the opponent to two pieces or block all their moves to win. Fifty consecutive moves without a capture in the moving phase end in a draw.
+- **Battleship** uses two 10×10 grids and five ships of lengths 5, 4, 3, 3 and 2. Ships may touch and cannot overlap. Each player places and confirms their own fleet, then the players alternate individual shots. Sink all five opposing ships to win.
 
 ## Card-game rules
 
@@ -24,14 +27,14 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 - **Tressette** plays to 21 points with follow-suit play, the last-trick point and no declarations. In 1vs1, players draw and show replacement cards after each trick until the stock is empty. [Partnership rules](https://www.pagat.com/tressette/tressette.html) and [two-player rules](https://www.pagat.com/tressette/spizzichino.html)
 - **Scopa** plays to 11 points with three-card hands and four cards on the table at the start. **Scopone scientifico** uses the same scoring with ten cards per player and an empty starting table. [Scopa rules](https://www.pagat.com/fishing/scopa.html) and [Scopone rules](https://www.pagat.com/fishing/scopone.html)
 
-The host's browser deals the deck and validates moves. The IRC channel topic carries table metadata, and the host sends each player a separate view by direct message. Opponents' hands and the stock order stay out of that view. The host and IRC server can read the cards.
+The host's browser deals the deck and validates moves. For card games, Domino and Battleship, the IRC channel topic carries table metadata, and the host sends each player a separate view by direct message. Each view reveals only the information available to that player. Domino and Battleship also send guest moves directly to the host. The host's browser holds the full state, and the IRC server can read the traffic.
 
 ## Repository layout
 
 - `docs/` is the static GitHub Pages source. It contains the catalog, game page and [artwork preview](https://bettisfr.github.io/ircgames/artwork.html).
 - `docs/games/index.js` is the shared registry. Each game adapts its rules and metadata to the contract in `docs/games/define.js`. The catalog, artwork preview and play page use `docs/games/web.js` to attach the DOM renderers.
 - `docs/js/protocol/messages.js` defines every `ig1` message the frontend sends or accepts.
-- `docs/js/table/core.js` runs the table workflow without a page: lobby, seats, moves, rematches and reconnection. `docs/js/table/sync/` holds the two ways a table reaches its guests: public boards and private card hands. `docs/js/table/app.js` connects the workflow to the page.
+- `docs/js/table/core.js` runs the table workflow without a page: lobby, seats, moves, rematches and reconnection. `docs/js/table/sync/` holds the two ways a table reaches its guests: public boards and private player views. `docs/js/table/app.js` connects the workflow to the page.
 - `docs/js/transport/` and `docs/js/ui/` hold IRC messaging and shared controls.
 - `tests/` holds rules, protocol, table workflow and browser tests. The table tests run several players on an in-memory IRC network with a virtual clock.
 

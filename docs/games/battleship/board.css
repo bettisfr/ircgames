@@ -1,0 +1,26 @@
+.naval-grids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; width: min(100%, 56rem); margin-inline: auto; }
+.naval-grids.naval-placing { grid-template-columns: minmax(0, 1fr); width: min(100%, 29rem); }
+.naval-grid-wrap { min-width: 0; }
+.naval-grid-wrap h2 { font-size: 1rem; text-align: center; margin: .25rem 0 .45rem; }
+.naval-frame { display: grid; grid-template: 1.15rem repeat(10, minmax(0, 1fr)) / 1.15rem repeat(10, minmax(0, 1fr)); aspect-ratio: 1; }
+.naval-column-coord, .naval-row-coord { align-self: center; justify-self: center; color: var(--muted); font-size: .73rem; }
+.naval-column-coord { grid-row: 1; }
+.naval-row-coord { grid-column: 1; }
+.naval-grid { grid-area: 2 / 2 / 12 / 12; display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); background: #294e72; border: 1px solid #7294b1; isolation: isolate; }
+.naval-cell { position: relative; display: grid; place-items: center; padding: 0; min-width: 0; min-height: 0; background: transparent; border: solid #7294b1; border-width: 0 1px 1px 0; border-radius: 0; }
+.naval-cell:disabled { opacity: 1; }
+.naval-cell:not(:disabled):hover, .naval-cell:focus-visible { background: #5584a3; outline: 2px solid #ffe3b0; outline-offset: -2px; z-index: 3; }
+.naval-placing .naval-cell:not(.naval-preview, .naval-preview-invalid):hover { background: transparent; outline: none; }
+.naval-cell.naval-preview { background: #8fc0e080; box-shadow: inset 0 0 0 2px #ffe3b0; z-index: 3; }
+.naval-cell.naval-preview-invalid { background: #c0405099; box-shadow: inset 0 0 0 2px #f0a0a8; z-index: 3; }
+.naval-cell .naval-marker { position: absolute; z-index: 2; width: 90%; height: 90%; pointer-events: none; }
+.naval-ship-overlay { position: relative; display: grid; place-items: center; z-index: 1; pointer-events: none; min-height: 0; min-width: 0; }
+.naval-ship-overlay .fleet-ship { width: 100%; max-height: 100%; }
+.naval-ship-revealed { opacity: .7; }
+.naval-ship-vertical .fleet-ship { width: calc(100% * var(--ship-size)); max-width: none; max-height: none; position: absolute; transform: rotate(90deg); }
+.naval-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-block: .7rem; }
+.naval-hint { text-align: center; color: var(--muted); font-size: .85rem; margin: 0; }
+@media (width < 70rem) {
+  .naval-grids { grid-template-columns: minmax(0, 1fr); width: min(100%, 28rem); }
+  .naval-grids:not(.naval-placing) .naval-own { width: min(100%, 21rem); justify-self: center; }
+}

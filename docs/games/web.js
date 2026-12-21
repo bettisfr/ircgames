@@ -5,6 +5,9 @@ import * as othello from "./othello/ui.js";
 import * as checkers from "./checkers/ui.js";
 import * as chess from "./chess/ui.js";
 import * as go from "./go/ui.js";
+import * as domino from "./domino/ui.js";
+import * as mill from "./mill/ui.js";
+import * as battleship from "./battleship/ui.js";
 import { renderTable } from "./cards/ui.js";
 
 const renderers = {
@@ -14,6 +17,9 @@ const renderers = {
   checkers: { mark: checkers.mark, render: checkers.render, seatCounter: checkers.seatCounter },
   chess: { mark: chess.mark, render: chess.render },
   go: { mark: go.mark, preview: go.preview, render: go.render },
+  domino: { render: domino.render },
+  mill: { mark: mill.mark, render: mill.render, seatCounter: mill.seatCounter },
+  battleship: { render: battleship.render },
 };
 
 export const webGames = Object.fromEntries(Object.entries(games).map(([id, game]) => {

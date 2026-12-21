@@ -23,6 +23,7 @@ export const format = {
   // Table channel, guest to host.
   seat: team => team === undefined ? `${PROTOCOL} seat` : `${PROTOCOL} seat ${team}`,
   move: (rev, action) => `${PROTOCOL} move ${rev} ${JSON.stringify(action)}`,
+  privateMove: (room, rev, action) => `${PROTOCOL} privateMove ${room} ${rev} ${JSON.stringify(action)}`,
   again: round => `${PROTOCOL} again ${round}`,
   // Table channel, host to guests: a move to replay when the board is too large for the topic.
   step: (rev, sender, action) => `${PROTOCOL} step ${rev} ${sender} ${JSON.stringify(action)}`,
@@ -50,6 +51,12 @@ const parsers = {
     const match = /^ig1 move (0|[1-9]\d*) (.+)$/.exec(text);
     const action = match ? actionFrom(match[2]) : undefined;
     return action === undefined ? null : { rev: Number(match[1]), action };
+  },
+  privateMove(text) {
+    const match = /^ig1 privateMove (\S+) (0|[1-9]\d*) (.+)$/.exec(text);
+    if (!match || !validRoom(match[1])) return null;
+    const action = actionFrom(match[3]);
+    return action === undefined ? null : { room: match[1], rev: Number(match[2]), action };
   },
   again(text) {
     const round = text.split(" ")[2] ?? "";

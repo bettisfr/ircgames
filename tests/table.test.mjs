@@ -50,6 +50,49 @@ test("the host rejects a move out of turn and a move against an old revision", (
   sameState(guest.state, host.state);
 });
 
+for (const gameId of ["domino", "battleship"]) {
+  test(`${gameId}: private moves and views stay off the channel and recover after reload`, () => {
+    const world = createWorld();
+    let host = world.player("hostess", { game: gameId, drawSeat: () => 1 });
+    let guest = world.player("visitor", { game: gameId });
+    const outsider = world.player("outsider", { game: gameId });
+    seat(world, [host, guest]);
+    host.table.commands.start();
+    world.run(100);
+    const game = host.view.game;
+    const { room } = host.view;
+    const { rev } = host.state;
+    const move = game.botMoves(guest.state.board, 1, 1)[0];
+    const payload = JSON.stringify(move);
+    guest.sendRaw(`PRIVMSG ${room} :ig1 move ${rev} ${payload}`);
+    guest.sendRaw(`PRIVMSG hostess :ig1 privateMove #ircgames-ffffffffffffffff ${rev} ${payload}`);
+    guest.sendRaw(`PRIVMSG hostess :ig1 privateMove ${room} ${rev - 1} ${payload}`);
+    outsider.sendRaw(`PRIVMSG hostess :ig1 privateMove ${room} ${rev} ${payload}`);
+    world.run(100);
+    assert.equal(host.state.rev, rev);
+    world.log.length = 0;
+    guest.table.commands.play(move);
+    world.run(100);
+    assert.equal(host.state.rev, rev + 1);
+    assert.equal(guest.state.rev, host.state.rev);
+    sameState(guest.state.board, game.privateView(host.state.board, 1));
+    assert.ok(world.log.some(line => line.includes(`PRIVMSG hostess :ig1 privateMove ${room} ${rev}`)));
+    assert.ok(world.log.filter(line => line.includes(`TOPIC ${room} :`)).every(line => {
+      const metadata = JSON.parse(line.split(" :")[1]);
+      return metadata.remote && !Object.hasOwn(metadata, "board") && !Object.hasOwn(metadata, "lastMove");
+    }));
+    assert.ok(!world.log.some(line => line.includes(`PRIVMSG ${room} :ig1`)));
+    guest = guest.reload();
+    world.run(3000);
+    sameState(guest.state.board, game.privateView(host.state.board, 1));
+    const board = host.state.board;
+    host = host.reload();
+    world.run(3000);
+    sameState(host.state.board, board);
+    sameState(guest.state.board, game.privateView(board, 1));
+  });
+}
+
 test("a rematch needs both players and alternates the first seat", () => {
   const world = createWorld();
   const host = world.player("hostess");
@@ -269,7 +312,7 @@ test("The first game's opener is drawn, so the host does not always begin", () =
 });
 
 // Plays one whole match in every game: the host alone, every other seat a random bot.
-for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checkers"], ["chess"], ["go"],
+for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checkers"], ["chess"], ["go"], ["domino"], ["mill"], ["battleship"],
   ["briscola", "teams"], ["tressette", "duel"], ["scopa"], ["scopone"]]) {
   test(`${gameId}: the host plays a whole match against random bots`, () => {
     const world = createWorld();
@@ -289,7 +332,7 @@ for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checker
       const board = host.state.board;
       if (board.breakdown) host.table.commands.play("deal");
       else if (game.turn(board, host.state.starter ?? 0) === 0) {
-        const moves = game.botMoves(board, 0, host.state.starter ?? 0).filter(move => game.action(board, move, context()) !== null);
+        const moves = game.botMoves(game.view(board, 0), 0, host.state.starter ?? 0).filter(move => game.action(board, move, context()) !== null);
         // At Go the host passes after a while, and the bot then passes too. At checkers
         // random kings may go round for ever: after a long while the host resigns.
         host.table.commands.play(gameId === "go" && step > 60 ? "pass"

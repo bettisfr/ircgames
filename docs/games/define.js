@@ -13,6 +13,7 @@
 //   validView(view, seat, seats)             → boolean, for views received over IRC
 // Optional, with defaults
 //   privateHands       false: the whole board is public and travels in the topic
+//   privateActions     false: send guest actions directly to the host when true
 //   restart(board, { seats, starter, options }) → initial({ seats, starter, options })
 //   options            [{ id, choices: [values], default }]: rules the host picks when
 //                      opening a table; they reach initial and restart as { id: value }
@@ -49,6 +50,7 @@ export function defineGame(spec) {
   };
   if (typeof spec.title !== "string" || !spec.title) fail("title is required");
   if (spec.category !== "board" && spec.category !== "card") fail("category must be board or card");
+  if (spec.privateActions && !spec.privateHands) fail("private actions require private state");
   const modes = Object.values(spec.modes ?? {});
   if (!modes.length || !modes.every(mode => typeof mode.label === "string" && (mode.seats === 2 || mode.seats === 4))) {
     fail("modes need a label and 2 or 4 seats");

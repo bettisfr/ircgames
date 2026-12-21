@@ -33,9 +33,11 @@ const base = `http://127.0.0.1:${http.address().port}`;
 const ircUrl = `ws://127.0.0.1:${irc.port}/`;
 const errors = [];
 const results = [];
+let desktopHeader;
 
 async function openPlayer(game, label, url = `${base}/play.html?irc=${encodeURIComponent(ircUrl)}#${game}`) {
-  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+  const viewport = process.env.IRCGAMES_TEST_WIDTH ? { width: Number(process.env.IRCGAMES_TEST_WIDTH), height: 800 } : undefined;
+  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"], viewport });
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(`${game}/${label}: ${error.message}`));
   page.on("console", message => { if (message.type() === "error") errors.push(`${game}/${label} console: ${message.text()}`); });
@@ -47,7 +49,68 @@ async function openPlayer(game, label, url = `${base}/play.html?irc=${encodeURIC
 const boardButtons = page => page.locator(["cell", "checkers-square", "chess-square", "chess-promotion-piece", "connect-four-column", "go-point", "othello-cell", "card-action"]
   .map(name => `#screen button.${name}:enabled, dialog[open] button.${name}:enabled`).join(", "));
 
-async function playMove(pages) {
+const boardControls = {
+  domino: [".domino-slot-open", ".domino-hand-tile", ".domino-stock-action"],
+  mill: [".mill-cell.mill-option", ".mill-cell.mill-source"],
+  battleship: [".naval-confirm", ".naval-random", ".naval-target .naval-cell"],
+};
+const revision = page => page.evaluate(() => JSON.parse(JSON.parse(sessionStorage.room).state).rev);
+
+async function pageShell(page) {
+  return page.evaluate(() => {
+    const rect = selector => document.querySelector(selector).getBoundingClientRect();
+    const style = getComputedStyle(document.querySelector("#screen"));
+    const masthead = rect(".masthead"), title = rect("#game-heading h1"), settings = rect("#settings");
+    const panel = rect("#screen"), chat = rect("#chat");
+    return {
+      header: [masthead.x + scrollX, masthead.y + scrollY, masthead.width, masthead.height,
+        title.x + scrollX, title.y + scrollY, settings.x + scrollX, settings.y + scrollY],
+      surface: [style.backgroundColor, style.borderTopWidth, style.borderRadius, style.paddingLeft, style.paddingRight],
+      columns: [panel.x, panel.width, chat.x, chat.width],
+    };
+  });
+}
+
+const sameGeometry = (a, b) => a.every((value, index) => Math.abs(value - b[index]) <= 1);
+
+async function checkMatchHeader(page, lobby, waiting) {
+  const viewport = page.viewportSize();
+  const desktop = viewport.width >= 1120;
+  const selector = "#game-heading.match-heading";
+  await page.locator(selector).waitFor();
+  if (!desktop) return;
+  const active = await pageShell(page);
+  desktopHeader ??= active.header;
+  if (![desktopHeader, lobby.header, waiting.header].every(header => sameGeometry(active.header, header))) throw new Error("Desktop header changed between pages");
+  if (![lobby.surface, waiting.surface].every(surface => JSON.stringify(surface) === JSON.stringify(active.surface))) throw new Error("Game panel style changed between pages");
+  if (!sameGeometry(active.columns, waiting.columns)) throw new Error("Desktop game or chat column moved when the match started");
+  const before = await revision(page);
+  await page.setViewportSize({ width: 1119, height: viewport.height });
+  await page.waitForFunction(() => document.querySelector("#chat").classList.contains("chat-float"));
+  await page.setViewportSize(viewport);
+  await page.waitForFunction(() => !document.querySelector("#chat").classList.contains("chat-float"));
+  if (await page.locator(".match-heading").count() !== 1 || await revision(page) !== before) throw new Error("Resizing changed the match or duplicated its header");
+}
+
+async function playBoardMove(pages, selectors) {
+  const before = await revision(pages[0]);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    for (const page of pages) {
+      for (const selector of selectors) {
+        const control = page.locator(`${selector}:enabled`).first();
+        if (!await control.isVisible()) continue;
+        await control.click();
+        break;
+      }
+      await page.waitForTimeout(150);
+      if (await revision(pages[0]) > before) return true;
+    }
+  }
+  return false;
+}
+
+async function playMove(pages, game) {
+  if (boardControls[game]) return playBoardMove(pages, boardControls[game]);
   for (let attempt = 0; attempt < 40; attempt++) {
     for (const page of pages) {
       if (!await boardButtons(page).count()) continue;
@@ -68,6 +131,7 @@ async function playMove(pages) {
 async function run(game, mode, seats) {
   const label = `${game} ${seats}p`;
   const pages = [await openPlayer(game, "host")];
+  const lobby = await pageShell(pages[0]);
   // The mode is a choice among the rules; one button creates.
   if (mode) await pages[0].locator(".table-pick .table-option-choice", { hasText: mode }).click();
   await pages[0].getByRole("button", { name: mode ? `Create ${mode}` : "Create", exact: true }).click();
@@ -80,16 +144,37 @@ async function run(game, mode, seats) {
     else await guest.getByRole("button", { name: /^Enter table/ }).click({ timeout: 15000 });
   }
   await pages[0].getByText(`${seats}/${seats} players`).waitFor({ timeout: 15000 });
+  const waiting = await pageShell(pages[0]);
   await pages[0].getByRole("button", { name: "Start" }).click();
+  await checkMatchHeader(pages[0], lobby, waiting);
+  const board = pages[0].locator("#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)");
+  const initialWidth = await board.count() ? (await board.boundingBox())?.width : undefined;
+  const checkBoardSize = async () => {
+    if (initialWidth !== undefined && Math.abs((await board.boundingBox()).width - initialWidth) > 1) {
+      throw new Error("Board resized during the match");
+    }
+  };
   let moves = 0;
-  for (let i = 0; i < 4; i++) if (await playMove(pages)) moves++;
+  for (let i = 0; i < 4; i++) {
+    if (await playMove(pages, game)) moves++;
+    await checkBoardSize();
+  }
   // A guest reloads during the match and must recover the board.
   const guest = pages[1];
   await guest.reload();
   await guest.getByText("Connected", { exact: true }).waitFor();
   await guest.getByText("Recovering the game…").waitFor({ state: "detached", timeout: 20000 });
-  await guest.locator("#screen .game-status, #screen .card-hand, #screen .card-match-heading").first().waitFor({ timeout: 20000 });
-  for (let i = 0; i < 2; i++) if (await playMove(pages)) moves++;
+  await guest.locator("#screen .game-status, #screen .card-hand").first().waitFor({ timeout: 20000 });
+  for (let i = 0; i < 2; i++) {
+    if (await playMove(pages, game)) moves++;
+    await checkBoardSize();
+  }
+  if (boardControls[game] && moves !== 6) throw new Error(`Only ${moves} moves completed`);
+  if (boardControls[game]) {
+    for (const page of pages) {
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Horizontal overflow");
+    }
+  }
   const rev = await pages[0].evaluate(() => JSON.parse(JSON.parse(sessionStorage.room).state).rev);
   results.push(`${label}: ${moves} turns played, host at rev ${rev}, guest recovered`);
   await Promise.all(pages.map(page => page.context().close()));
@@ -118,6 +203,7 @@ async function invite() {
 
 const plan = [
   ["tris"], ["connect-four"], ["othello"], ["checkers"], ["chess"], ["go"],
+  ["domino"], ["mill"], ["battleship"],
   ["briscola", "1vs1", 2], ["briscola", "2vs2", 4], ["tressette", "1vs1", 2], ["tressette", "2vs2", 4],
   ["scopa", null, 2], ["scopone", null, 4],
 ].filter(([game]) => !only.length || only.includes(game));
@@ -143,10 +229,13 @@ if (!only.length) {
   page.on("pageerror", error => errors.push(`artwork: ${error.message}`));
   await page.goto(`${base}/artwork.html`);
   await page.waitForTimeout(1000);
-  results.push(`artwork: ${await page.locator(".board-sample").count()} board samples`);
+  const boardSamples = await page.locator(".board-sample").count();
+  results.push(`artwork: ${boardSamples} board samples${boardSamples !== 9 ? " FAILED" : ""}`);
   await page.goto(`${base}/`);
   await page.waitForTimeout(1000);
-  results.push(`catalog: ${await page.locator(".game-art").count()} previews`);
+  const previews = await page.locator(".game-art").count();
+  const playable = await page.locator("a.game-card").count();
+  results.push(`catalog: ${previews} previews, ${playable} playable${previews !== 21 || playable !== 13 ? " FAILED" : ""}`);
   await page.close();
 }
 

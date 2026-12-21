@@ -214,7 +214,9 @@ function lobbyView(screen, actions, context) {
     rules.append(picker);
   }
   if (game.options.length) rules.append(optionPicker(game, tableOptions, commands.optionTable, mode));
-  screen.append(artwork, rules, openTables(context, mode));
+  screen.append(artwork);
+  if (modes.length > 1 || game.options.length) screen.append(rules);
+  screen.append(openTables(context, mode));
   const create = element("section", "", "table-create");
   create.append(element("h2", t("table.newTable")));
   // The new table's name, prefilled with a default the player can keep.
@@ -242,13 +244,12 @@ function lobbyView(screen, actions, context) {
   screen.append(create, rulesSummary(gameId, game, tableOptions));
 }
 
-function waitingRoom(screen, title, actions, context, seat, hosting) {
+function waitingRoom(screen, actions, context, seat, hosting) {
   const { game, gameId, state, nick, ready, joined, commands, seatArrivals, requestedTeam, invite } = context;
   const summary = element("div", "", "waiting-summary");
   const heading = element("div", "", "waiting-summary-heading");
   const playerCount = state.players.filter(Boolean).length;
-  heading.append(title);
-  if (state.name) heading.append(element("p", state.name, "waiting-name"));
+  if (state.name) heading.append(element("h2", state.name));
   const rulesLine = optionsSummary(game, state.options, state.mode);
   if (rulesLine) heading.append(element("p", rulesLine, "waiting-options"));
   heading.append(element("p",
@@ -447,34 +448,32 @@ function boardView(screen, actions, context, seat) {
   }
 }
 
-export function renderTable(screen, context) {
+export function renderTable(screen, heading, context) {
   const { gameId, page, state, nick, commands, game } = context;
   const title = element("h1", t(`game.${gameId}`));
-  screen.replaceChildren(title);
+  heading.replaceChildren(title);
+  heading.classList.toggle("match-heading", page === "room" && state?.board != null);
+  screen.replaceChildren();
   const actions = element("div", "", "actions");
   if (page !== "room") {
     lobbyView(screen, actions, context);
   } else {
+    if (state) {
+      const optionsLabel = game.optionsLabel?.(state.options);
+      const size = optionsLabel ? ` · ${optionsLabel}` : "";
+      heading.append(element("span", game.modes[state.mode].label + size, "waiting-count"));
+    }
+    const leave = button(t("table.leaveShort"), "exit", commands.leave);
+    leave.classList.add("match-leave");
+    leave.title = t("table.leave");
+    leave.setAttribute("aria-label", t("table.leave"));
+    heading.append(leave);
     if (!state) screen.append(element("p", t("table.joining")));
     else {
       const seat = state.players.indexOf(nick);
       if (state.board === null) {
-        waitingRoom(screen, title, actions, context, seat, state.host === nick);
+        waitingRoom(screen, actions, context, seat, state.host === nick);
       } else {
-        // The game's name and its mode on one line: every seat is taken by now.
-        const heading = element("div", "", `match-heading${game.privateHands ? " card-match-heading" : ""}`);
-        // What the game says of its options goes beside the mode, as Go's "1vs1 · 9×9".
-        const optionsLabel = game.optionsLabel?.(state.options);
-        const size = optionsLabel ? ` · ${optionsLabel}` : "";
-        // "Leave the table" sits in the heading, beside the mode, in every game.
-        // An arrow out of a frame and a short word, on every screen; the full action is
-        // its name, for screen readers and as a tooltip.
-        const leave = button(t("table.leaveShort"), "exit", commands.leave);
-        leave.classList.add("match-leave");
-        leave.title = t("table.leave");
-        leave.setAttribute("aria-label", t("table.leave"));
-        heading.append(title, leave, element("span", game.modes[state.mode].label + size, "waiting-count"));
-        screen.append(heading);
         if (state.remote) {
           const syncing = element("p", t("table.recovering"), "game-status");
           syncing.setAttribute("role", "status");
@@ -482,7 +481,6 @@ export function renderTable(screen, context) {
         } else boardView(screen, actions, context, seat);
       }
     }
-    if (!screen.querySelector(".match-leave")) actions.append(button(t("table.leave"), "exit", commands.leave));
   }
   if (actions.childElementCount) screen.append(actions);
 }

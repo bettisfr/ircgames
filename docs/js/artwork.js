@@ -51,7 +51,7 @@ for (const [id, game] of Object.entries(games)) {
     for (const color of ["w", "b"]) {
       for (const piece of ["p", "n", "b", "r", "q", "k"]) pieces.append(chessPiece(piece, color));
     }
-  } else {
+  } else if (game.mark) {
     for (const seat of [0, 1]) {
       pieces.append(game.mark(seat));
       if (id === "checkers") {
@@ -61,7 +61,7 @@ for (const [id, game] of Object.entries(games)) {
       }
     }
   }
-  article.append(pieces);
+  if (pieces.childElementCount) article.append(pieces);
 
   let board = game.initial({ seats: 2, starter: 0 });
   let lastMove;

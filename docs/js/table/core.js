@@ -154,7 +154,8 @@ export function createTable({
     if (actionFrom(JSON.stringify(action)) === undefined) return;
     const request = Symbol();
     pending = request;
-    message(room, format.move(state.rev, action));
+    if (games[gameId].privateActions) message(state.host, format.privateMove(room, state.rev, action));
+    else message(room, format.move(state.rev, action));
     timers.setTimeout(() => {
       if (pending !== request) return;
       pending = false;
@@ -601,6 +602,10 @@ export function createTable({
   function receiveDirect(sender, received) {
     if (received?.type === "chat") {
       if (received.room === room && chatPeers().includes(sender)) ui.chat(sender, received.text);
+    } else if (received?.type === "privateMove") {
+      if (games[gameId].privateActions && joined && state?.host === nick && received.room === room
+          && received.rev === state.rev && validNick(sender) && sender !== nick
+          && state.players.includes(sender) && !isBot(state, sender)) applyMove(sender, received.action);
     } else if (received?.type === "view") {
       receiveView(sender, received);
     } else if (received?.type === "sync") {
@@ -628,7 +633,7 @@ export function createTable({
     // Nobody on IRC speaks for a bot, even someone with its name.
     if (state.host !== nick || !validNick(sender) || isBot(state, sender)) return;
     if (received.type === "seat") assignSeat(sender, received.team);
-    else if (received.type === "move" && received.rev === state.rev) applyMove(sender, received.action);
+    else if (received.type === "move" && !games[gameId].privateActions && received.rev === state.rev) applyMove(sender, received.action);
     else if (received.type === "again") acceptRematch(sender, received.round);
   }
 

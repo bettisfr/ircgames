@@ -1,0 +1,52 @@
+.mill-game-board {
+  position: relative;
+  width: var(--board, 100%);
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.mill-game-board > .mill-board { width: 100%; max-width: none; }
+.mill-cell, .mill-motion {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 11.5%;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.mill-cell .mill-piece, .mill-motion .mill-piece { grid-area: 1 / 1; width: 90%; pointer-events: none; }
+.mill-motion { pointer-events: none; z-index: 2; }
+.mill-motion-destination .mill-piece { visibility: hidden; }
+.mill-cell:disabled { opacity: 1; }
+.mill-cell:not(:disabled):hover { background: #fff4; }
+.mill-cell.mill-source { border-color: #375d36; }
+.mill-cell.mill-option:not(:has(.mill-piece))::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #375d36;
+}
+.mill-cell.mill-capture { border-color: #a52424; border-style: dashed; }
+.mill-cell.mill-forming { border-color: #8c5709; }
+.mill-cell.mill-forming:not(:has(.mill-piece))::before { background: #8c5709; outline: 2px solid #fff3d3; }
+.mill-cell.mill-last { box-shadow: inset 0 0 0 2px #ad7412; }
+.mill-cell.mill-selected { border-color: #254c9d; box-shadow: 0 0 0 2px #f4e3bf; }
+.mill-game-reserve { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; margin-top: .5rem; }
+.mill-quiet { font-size: .85rem; line-height: 1.4rem; font-variant-numeric: tabular-nums; }
+.mill-quiet-near { color: var(--exit-red); font-weight: 700; }
+.mill-reserve-item { display: flex; align-items: center; gap: .25rem; font-size: .85rem; }
+.mill-reserve-item .mill-piece { width: 1.4rem; }
+.mill-instructions { text-align: center; font-size: .9rem; margin: .4rem 0 0; min-height: 1lh; }
+.mill-capture-instructions { color: var(--exit-red); font-weight: 700; }
+@media (width < 70rem) {
+  .mill-instructions { min-height: 3lh; }
+}

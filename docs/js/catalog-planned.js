@@ -7,9 +7,6 @@ import { pokerChip } from "../games/poker/piece.js";
 
 // Catalog entries only: these games do not yet have rules or playable tables.
 export const plannedGames = [
-  { id: "domino", category: "board", planned: true },
-  { id: "mill", category: "board", planned: true },
-  { id: "battleship", category: "board", planned: true },
   { id: "rubamazzo", category: "card", planned: true },
   { id: "asso-pigliatutto", category: "card", planned: true },
   { id: "traversone", category: "card", planned: true },

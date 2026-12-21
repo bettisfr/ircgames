@@ -14,6 +14,7 @@ import { readableName } from "../names.js";
 import { TABLE_PREFIX, validRoom } from "../protocol/messages.js";
 
 const screen = document.querySelector("#screen");
+const heading = document.querySelector("#game-heading");
 const connection = document.querySelector("#connection");
 const connectionText = connection.querySelector(".connection-text");
 const notice = document.querySelector("#notice");
@@ -190,12 +191,12 @@ function render() {
   else removeEventListener("beforeunload", confirmPageExit);
   const view = table.view();
   if (view.page !== "room" || view.state?.board !== null) invite = { status: "" };
-  chat.update(Boolean(view.state?.players.includes(nick)), webGames[view.gameId]?.category === "card");
+  chat.update(Boolean(view.state?.players.includes(nick)));
   showTitle(view);
   // Redrawing replaces the name field: keep the typing position if it had the focus.
   const typing = document.activeElement?.id === "table-name"
     ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-  renderTable(screen, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, tableMode, showOthers, now: Date.now() });
+  renderTable(screen, heading, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, tableMode, showOthers, now: Date.now() });
   if (typing) {
     const field = screen.querySelector("#table-name");
     field?.focus();
@@ -207,10 +208,10 @@ function render() {
   shownPlaying = playing;
 }
 
-// On a wide screen the board takes the height that the rest of the page leaves it:
-// what sits above and below it is measured (it differs by game, and with the
-// controls of the moment), and the CSS sizes the board from it (--board-chrome).
-const boards = ".board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board";
+// Measure the available height once per table and viewport. Changes to turn
+// instructions, captures or other controls may extend the page, but the board
+// must stay the same size until the window changes.
+const boards = ".board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board";
 // A row of buttons with its margin above (4.45rem).
 const actionsRoom = 4.45 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 let boardChrome = null;
@@ -218,6 +219,11 @@ function fitBoard() {
   const board = screen.querySelector(`:scope > :is(${boards})`);
   if (!wide.matches || !board) {
     screen.style.removeProperty("--board-chrome");
+    return;
+  }
+  const key = `${table.view().room}|${location.hash}|${innerWidth}x${innerHeight}`;
+  if (boardChrome?.key === key) {
+    screen.style.setProperty("--board-chrome", `${boardChrome.value}px`);
     return;
   }
   const top = screen.getBoundingClientRect().top + scrollY;
@@ -232,14 +238,15 @@ function fitBoard() {
   const rest = screen.offsetHeight - board.offsetHeight - shown - result + actionsRoom;
   // Room under the panel: the page's own bottom margin and a little air.
   const below = parseFloat(getComputedStyle(screen.closest("main")).paddingBottom) + 8;
-  // Within a match the room around the board only grows (a row of captures, a score
-  // that shows up), so the board shrinks at most once and never goes back and forth.
-  const key = `${location.hash}|${innerWidth}x${innerHeight}`;
   const chrome = Math.ceil(top + rest + below);
-  boardChrome = boardChrome?.key === key ? { key, value: Math.max(boardChrome.value, chrome) } : { key, value: chrome };
+  boardChrome = { key, value: chrome };
   screen.style.setProperty("--board-chrome", `${boardChrome.value}px`);
 }
-addEventListener("resize", fitBoard);
+let fitFrame;
+addEventListener("resize", () => {
+  cancelAnimationFrame(fitFrame);
+  fitFrame = requestAnimationFrame(fitBoard);
+});
 // Some controls move between the compact and desktop layouts.
 wide.addEventListener("change", render);
 

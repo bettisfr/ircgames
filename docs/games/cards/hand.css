@@ -39,7 +39,7 @@
 .card-hand > .card-partner-hand > .card-fan > .card-face { flex: none; width: 3.4rem; }
 @media (width < 70rem) {
   .card-hand-grid {
-    --hand-card: clamp(2rem, min(18vw, calc((100svh - 26.4rem - env(safe-area-inset-bottom)) * .151)), 8rem);
+    --hand-card: clamp(2rem, min(18vw, calc((100svh - 29.9rem - env(safe-area-inset-bottom)) * .151)), 8rem);
     --hand-gap: .4rem;
     grid-template-columns: repeat(var(--hand-half, 5),
       min(var(--hand-card), calc((100% - (var(--hand-full-half, 5) - 1) * var(--hand-gap)) / var(--hand-full-half, 5))));

@@ -29,9 +29,8 @@ function writeLog(log) {
 }
 
 // On wide screens the chat is a column beside the game, which the player can fold
-// (the choice is remembered). On narrow screens, and at a card table whatever the
-// width, it is a sheet that slides up over the game from a floating button, and
-// starts closed.
+// (the choice is remembered). On narrow screens it slides up over the game from a
+// floating button, and starts closed.
 function startsCollapsed() {
   try {
     return localStorage.getItem(storageKey) === "collapsed";
@@ -58,9 +57,7 @@ export function tableChat(nick, peers, send) {
   let unread = 0;
   let peekTimer;
   let log = { room: "", messages: [] };
-  let floating = false;
-
-  const beside = () => wide.matches && !floating;
+  const beside = () => wide.matches;
   const folded = () => beside() ? collapsed : !sheetOpen;
 
   function show() {
@@ -202,10 +199,8 @@ export function tableChat(nick, peers, send) {
       writeLog(log);
       show();
     },
-    // visible: whether this page has the chat; float: a sheet even on a wide screen.
-    update(visible, float = false) {
+    update(visible) {
       panel.hidden = !visible;
-      floating = float;
       available = visible;
       if (!visible) sheetOpen = false;
       show();

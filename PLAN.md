@@ -2,7 +2,7 @@
 
 Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Connect Four, Briscola, Tressette and Scopa. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
 
-The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and Connect Four in 1v1. Briscola and Tressette support 1v1 and 2v2, Scopa supports 1v1, and Scopone scientifico supports 2v2.
+The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship in 1v1. Briscola and Tressette support 1v1 and 2v2, Scopa supports 1v1, and Scopone scientifico supports 2v2.
 
 ## Player experience
 
@@ -20,7 +20,7 @@ The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go and 
 - A public IRC lobby is used for discovery. A browser asks about open tables for a selected game, and hosts reply directly. Each table uses a temporary IRC channel. Updates carry a revision so clients can recognize stale actions.
 - The IRC topic can hold a public table summary and a compact snapshot such as the tic-tac-toe board, subject to server limits. Availability after everyone leaves depends on the network. IRC history is another option to evaluate.
 - The host's browser coordinates the prototype. Reconnection distinguishes a player's seat from their IRC presence. Host transfer remains an open design question.
-- For card games, the host keeps the deck and hands and sends each player their own view over IRC direct messages. The topic contains table metadata and the revision used to request the latest view.
+- For games with hidden information, the host keeps the full state and sends each player their own view over IRC direct messages. The topic contains table metadata and the revision used to request the latest view. Domino and Battleship also send guest moves directly to the host.
 
 ## Implementation plan
 
@@ -36,9 +36,9 @@ Agreed on 2026-12-20. Implement the games in the order listed within each group;
 
 ### Board and tile games
 
-1. [ ] Domino
-2. [ ] Mulino (Nine Men's Morris)
-3. [ ] Battaglia navale (Battleship)
+1. [x] Domino
+2. [x] Mulino (Nine Men's Morris)
+3. [x] Battaglia navale (Battleship)
 
 ### Italian-deck card games
 

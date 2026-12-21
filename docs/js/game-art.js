@@ -1,11 +1,13 @@
 import { chessPiece } from "../games/chess/piece.js";
 import { initial as checkersInitial, squareAt } from "../games/checkers/rules.js";
 import { connectFourDisc } from "../games/connect-four/piece.js";
+import { plannedGamePreview } from "./catalog-planned.js";
 
 import { createCardFace } from "./cards/piacentine.js";
 
 export function gamePreview(id, game) {
   if (game.preview) return game.preview();
+  if (["domino", "mill", "battleship"].includes(id)) return plannedGamePreview(id);
   const preview = document.createElement("div");
   preview.className = `game-art preview-${id}`;
   preview.setAttribute("aria-hidden", "true");

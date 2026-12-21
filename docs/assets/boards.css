@@ -1,49 +1,27 @@
-/* Shared board-game layout; each game owns its board and pieces in its own CSS. */
-/* Compact boards share one centered column; their size follows the viewport. */
-.table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: none;
-}
-#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
+/* The board is centered inside the shared game panel. Its size follows the room
+   left by the common header and controls, independently of the chat column. */
+#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)) {
   --board-limit: 54rem;
-  --board: 100%;
-  width: min(100%, var(--board-limit), max(18rem, 100svh - 15rem));
-  margin-inline: auto;
+  --board: min(100%, var(--board-limit), max(18rem, 100svh - 17rem));
 }
 #screen:has(> .board) { --board-limit: 30rem; }
-#screen > .board { width: var(--board); }
-/* Wider screens, board games: the game panel only as wide as its board, the
-   chat right beside it and the two centered, rather than a small board alone
-   in a wide, half empty panel. */
+#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board) {
+  width: var(--board);
+  margin-inline: auto;
+}
+#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)) > :is(.board-seat-strip, .game-status:not(.game-status-quiet)) {
+  width: var(--board);
+  margin-inline: auto;
+}
 @media (min-width: 70rem) {
-  #screen { --board: min(100%, 40rem, max(18rem, 100svh - var(--board-chrome, 27.5rem))); }
-  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
-    grid-template-columns: auto minmax(15rem, 19rem);
-    justify-content: center;
+  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)) {
+    --board: min(100%, var(--board-limit), max(18rem, 100svh - var(--board-chrome, 27.5rem)));
   }
-  .table-layout:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)):has(.chat[hidden]) {
-    grid-template-columns: auto;
-    max-width: none;
-  }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) {
-    --board-available: calc(100vw - 30rem);
-    --board: min(var(--board-limit), var(--board-available), max(18rem, 100svh - var(--board-chrome, 27.5rem)));
-    width: calc(var(--board) + 2.6rem);
-    padding-block: .9rem 1rem;
-  }
-  /* Active matches use the edge-to-edge workspace from site.css. */
-  #screen:not(:has(.match-heading)):has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) { padding-inline: 1.3rem; }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .game-status:not(.game-status-quiet) { width: 100%; }
-  body:has(#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .masthead { min-height: 0; padding-block: .5rem; margin-bottom: .7rem; }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .match-heading { margin-bottom: .5rem; }
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board)) .actions { margin-top: .6rem; }
-  /* CSS defaults until fitBoard() measures the surrounding controls. */
   #screen:has(> .connect-four-board), #screen:has(> .board) { --board-chrome: 18rem; }
   #screen:has(> .chess-board) { --board-chrome: 20rem; }
   #screen:has(> .othello-board) { --board-chrome: 21.4rem; }
   #screen:has(> .go-board) { --board-chrome: 21.8rem; }
   #screen:has(> .checkers-board) { --board-chrome: 26rem; }
 }
-/* Board games: the seats above the board (assets/seats.css), no flag slot. */
 .board-seat-strip { margin-bottom: .5rem; }
 .board-seat-strip .seat-list > li { grid-template-columns: auto minmax(0, 1fr) 0 auto; }
