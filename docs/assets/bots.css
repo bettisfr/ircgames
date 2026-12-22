@@ -6,6 +6,7 @@
 .is-even { --mark: var(--even); }
 .is-bad { --mark: var(--bad); }
 .is-unsure { --mark: var(--muted); }
+.is-oracle { --mark: var(--o); }
 .bots-value { color: var(--mark); font-weight: 600; }
 .bots-lead { max-width: 46rem; margin-top: .8rem; color: var(--muted); }
 .bots-key { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; margin: .9rem 0; padding: 0; list-style: none; color: var(--muted); font-size: .88rem; }
@@ -19,6 +20,9 @@
 .bots-table a { color: var(--o); }
 .bots-table .track { max-width: 8rem; }
 @media (width >= 48rem) { .bots-table { table-layout: fixed; } }
+/* The Oracle, for reference: set apart from the levels. */
+.bots-table .bots-oracle { padding-left: .9rem; border-left: 1px dashed var(--border); }
+.bots-table .bots-pending { font-style: italic; }
 .bots-none { color: var(--muted); }
 
 /* A score from 0 to 100%: the dot, its margin as a line, and the even mark at 50%. */
@@ -49,6 +53,10 @@
 @media (width < 48rem) {
   .bots-levels > li { grid-template-columns: minmax(0, 1fr); }
   .bots-table { font-size: .8rem; }
+  /* Six columns do not fit a phone: the table scrolls on its own. */
+  .bots-game:has(> #steps-card) { overflow-x: auto; }
+  #steps-card { min-width: 27rem; }
   .bots-table th, .bots-table td { padding: .4rem .2rem; }
   .bots-table small { font-size: .68rem; }
+  .bots-table .bots-oracle { padding-left: .35rem; }
 }

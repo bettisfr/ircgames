@@ -3,9 +3,9 @@
 import { webGames as games } from "../games/web.js";
 import { gamePreview } from "./game-art.js";
 import { element } from "./ui/controls.js";
-import { results, updated } from "./bot-results.js";
+import { oracles, results, updated } from "./bot-results.js";
 
-const levelNames = { random: "Casuale", easy: "Facile", medium: "Medio", strong: "Forte", expert: "Esperto", perfect: "Perfetto" };
+const levelNames = { random: "Casuale", easy: "Facile", medium: "Medio", strong: "Forte", expert: "Esperto", perfect: "Perfetto", oracle: "Oracolo" };
 const RULES = "Regole", SEARCH = "Ricerca", MONTE = "Monte Carlo", NET = "Rete neurale", BOTH = "Ricerca + rete", SOLVER = "Soluzione esatta", ENGINE = "Stockfish";
 const slipping = "Gioca come il Medio, ma una mossa su tre è a caso.";
 const thumbs = text => [RULES, text];
@@ -92,7 +92,8 @@ const find = (id, seats, level) => results.find(row => row.game === id && row.se
 const verdict = ({ score, margin }) => score - margin > 50 ? 1 : score + margin < 50 ? -1 : 0;
 // With a wide margin, no clear winner only means too few games.
 const words = row => verdict(row) > 0 ? "" : verdict(row) < 0 ? "peggiore" : row.margin > 6 ? "incerto" : "alla pari";
-const tone = row => ({ "": "is-good", peggiore: "is-bad", incerto: "is-unsure", "alla pari": "is-even" })[words(row)];
+// The Oracle is no level: its own colour, whatever its score.
+const tone = row => row.a === "oracle" ? "is-oracle" : ({ "": "is-good", peggiore: "is-bad", incerto: "is-unsure", "alla pari": "is-even" })[words(row)];
 const value = (row, text) => element("span", text, `bots-value ${tone(row)}`);
 
 function track(row) {
@@ -110,6 +111,9 @@ function track(row) {
 const details = row => `${percent(row.score)} contro ${levelNames[row.b]}, margine ±${number(row.margin)}, ${number(row.games)} partite`;
 
 // All the steps in one table.
+// Card games have the Oracle too: a bot that sees every hand, for reference only.
+// Those not measured yet are planned, but for the ones being measured now.
+const measuring = ["traversone 4"];
 const columns = ["easy", "medium", "strong", "top"];
 const part = id => games[id].category === "card" ? "card" : "board";
 const variants = report.flatMap(([id, name, seats, levels]) => seats.map(count => ({ id, name, count, levels, many: seats.length > 1 })));
@@ -134,6 +138,13 @@ for (const { id, name, count, levels, many } of variants) {
       const notes = [row.b === usual ? "" : `su ${levelNames[row.b]}`, words(row)].filter(Boolean);
       if (notes.length) cell.append(element("small", notes.join(" · ")));
     }
+    line.append(cell);
+  }
+  if (part(id) === "card") {
+    const cell = element("td", "", "bots-oracle");
+    const row = oracles.find(({ game, seats: players }) => game === id && players === count);
+    if (row) cell.append(value(row, percent(row.score)), track(row));
+    else cell.append(element("small", measuring.includes(`${id} ${count}`) ? "in calcolo" : "in programma", "bots-pending"));
     line.append(cell);
   }
   document.querySelector(`#steps-${part(id)} tbody`).append(line);

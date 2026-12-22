@@ -24,9 +24,18 @@ const results = earlier.map(([game, seats, a, b, score, games, margin]) => ({
   margin: margin ?? round(196 * Math.sqrt(score * (100 - score) / 1e4 / games)),
 }));
 
+// The Oracle's deals, one played twice, as the pairs of every other match: a score per side of
+// the side that saw every hand (seats of its parity); at Traversone the fewest points win.
+const oraclePair = ({ game, played, stat }) => ({ game, seats: played[0].points.length, a: "oracle", b: "strong", cut: 0,
+  pairs: [played.reduce((total, { side, points }) => {
+    const lead = (game === "traversone" ? -1 : 1) * points.reduce((sum, value, seat) => sum + (seat % 2 === side ? value : -value), 0);
+    return total + (lead > 0 ? .5 : lead === 0 ? .25 : 0);
+  }, 0)],
+  stats: { oracle: { moves: stat.moves, ms: stat.ms, max: 0 } } });
+
 const matches = new Map();
 for (const path of process.argv.slice(2).filter(existsSync)) {
-  for (const line of readFileSync(path, "utf8").trim().split("\n").filter(Boolean).map(text => JSON.parse(text))) {
+  for (const line of readFileSync(path, "utf8").trim().split("\n").filter(Boolean).map(text => JSON.parse(text)).map(line => line.played ? oraclePair(line) : line)) {
     const key = [line.game, line.seats, line.a, line.b].join(" ");
     const match = matches.get(key) ?? { ...line, pairs: [], cut: 0, stats: {} };
     match.pairs.push(...line.pairs);
@@ -50,7 +59,11 @@ for (const { game, seats, a, b, pairs, cut, stats } of [...matches.values()].fil
   results.push({ game, seats, a, b, score: round(100 * mean), games: 2 * n, margin: round(margin), ...(cut ? { cut } : {}),
     ms: Math.round(stats[a].ms / stats[a].moves), max: Math.round(stats[a].max) });
 }
+// The Oracle is a reference, not a level: apart, so that it counts in no total.
+const oracles = results.filter(({ a }) => a === "oracle").map(({ max, ...row }) => row);
+const levels = results.filter(({ a }) => a !== "oracle");
 const updated = new Date().toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const rows = list => list.map(row => `  ${JSON.stringify(row)},\n`).join("");
 writeFileSync(new URL("../docs/js/bot-results.js", import.meta.url),
-  `// Written by rl/bench_report.mjs: each level's score, in %, against the level below.\nexport const updated = "${updated}";\nexport const results = [\n${results.map(row => `  ${JSON.stringify(row)},`).join("\n")}\n];\n`);
-console.log(`${results.length} matches`);
+  `// Written by rl/bench_report.mjs: each level's score, in %, against the level below.\nexport const updated = "${updated}";\nexport const results = [\n${rows(levels)}];\n// The Oracle (it sees every hand, not the stock) against Strong: a reference, no bot of the site.\nexport const oracles = [\n${rows(oracles)}];\n`);
+console.log(`${levels.length} matches, ${oracles.length} oracles`);
