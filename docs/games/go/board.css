@@ -38,9 +38,7 @@
 }
 .go-point:disabled { opacity: 1; }
 .go-point:focus-visible { z-index: 1; }
-.preview-go .go-board { width: clamp(7rem, 16vw, 9.5rem); margin: 0; padding: .45rem; }
-.preview-go .go-lines { opacity: .8; }
-.preview-go .go-star { width: 2px; }
+.go-cover { display: block; width: clamp(7.5rem, 17vw, 10.5rem); }
 .go-stone {
   position: relative;
   display: inline-block;
@@ -51,7 +49,6 @@
   border: 1px solid #63565b;
 }
 .go-point .go-stone { width: 85%; }
-.preview-go .go-stone { width: 90%; place-self: center; }
 .go-black { background: radial-gradient(circle at 30% 27%, #57535c, #191821 70%); }
 .go-white { background: radial-gradient(circle at 35% 30%, #fff8f1, #d4cdc8 78%); }
 .go-last .go-stone::after {

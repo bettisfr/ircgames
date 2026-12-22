@@ -1,8 +1,8 @@
 import { seatRound } from "../ui/seats.js";
 import { botLevels } from "./bots.js";
 import { gamePreview } from "../game-art.js";
-import { button, element } from "../ui/controls.js";
-import { t } from "../i18n.js";
+import { button, element, labelWithIcon } from "../ui/controls.js";
+import { modeLabel, t } from "../i18n.js";
 
 export const seatArrivalMs = 1800;
 const teamName = team => t("table.team", { team });
@@ -31,7 +31,9 @@ function rulesSummary(gameId, game, options) {
   const rules = element("section", "", "table-rules");
   const chosen = game.chooseOptions(options) ?? {};
   let text = t(`rules.${gameId}`, chosen);
-  if (chosen.target === 0) text = text.replace(/[^.!?]+[.!?]$/, ` ${t("rules.singleDeal")}`);
+  // A single deal: the game's own sentence for it (traversone's lowest score wins), if any.
+  const single = t(`rules.${gameId}.singleDeal`);
+  if (chosen.target === 0) text = text.replace(/[^.!?]+[.!?]$/, ` ${single.startsWith("rules.") ? t("rules.singleDeal") : single}`);
   rules.append(element("h2", t("table.rules")), element("p", text, "muted"));
   return rules;
 }
@@ -135,7 +137,7 @@ function tableRow(channel, candidate, context, chosen) {
   if (candidate.name && !candidate.name.includes(candidate.host)) details.append(element("span", t("table.hostedBy", { host: candidate.host }), "muted"));
   const badges = element("div", "", "room-badges");
   const badge = (text, kind = "") => badges.append(element("span", text, `room-badge${kind ? ` room-badge-${kind}` : ""}`));
-  if (chosen && candidate.mode !== chosen.mode) badge(game.modes[candidate.mode].label, "mode");
+  if (chosen && candidate.mode !== chosen.mode) badge(modeLabel(game.modes[candidate.mode]), "mode");
   badge(t("table.seatsOpen", { count: vacancies }), "seats");
   if (candidate.created) badge(openedAgo(candidate.created, now));
   if (chosen) for (const option of modeOptions(game, candidate.mode)) {
@@ -210,7 +212,7 @@ function lobbyView(screen, actions, context) {
   rules.append(element("h2", t("table.yourRules")));
   if (modes.length > 1) {
     const picker = element("div", "", "table-options");
-    picker.append(choiceRow(t("table.mode"), modes.map(([id]) => id), mode, id => game.modes[id].label, commands.modeTable));
+    picker.append(choiceRow(t("table.mode"), modes.map(([id]) => id), mode, id => modeLabel(game.modes[id]), commands.modeTable));
     rules.append(picker);
   }
   if (game.options.length) rules.append(optionPicker(game, tableOptions, commands.optionTable, mode));
@@ -233,7 +235,7 @@ function lobbyView(screen, actions, context) {
   create.append(naming);
   const chosenName = () => field.value.trim() || t("table.defaultName", { name: nick });
   const go = element("div", "", "actions table-create-actions");
-  go.append(button(modes.length === 1 ? t("table.create") : t("table.createMode", { mode: game.modes[mode].label }), "create",
+  go.append(button(modes.length === 1 ? t("table.create") : t("table.createMode", { mode: modeLabel(game.modes[mode]) }), "create",
     () => commands.create(mode, chosenName(), tableOptions), { disabled: !ready, primary: true }));
   create.append(go);
   if (nicknameRejected) {
@@ -253,15 +255,16 @@ function waitingRoom(screen, actions, context, seat, hosting) {
   const rulesLine = optionsSummary(game, state.options, state.mode);
   if (rulesLine) heading.append(element("p", rulesLine, "waiting-options"));
   heading.append(element("p",
-    t("table.players", { mode: game.modes[state.mode].label, count: playerCount, seats: state.players.length }), "waiting-count"));
+    t("table.players", { mode: modeLabel(game.modes[state.mode]), count: playerCount, seats: state.players.length }), "waiting-count"));
   const artwork = gamePreview(gameId, game);
   artwork.classList.add("waiting-art");
   summary.append(heading, artwork);
   screen.append(summary);
   screen.append(element("h2", t("table.waitingRoom")));
   const starter = state.starter ?? 0;
-  // Two teams (four seats): each team in a box of its own, its two seats inside.
-  const teams = state.players.length === 4;
+  // Two teams (four seats): each team in a box of its own, its two seats inside; a
+  // mode where each plays for themselves (teams: false) lists the four seats.
+  const teams = state.players.length === 4 && game.modes[state.mode]?.teams !== false;
   const lists = teams ? [0, 1].map(() => element("ul", "", "waiting-seats")) : [element("ul", "", "waiting-seats")];
   state.players.forEach((player, index) => {
     const seats = lists[teams ? index % 2 : 0];
@@ -436,14 +439,15 @@ function boardView(screen, actions, context, seat) {
   screen.append(...nodes);
   if (game.finished(state.board) && seat >= 0 && !transition) {
     const accepted = Boolean((state.rematch ?? 0) & (1 << seat));
+    actions.classList.add("rematch-actions");
     actions.append(button(t(accepted ? "table.waitingForOpponent" : "table.playAgain"), accepted ? "wait" : "again",
       commands.rematch, { disabled: accepted || !canPlay, primary: true }));
     if (!accepted && state.rematch) {
       // Who asked: "Your opponent" at two seats, their names at four.
       const askers = state.players.filter((name, index) => state.rematch & (1 << index));
-      screen.append(element("p", state.players.length === 2
+      actions.prepend(element("p", state.players.length === 2
         ? t("table.rematchRequested")
-        : t("table.rematchRequestedBy", { names: askers.join(", "), count: askers.length }), "muted"));
+        : t("table.rematchRequestedBy", { names: askers.join(", "), count: askers.length }), "muted rematch-note"));
     }
   }
 }
@@ -461,7 +465,7 @@ export function renderTable(screen, heading, context) {
     if (state) {
       const optionsLabel = game.optionsLabel?.(state.options);
       const size = optionsLabel ? ` · ${optionsLabel}` : "";
-      heading.append(element("span", game.modes[state.mode].label + size, "waiting-count"));
+      heading.append(element("span", modeLabel(game.modes[state.mode]) + size, "waiting-count"));
     }
     const leave = button(t("table.leaveShort"), "exit", commands.leave);
     leave.classList.add("match-leave");
@@ -482,5 +486,10 @@ export function renderTable(screen, heading, context) {
       }
     }
   }
+  const catalog = element("a", "", "catalog-link");
+  catalog.href = "./";
+  catalog.setAttribute("aria-label", t("nav.catalogLabel"));
+  labelWithIcon(catalog, t("nav.catalog"), "back");
+  heading.append(catalog);
   if (actions.childElementCount) screen.append(actions);
 }

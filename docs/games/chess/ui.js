@@ -22,19 +22,28 @@ function captures(engine, element) {
     counts[piece.color][piece.type] = (counts[piece.color][piece.type] ?? 0) + 1;
     material[piece.color] += pieceValues[piece.type];
   }
-  const panel = element("div", "", "chess-captures");
+  const panel = element("section", "", "chess-captures");
+  panel.setAttribute("aria-label", t("chess.capturesTitle"));
+  panel.append(element("h2", t("chess.capturesTitle"), "chess-captures-title"));
   for (const color of ["w", "b"]) {
     const opponent = color === "w" ? "b" : "w";
-    const row = element("div", "", "chess-captures-row");
+    const row = element("div", "", `chess-captures-row chess-captures-row-${color}`);
     const pieces = element("span", "", "chess-captures-pieces");
     for (const [type, start] of Object.entries(startingSet)) {
       for (let index = counts[opponent][type] ?? 0; index < start; index++) pieces.append(chessPiece(type, opponent));
     }
     const lead = material[color] - material[opponent];
-    row.append(element("span", t("chess.captures", { color: colorName(color) }), "muted"), pieces);
-    if (lead > 0) row.append(element("strong", `+${lead}`, "chess-captures-lead"));
-    row.setAttribute("aria-label", `${t("chess.captures", { color: colorName(color) })}: ${
-      [...pieces.children].length}${lead > 0 ? `, +${lead}` : ""}`);
+    const name = element("span", "", "chess-captures-side");
+    const king = chessPiece("k", color);
+    king.setAttribute("aria-hidden", "true");
+    name.append(king, element("span", colorName(color)));
+    const count = pieces.children.length;
+    if (!count) pieces.classList.add("chess-captures-empty");
+    const summary = element("span", "", "chess-captures-summary");
+    summary.append(element("span", String(count), "chess-captures-count"));
+    if (lead > 0) summary.append(element("strong", `+${lead}`, "chess-captures-lead"));
+    row.append(name, pieces, summary);
+    row.setAttribute("aria-label", `${t("chess.captures", { color: colorName(color) })}: ${count}${lead > 0 ? `, +${lead}` : ""}`);
     // Both rows from the first move, even empty, so the board does not move when a piece is first taken.
     panel.append(row);
   }
@@ -281,5 +290,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   }
   chooseMoves();
   animateMove(grid, squares, files, ranks, recent, transition, element);
-  return [status, grid, captures(engine, element), controls, choice];
+  const layout = element("div", "", "chess-layout");
+  layout.append(grid, captures(engine, element));
+  return [status, layout, controls, choice];
 }

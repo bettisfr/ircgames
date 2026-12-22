@@ -32,17 +32,20 @@ test("a trick deal scored per player keeps each seat's cards and points", () => 
   assert.equal(board.breakdown.length, 4);
   assert.equal(board.scores.length, 4);
   assert.equal(board.won.flat().length, 40);
-  // Thirds of points: 35 in the cards, a point for the last trick: 11 or 12 in all.
+  // Thirds of points: 32 in the cards, rounded down per player, a point for the last
+  // trick: at most 11 in all (33 on a cappotto, traversone.js).
   const total = board.scores.reduce((sum, score) => sum + score, 0);
-  assert.ok(total >= 10 && total <= 12, String(total));
+  assert.ok((total >= 8 && total <= 11) || total === 33, String(total));
   assert.ok(validBoard(board, 4, "traversone"));
   for (let seat = 0; seat < 4; seat++) assert.ok(validView("traversone", privateView("traversone", board, seat), seat, 4));
   // The same board is not a valid one for a game scored by teams.
   assert.ok(!validBoard(board, 4, "tressette"));
   const view = privateView("traversone", board, 0);
   assert.ok(!validView("tressette", view, 0, 4));
-  assert.equal(finished("traversone", [21, 5, 21, 3], board.breakdown, 21), false);
+  // The fewest points win: a tie for the fewest plays on.
+  assert.equal(finished("traversone", [21, 3, 21, 3], board.breakdown, 21), false);
   assert.equal(finished("traversone", [22, 5, 21, 3], board.breakdown, 21), true);
+  assert.equal(finished("traversone", [20, 5, 19, 3], board.breakdown, 21), false);
 });
 
 test("teams keep two scores: tressette for four is unchanged", () => {

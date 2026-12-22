@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { publicSync } from "../docs/js/table/sync/public.js";
 import { privateSync } from "../docs/js/table/sync/private.js";
+import { parse } from "../docs/js/protocol/messages.js";
 import { encodeSnapshot } from "../docs/js/transport/wire.js";
 
 const room = "#ircgames-0123456789abcdef";
@@ -56,4 +57,22 @@ test("a board guest replays only the host's step for the next revision", () => {
   assert.equal(replay({ sender: "visitor" }), null);
   assert.equal(replay({ step: { rev: 5, sender: "visitor", action: 2 } }), null);
   assert.equal(replay({ nick: "hostess" }), null, "the host already applied its own move");
+});
+
+
+test("long private views are sent only to their player and reassembled for the matching revision", () => {
+  const sync = privateSync();
+  const view = ["x".repeat(900)];
+  const sent = [];
+  const incoming = { room, rev: 9, host: "hostess", players, remote: true };
+  sync.answer({ room, state: { rev: 9, players, board: {} }, game: { privateView: () => view },
+    message: (peer, text) => sent.push([peer, text]) }, "visitor");
+  assert.ok(sent.length > 1);
+  assert.ok(sent.every(([peer, text]) => peer === "visitor" && text.length <= 370));
+  const parts = sent.map(([, text]) => parse(text));
+  assert.equal(sync.collectViewPart({ incoming, room, sender: "visitor", part: parts[0] }), null);
+  assert.equal(sync.collectViewPart({ incoming, room, sender: "hostess", part: { ...parts[0], rev: 8 } }), null);
+  let complete;
+  for (const part of parts.reverse()) complete = sync.collectViewPart({ incoming, room, sender: "hostess", part });
+  assert.deepEqual(complete, { room, rev: 9, view });
 });

@@ -3,12 +3,15 @@
 // PRIVMSG to channels and nicks, QUIT on disconnect). Port 0 picks a free port.
 import { WebSocketServer } from "ws";
 
-export async function startIrc(port = 0) {
+export async function startIrc(port = 0, { host = "127.0.0.1", recordLog = true } = {}) {
   const clients = new Map(); // nick -> socket
   const channels = new Map(); // name -> { members: Set<nick>, topic }
-  const wss = new WebSocketServer({ port, handleProtocols: protocols => protocols.has("text.ircv3.net") ? "text.ircv3.net" : false });
+  const wss = new WebSocketServer({ port, host, handleProtocols: protocols => protocols.has("text.ircv3.net") ? "text.ircv3.net" : false });
   const log = [];
-  await new Promise(resolve => wss.on("listening", resolve));
+  await new Promise((resolve, reject) => {
+    wss.once("listening", resolve);
+    wss.once("error", reject);
+  });
 
   wss.on("connection", socket => {
     let nick = null;
@@ -26,7 +29,7 @@ export async function startIrc(port = 0) {
     socket.on("message", data => {
       for (const line of String(data).split(/\r?\n/)) {
         if (!line) continue;
-        log.push(`${nick ?? "?"} > ${line}`);
+        if (recordLog) log.push(`${nick ?? "?"} > ${line}`);
         const [head, ...trail] = line.split(" :");
         const text = trail.join(" :");
         const [command, ...params] = head.split(" ");

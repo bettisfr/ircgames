@@ -3,7 +3,7 @@ import { gamePreview } from "./game-art.js";
 import { plannedGames, plannedGamePreview } from "./catalog-planned.js";
 import { nicknamePattern, rememberNick, rememberedNick } from "./session.js";
 import { labelWithIcon } from "./ui/controls.js";
-import { onLanguageChange, t } from "./i18n.js";
+import { modeLabel, onLanguageChange, t } from "./i18n.js";
 import { readableName } from "./names.js";
 
 const lists = {
@@ -75,8 +75,14 @@ function addGame(id, game) {
   const title = document.createElement("h2");
   title.textContent = t(`game.${id}`);
   const modes = document.createElement("span");
-  modes.className = game.planned ? "game-planned" : "game-mode";
-  modes.textContent = game.planned ? t("catalog.comingSoon") : Object.values(game.modes).map(mode => mode.label).join(" · ");
+  modes.className = game.planned ? "game-planned" : "game-modes";
+  if (game.planned) modes.textContent = t("catalog.comingSoon");
+  else for (const mode of Object.values(game.modes)) {
+    const badge = document.createElement("span");
+    badge.className = "game-mode";
+    badge.textContent = modeLabel(mode);
+    modes.append(badge);
+  }
   const meta = document.createElement("div");
   meta.className = "game-meta";
   meta.append(modes);

@@ -32,6 +32,7 @@ export const format = {
   sync: (room, request) => `${PROTOCOL} sync ${room} ${request}`,
   part: (room, request, rev, index, total, chunk) =>
     `${PROTOCOL} part ${room} ${request} ${rev} ${index} ${total} ${chunk}`,
+  viewPart: (room, rev, index, total, chunk) => `${PROTOCOL} viewPart ${room} ${rev} ${index} ${total} ${chunk}`,
   view: (room, rev, view) => `${PROTOCOL} view ${room} ${rev} ${JSON.stringify(view)}`,
 };
 
@@ -80,6 +81,11 @@ const parsers = {
     if (!match) return null;
     const [, room, request, rev, index, total, chunk] = match;
     return { room, request, rev: Number(rev), index: Number(index), total: Number(total), chunk };
+  },
+  viewPart(text) {
+    const match = /^ig1 viewPart (\S+) (\d+) (\d+) (\d+) ([A-Za-z0-9+/=]+)$/.exec(text);
+    if (!match || !validRoom(match[1])) return null;
+    return { room: match[1], rev: Number(match[2]), index: Number(match[3]), total: Number(match[4]), chunk: match[5] };
   },
   view(text) {
     const match = /^ig1 view (\S+) (\d+) (.+)$/.exec(text);

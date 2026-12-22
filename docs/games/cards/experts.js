@@ -3,9 +3,17 @@
 // request at a time. Without workers (in Node), or if the worker fails, here.
 import { expertPolicy as scopaExpert } from "./scopa-expert.js";
 import { expertPolicy as briscolaExpert } from "./briscola-expert.js";
+import { expertPolicy as traversoneExpert } from "./traversone-bot.js";
+import { assoExpert } from "./scopa-bot.js";
+import { expertPolicy as rubamazzoExpert } from "./rubamazzo-bot.js";
 
 // The expert itself, on this thread: kind's, with budget milliseconds a move.
-export const expertHere = (kind, budget) => kind === "briscola" ? briscolaExpert(budget) : scopaExpert(kind, budget);
+// Rubamazzo's and asso pigliatutto's search with the rules of thumb, no network.
+export const expertHere = (kind, budget) => kind === "briscola" ? briscolaExpert(budget)
+  : kind === "traversone" ? traversoneExpert(budget)
+  : kind === "rubamazzo" ? rubamazzoExpert(budget)
+  : kind === "asso-pigliatutto" ? assoExpert(budget)
+  : scopaExpert(kind, budget);
 
 let worker = null;
 let requests = 0;

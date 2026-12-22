@@ -11,14 +11,14 @@
 .french-sort-option + .french-sort-option { border-inline-start: 1px solid var(--border); }
 .french-sort-option[aria-pressed="true"] { background: var(--o); color: var(--accent-ink); font-weight: 700; }
 .french-selected { font-size: .85rem; }
-.french-hand-cards { display: flex; justify-content: center; min-width: 0; padding-top: .5rem; }
+.french-hand-cards { display: flex; justify-content: center; min-width: 0; padding-top: .5rem; padding-bottom: .15rem; }
 .french-hand-cards > .french-card-action {
-  flex: 0 1 var(--french-card); min-width: 1.15rem; width: auto; padding: 0; border: 0; border-radius: .45rem;
+  flex: 0 1 calc(var(--french-card) * .62); min-width: 0; width: auto; padding: 0; border: 0; border-radius: .45rem;
   background: none; overflow: visible; transition: transform .15s ease;
 }
 .french-hand-cards > .french-card-action:last-child { flex: none; width: var(--french-card); }
 .french-card-action > .french-face { width: var(--french-card); max-width: none; pointer-events: none; }
-.french-card-action[aria-pressed="true"] { transform: translateY(-.5rem); }
+.french-card-action[aria-pressed="true"] { transform: translateY(-.5rem); z-index: 1; }
 .french-card-action[aria-pressed="true"] > .french-face { outline: 3px solid var(--focus); outline-offset: 1px; }
 .french-card-action:not(:disabled):hover > .french-face { outline: 2px solid var(--o); outline-offset: 1px; }
 .french-card-action:focus-visible { outline: none; }
@@ -86,3 +86,19 @@
 @media (prefers-reduced-motion: reduce) {
   .french-hand-cards > .french-card-action { transition: none; }
 }
+
+.french-table { display: grid; gap: .8rem; min-width: 0; padding: .8rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--panel); }
+.french-score, .french-draw, .french-actions, .poker-opponents, .poker-community { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; }
+.french-score > span, .poker-opponent { border: 1px solid var(--border); border-radius: .5rem; padding: .4rem; }
+.french-draw button { display: flex; align-items: center; gap: .3rem; }
+.french-draw .french-face { width: 2rem; }
+.french-interactive, .poker-own { display: grid; gap: .65rem; min-width: 0; }
+.french-queued, .french-revealed { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2rem; }
+.french-queued .french-face, .french-revealed .french-face, .french-revealed > svg { width: 2.4rem; }
+.poker-opponent { display: grid; text-align: center; gap: .2rem; min-width: 0; }
+.poker-center { display: grid; justify-items: center; gap: .65rem; padding: .7rem; background: var(--panel); border: 1px solid var(--border); border-radius: .7rem; }
+.poker-community .french-face { width: clamp(2.4rem, 11vw, 4.4rem); }
+.french-meld { max-width: 100%; min-width: 0; }
+.french-meld-cards { min-width: 0; }
+.french-meld-card { flex: 0 1 calc(var(--french-meld-card) * .5); min-width: 0; }
+.french-meld-card:last-child { flex: 0 0 var(--french-meld-card); }

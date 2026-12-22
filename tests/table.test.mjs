@@ -313,7 +313,7 @@ test("The first game's opener is drawn, so the host does not always begin", () =
 
 // Plays one whole match in every game: the host alone, every other seat a random bot.
 for (const [gameId, mode] of [["tris"], ["connect-four"], ["othello"], ["checkers"], ["chess"], ["go"], ["domino"], ["mill"], ["battleship"],
-  ["briscola", "teams"], ["tressette", "duel"], ["scopa"], ["scopone"]]) {
+  ["briscola", "teams"], ["tressette", "duel"], ["scopa"], ["scopone"], ["traversone"]]) {
   test(`${gameId}: the host plays a whole match against random bots`, () => {
     const world = createWorld();
     const host = world.player("hostess", { game: gameId });

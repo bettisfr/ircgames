@@ -216,14 +216,25 @@ const boards = ".board, .connect-four-board, .othello-board, .checkers-board, .c
 const actionsRoom = 4.45 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 let boardChrome = null;
 function fitBoard() {
-  const board = screen.querySelector(`:scope > :is(${boards})`);
+  const chessLayout = screen.querySelector(":scope > .chess-layout");
+  const board = chessLayout?.querySelector(".chess-board") ?? screen.querySelector(`:scope > :is(${boards})`);
+  const arrangeCaptures = () => {
+    if (!chessLayout) return false;
+    const unit = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const gap = parseFloat(getComputedStyle(chessLayout).columnGap);
+    const fits = chessLayout.clientWidth - board.getBoundingClientRect().width >= 6.5 * unit + 2 * gap;
+    chessLayout.classList.toggle("chess-layout-side", fits);
+    return fits;
+  };
   if (!wide.matches || !board) {
     screen.style.removeProperty("--board-chrome");
+    chessLayout?.classList.remove("chess-layout-side");
     return;
   }
   const key = `${table.view().room}|${location.hash}|${innerWidth}x${innerHeight}`;
   if (boardChrome?.key === key) {
     screen.style.setProperty("--board-chrome", `${boardChrome.value}px`);
+    arrangeCaptures();
     return;
   }
   const top = screen.getBoundingClientRect().top + scrollY;
@@ -235,12 +246,17 @@ function fitBoard() {
   // the page grows under it instead.
   const status = screen.querySelector(":scope > .game-status");
   const result = status ? status.offsetHeight + parseFloat(getComputedStyle(status).marginTop) + parseFloat(getComputedStyle(status).marginBottom) : 0;
-  const rest = screen.offsetHeight - board.offsetHeight - shown - result + actionsRoom;
+  const rest = screen.offsetHeight - (chessLayout ?? board).offsetHeight - shown - result + actionsRoom;
   // Room under the panel: the page's own bottom margin and a little air.
   const below = parseFloat(getComputedStyle(screen.closest("main")).paddingBottom) + 8;
-  const chrome = Math.ceil(top + rest + below);
+  let chrome = Math.ceil(top + rest + below);
+  screen.style.setProperty("--board-chrome", `${chrome}px`);
+  if (chessLayout && !arrangeCaptures()) {
+    chrome += Math.max(0, chessLayout.offsetHeight - board.offsetHeight);
+    screen.style.setProperty("--board-chrome", `${chrome}px`);
+    arrangeCaptures();
+  }
   boardChrome = { key, value: chrome };
-  screen.style.setProperty("--board-chrome", `${boardChrome.value}px`);
 }
 let fitFrame;
 addEventListener("resize", () => {

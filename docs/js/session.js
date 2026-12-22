@@ -1,4 +1,4 @@
-// Which IRC server the site talks to: the public test server unless this device
+// Which IRC server the site talks to: the default for this site unless this device
 // chose another (in the settings, or once through a link with ?irc=ws://…). The
 // choice is kept per site, so a local copy and GitHub Pages keep their own.
 export { nicknamePattern } from "./protocol/messages.js";

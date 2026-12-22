@@ -8,6 +8,8 @@ import * as go from "./go/ui.js";
 import * as domino from "./domino/ui.js";
 import * as mill from "./mill/ui.js";
 import * as battleship from "./battleship/ui.js";
+import { render as renderRummy } from "./rummy/ui.js";
+import { render as renderPoker } from "./poker/ui.js";
 import { renderTable } from "./cards/ui.js";
 
 const renderers = {
@@ -23,7 +25,10 @@ const renderers = {
 };
 
 export const webGames = Object.fromEntries(Object.entries(games).map(([id, game]) => {
-  const renderer = game.category === "card"
+  const renderer = ["scala-40", "ramino", "burraco"].includes(id)
+    ? { render: (view, options, play, element) => renderRummy(id, view, options, play, element) }
+    : game.variant ? { render: (view, options, play, element) => renderPoker(game.variant, view, options, play, element) }
+    : game.category === "card"
     ? { render: (view, options, play, element) => renderTable(id, view, options, play, element) }
     : renderers[id];
   if (typeof renderer?.render !== "function"

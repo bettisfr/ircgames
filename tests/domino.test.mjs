@@ -54,10 +54,11 @@ test("domino complete games preserve tile conservation, private hands and IRC vi
       const seat = game.turn(board);
       const view = game.privateView(board, seat);
       const moves = game.botMoves(view);
-      const move = game.botLevels.medium({ moves, view, pick: count => Math.floor(random() * count) });
+      const level = run % 15 === 0 ? "strong" : run % 2 === 0 ? "medium" : "easy";
+      const move = game.botLevels[level]({ moves, view, seat, pick: count => Math.floor(random() * count) });
       board = game.action(board, move, { seat });
       assert.ok(board);
-      assert.ok(++steps < 50);
+      assert.ok(++steps < 80);
     }
   }
 });

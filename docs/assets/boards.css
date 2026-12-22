@@ -1,6 +1,6 @@
 /* The board is centered inside the shared game panel. Its size follows the room
    left by the common header and controls, independently of the chat column. */
-#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)) {
+#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) {
   --board-limit: 54rem;
   --board: min(100%, var(--board-limit), max(18rem, 100svh - 17rem));
 }
@@ -9,16 +9,16 @@
   width: var(--board);
   margin-inline: auto;
 }
-#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)) > :is(.board-seat-strip, .game-status:not(.game-status-quiet)) {
+#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) > :is(.board-seat-strip, .game-status:not(.game-status-quiet), .rematch-actions) {
   width: var(--board);
   margin-inline: auto;
 }
 @media (min-width: 70rem) {
-  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)) {
+  #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) {
     --board: min(100%, var(--board-limit), max(18rem, 100svh - var(--board-chrome, 27.5rem)));
   }
   #screen:has(> .connect-four-board), #screen:has(> .board) { --board-chrome: 18rem; }
-  #screen:has(> .chess-board) { --board-chrome: 20rem; }
+  #screen:has(> .chess-layout) { --board-chrome: 20rem; }
   #screen:has(> .othello-board) { --board-chrome: 21.4rem; }
   #screen:has(> .go-board) { --board-chrome: 21.8rem; }
   #screen:has(> .checkers-board) { --board-chrome: 26rem; }

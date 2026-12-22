@@ -1,0 +1,39 @@
+/* Rubamazzo: the two sides' piles by the stock (piles.js), face up, the top card in
+   sight with the pile's size on its corner; an empty pile a dashed place. The pile the
+   chosen card can steal is ringed in gold and is a button. Compact: in the stock's row,
+   at its right, ringed in the side's color (the names are for screen readers). Wider
+   screens: under the stock, each with its side's name. */
+.card-steal-piles { display: flex; align-items: flex-start; gap: .7rem; margin-inline-start: auto; }
+.card-steal-pile { display: grid; justify-items: center; gap: .2rem; margin: 0; min-width: 0; }
+.card-steal-stack { position: relative; width: 3rem; aspect-ratio: 76 / 126; border-radius: .4rem; }
+.card-steal-stack > .card-back,
+.card-steal-stack > .card-face { position: absolute; left: 0; top: 0; width: 100%; }
+.card-steal-stack > .card-back { translate: .2rem .2rem; }
+.card-steal-stack > .card-face { box-shadow: 0 .15rem .4rem #10122255; }
+.card-steal-empty { position: absolute; inset: 0; border: 2px dashed var(--border); border-radius: .4rem; }
+.card-steal-count {
+  position: absolute; z-index: 3; right: -.45rem; bottom: -.35rem; display: grid; place-items: center;
+  min-width: 1.35rem; height: 1.35rem; padding-inline: .2rem; box-sizing: border-box; border-radius: 1rem;
+  background: var(--panel); box-shadow: 0 0 0 1.5px var(--team, var(--o)), 0 .15rem .4rem #0005;
+  font-size: .7rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.card-steal-name {
+  max-width: 4.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .75rem; font-weight: 650; color: var(--team);
+}
+.card-steal-button { display: block; padding: 0; border: 0; border-radius: .45rem; background: none; cursor: pointer; }
+.card-steal-button .card-steal-top { outline: 3px solid #ffc533; outline-offset: 2px; box-shadow: 0 0 .9rem #ffc533b3; }
+.card-steal-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .card-steal-button .card-steal-top { animation: card-steal-ready 1.2s ease-in-out infinite; }
+}
+@keyframes card-steal-ready { 50% { box-shadow: 0 0 1.4rem #ffc533; } }
+@media (width < 70rem) {
+  .card-steal-piles { gap: .8rem; }
+  .card-steal-stack { width: 2.05rem; box-shadow: 0 0 0 2px var(--team); }
+  .card-steal-count { min-width: 1.15rem; height: 1.15rem; font-size: .62rem; }
+  .card-steal-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 70rem) {
+  .card-deck-info > .card-steal-piles { margin-inline-start: 0; }
+}

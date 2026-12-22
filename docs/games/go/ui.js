@@ -1,5 +1,6 @@
 // Go interface: goban, stones and catalog preview.
 import { button, element } from "../../js/ui/controls.js";
+import { svgElement as svg } from "../../js/ui/svg.js";
 import { colorResult } from "../../js/ui/result.js";
 import { captureFadeMs, areaDetails, areaScore, komi, placement, standardSize, turn } from "./rules.js";
 import { language, t } from "../../js/i18n.js";
@@ -46,7 +47,20 @@ function goban(size) {
 export function preview() {
   const preview = element("div", "", "game-art preview-go");
   preview.setAttribute("aria-hidden", "true");
-  const { board, grid } = goban(standardSize);
+  // One SVG keeps the fine grid in vector geometry, including the board rotation.
+  const board = svg("svg", { viewBox: "0 0 226 226", class: "go-cover", "aria-hidden": "true" });
+  const surface = svg("g", { transform: "rotate(-6 113 113)" }, board);
+  svg("rect", { x: 13, y: 13, width: 200, height: 200, rx: 12, fill: "#e4c69f", stroke: "#ac8f6e" }, surface);
+  const coordinate = index => 23 + index * 10;
+  const start = coordinate(0), end = coordinate(standardSize - 1);
+  const lines = Array.from({ length: standardSize }, (_, index) => {
+    const value = coordinate(index);
+    return `M${start} ${value}H${end} M${value} ${start}V${end}`;
+  }).join(" ");
+  svg("path", { d: lines, fill: "none", stroke: "#624933", "stroke-width": 1.15 }, surface);
+  for (const row of [3, 9, 15]) for (const column of [3, 9, 15]) {
+    svg("circle", { cx: coordinate(column), cy: coordinate(row), r: 1.7, fill: "#624933" }, surface);
+  }
   const opening = [
     [3, 3], [15, 3], [15, 15], [3, 15],
     [4, 10], [14, 14], [14, 16], [13, 15],
@@ -54,10 +68,8 @@ export function preview() {
     [6, 14], [5, 16], [15, 9], [9, 3],
   ];
   opening.forEach(([column, row], turn) => {
-    const stone = mark(turn % 2);
-    stone.style.gridColumn = column + 1;
-    stone.style.gridRow = row + 1;
-    grid.append(stone);
+    svg("circle", { cx: coordinate(column), cy: coordinate(row), r: 4.4,
+      fill: turn % 2 ? "#fff8f1" : "#292733", stroke: "#63565b", "stroke-width": .75 }, surface);
   });
   preview.append(board);
   return preview;

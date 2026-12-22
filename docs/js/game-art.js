@@ -7,7 +7,7 @@ import { createCardFace } from "./cards/piacentine.js";
 
 export function gamePreview(id, game) {
   if (game.preview) return game.preview();
-  if (["domino", "mill", "battleship"].includes(id)) return plannedGamePreview(id);
+  if (["domino", "mill", "battleship", "traversone", "scala-40", "ramino", "burraco", "texas-holdem", "poker"].includes(id)) return plannedGamePreview(id);
   const preview = document.createElement("div");
   preview.className = `game-art preview-${id}`;
   preview.setAttribute("aria-hidden", "true");
@@ -70,4 +70,6 @@ const cardPreviews = {
   tressette: [[2, "cups"], [3, "coins"]],
   scopa: [[7, "coins"], [4, "clubs"]],
   scopone: [[1, "clubs"], [7, "coins"], [5, "swords"]],
+  rubamazzo: [[7, "coins"], [1, "cups"], [3, "swords"]],
+  "asso-pigliatutto": [[4, "clubs"], [1, "coins"]],
 };

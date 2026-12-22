@@ -4,22 +4,13 @@ import { dominoTile } from "../games/domino/piece.js";
 import { millBoard } from "../games/mill/piece.js";
 import { navalBoard } from "../games/battleship/piece.js";
 import { pokerChip } from "../games/poker/piece.js";
+import { svgElement as svg } from "./ui/svg.js";
 
 // Catalog entries only: these games do not yet have rules or playable tables.
 export const plannedGames = [
-  { id: "rubamazzo", category: "card", planned: true },
-  { id: "asso-pigliatutto", category: "card", planned: true },
-  { id: "traversone", category: "card", planned: true },
-  { id: "scala-40", category: "card", planned: true },
-  { id: "ramino", category: "card", planned: true },
-  { id: "burraco", category: "card", planned: true },
-  { id: "texas-holdem", category: "card", planned: true },
-  { id: "poker", category: "card", planned: true },
 ];
 
 const italianCards = {
-  rubamazzo: [["coins", 7], ["cups", 1], ["swords", 3]],
-  "asso-pigliatutto": [["clubs", 4], ["coins", 1]],
   traversone: [["swords", 8], ["cups", 1], ["coins", 3]],
 };
 const frenchCards = {
@@ -35,7 +26,14 @@ export function plannedGamePreview(id) {
   preview.className = `game-art planned-preview preview-${id}`;
   preview.setAttribute("aria-hidden", "true");
   if (id === "domino") {
-    for (const [first, second] of [[6, 6], [3, 5], [0, 4]]) preview.append(dominoTile(first, second));
+    const cover = svg("svg", { viewBox: "-6 0 192 124", class: "domino-cover", "aria-hidden": "true" });
+    const tiles = [[6, 6, 7, 17, -14], [3, 5, 65, 9, 4], [0, 4, 123, 17, 17]];
+    for (const [first, second, x, y, angle] of tiles) {
+      const group = svg("g", { transform: `translate(${x} ${y}) rotate(${angle} 24 48)` }, cover);
+      svg("rect", { x: 2, y: 4, width: 45, height: 93, rx: 7, fill: "#211b25", opacity: .24 }, group);
+      group.append(...dominoTile(first, second).children);
+    }
+    preview.append(cover);
   } else if (id === "mill") {
     preview.append(millBoard([
       ...[0, 7, 9, 13, 16].map(point => ({ point, white: true })),

@@ -4,7 +4,10 @@
 import { createCardBack, createSuitIcon, suits } from "../../js/cards/piacentine.js";
 import { button } from "../../js/ui/controls.js";
 import { colorResult } from "../../js/ui/result.js";
-import { captureOptions, finished, fishing, matchTarget, orderedHand, playableCards, suit, targets } from "./rules.js";
+import { bestOfMatch, finished, fishing, matchTarget, orderedHand, playableCards, suit, targets } from "./rules.js";
+import { captureChoices } from "./captures.js";
+import { stealPiles } from "./piles.js";
+import { steal } from "./rubamazzo.js";
 import { capturePause, cardsInHands, handSizes, newCapture, trickLength, trickPause } from "./timing.js";
 import { asView, canSeePartner, readView } from "./views.js";
 import { cardButton, cardFace, cardLabel, labeledCard, trickLeaderFlag } from "./faces.js";
@@ -15,6 +18,9 @@ import { dealTable } from "./deal-table.js";
 import { seatRound } from "../../js/ui/seats.js";
 import { t } from "../../js/i18n.js";
 import { desktopViewport } from "../../js/ui/layout.js";
+import { perPlayerKinds } from "./scoring.js";
+import { lowest } from "./traversone.js";
+import { playerScores } from "./players.js";
 
 // Whether the player keeps the last trick open, across redraws.
 let lastTrickOpen = false;
@@ -61,12 +67,16 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const { turn, totals, breakdown, sizes, hand, table: currentTable, trump, stock, last, number, revealed, extra } = readView(view);
   const accusi = extra?.declared;
   const target = extra?.target ?? targets[kind];
-  const bestOf = kind === "briscola" ? extra?.bestOf ?? 1 : 1;
+  const bestOf = bestOfMatch(kind) ? extra?.bestOf ?? 1 : 1;
   const partner = canSeePartner(kind, players.length, seat, stock) ? revealed : [];
-  const teamsMode = players.length === 4;
+  // Four seats sit round the table (fourSeats); they play in two teams, unless the
+  // game scores each player on their own (traversone: perPlayer, the fewest points win).
+  const perPlayer = perPlayerKinds.has(kind);
+  const fourSeats = players.length === 4;
+  const teamsMode = fourSeats && !perPlayer;
   const label = side => teamsMode ? t("table.team", { team: side }) : players[side];
   const over = finished(kind, totals, breakdown, matchTarget(kind, extra));
-  const winner = over && totals[0] !== totals[1] ? Number(totals[1] > totals[0]) : null;
+  const winner = !over ? null : perPlayer ? lowest(totals) : totals[0] !== totals[1] ? Number(totals[1] > totals[0]) : null;
   const isFishing = fishing(kind);
   const previous = transition?.board;
   // The table before the last move, as this seat saw it (the host's is a whole board).
@@ -98,12 +108,22 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const playedCount = taking && previous ? trickLength(previous) : table.length;
   const lead = !isFishing && Number.isInteger(leadTurn)
     ? (leadTurn - playedCount + players.length) % players.length : null;
-  // A scopa: a capture that clears the table before the deal's last card.
-  const sweep = taking && isFishing && !table.length && !breakdown;
+  // A scopa: a capture that clears the table before the deal's last card (in asso
+  // pigliatutto not an ace's, which takes all: the count of scope says it).
+  const sweepTotal = value => (value?.extra?.sweeps ?? [0, 0]).reduce((sum, count) => sum + count, 0);
+  const takesAll = kind === "asso-pigliatutto" && taking && earlier && sweepTotal(readView(view)) === sweepTotal(earlier)
+    && last[1] % 10 === 0 && !table.length;
+  const sweep = taking && isFishing && !table.length && !breakdown && !takesAll && kind !== "rubamazzo";
+  // Rubamazzo: the last move stole the other side's pile.
+  const stealing = taking && kind === "rubamazzo" && extra?.stolen > 0;
   const takeKey = sweep ? `cards.${taker === seat ? "you" : "they"}Sweep`
+    : stealing ? `cards.${taker === seat ? "you" : "they"}Steal`
+    : takesAll ? `cards.${taker === seat ? "you" : "they"}TakeAll`
     : `cards.${taker === seat ? "you" : "they"}Take${isFishing ? "Cards" : "Trick"}`;
   const statusText = finalDiscard ? t("cards.theyPlayed", { name: players[last[0]] }) : taking ? t(takeKey, { name: players[taker] })
-    : over ? (winner === null ? t("play.tie") : t("cards.wins", { name: label(winner) }))
+    : over ? (winner === null ? t("play.tie") : perPlayer
+      ? (winner === seat ? t("cards.youWinLowest") : t("cards.winsLowest", { name: label(winner) }))
+      : t("cards.wins", { name: label(winner) }))
     : turn === null ? t("cards.dealComplete") : waiting ? t("cards.theirTurn", { name: players[turn] }) : t("cards.yourTurn");
   const status = element("p", statusText,
     `game-status${taking ? " card-trick-result" : waiting ? " waiting-turn" : active ? " your-turn" : ""}`);
@@ -111,8 +131,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   // The lit seat says whose turn it is, and who takes; the deal's points have their
   // own table: the line is only for screen readers, and shows at the end of the game.
   if (!over || taking) status.classList.add("game-status-quiet");
-  const ownSide = seat < 0 ? seat : seat % 2;
-  colorResult(status, ownSide, taking ? taker % 2 : winner);
+  const ownSide = seat < 0 ? seat : perPlayer ? seat : seat % 2;
+  // Each for themselves, a trick taken is no win: only the match's end is colored.
+  colorResult(status, ownSide, taking ? (perPlayer ? null : taker % 2) : winner);
   if (waiting) {
     const hourglass = element("span", "", "hourglass");
     hourglass.setAttribute("aria-hidden", "true");
@@ -142,9 +163,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       count: shownSizes[index], countLabel: t("cards.count", { count: shownSizes[index] }),
       active: !taking && index === turn && index !== taker,
       // Each side in its color, as in the match line: the two players of a game for two too.
-      className: `${teamsMode ? "seat-team " : ""}card-team-${"ab"[team]}`,
+      // Each for themselves: no side, no color.
+      className: perPlayer ? "seat-solo" : `${teamsMode ? "seat-team " : ""}card-team-${"ab"[team]}`,
     };
-  }), teamsMode ? "↺" : "⇄");
+  }), fourSeats ? "↺" : "⇄");
   // By seat, for the cards that fly to a taker or from the deck.
   const seatItems = [];
   order.forEach((index, position) => {
@@ -153,10 +175,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     item.querySelector(".seat-count").classList.add("seat-count-cards");
     if (index === taker) {
       item.classList.add("seat-taker");
-      colorResult(item, ownSide, taker % 2);
+      if (!perPlayer) colorResult(item, ownSide, taker % 2);
     }
   });
-  if (teamsMode) round.classList.add("card-seats-cross");
+  if (fourSeats) round.classList.add("card-seats-cross");
   const showingResults = breakdown && !taking && !finalDiscard;
   if (showingResults) body.classList.add("card-deal-results");
   matchHeader.append(status);
@@ -171,16 +193,19 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const name = index => element("span", ownSide === index && !teamsMode ? t("chat.you") : label(index),
       `card-match-side card-match-name card-team-${"ab"[index]}`);
     const captured = extra?.captured ?? extra?.tally?.map(side => side[0]);
-    const score = element("strong", "", "card-match-points");
-    totals.forEach((value, side) => {
+    // Each for themselves: every player's points, from your own seat round the table.
+    const score = perPlayer ? playerScores({ totals, captured, seat, players, order }, element)
+      : element("strong", "", "card-match-points");
+    if (!perPlayer) totals.forEach((value, side) => {
       if (side) score.append(" – ");
       score.append(element("span", String(value), "card-match-total"));
       if (captured) score.append(element("span", ` (${captured[side]})`, "card-match-captured"));
     });
     // The deal under way (the round), in sight with the score.
-    line.append(name(0), element("span", "–", "card-match-dash"), name(1), score,
+    if (!perPlayer) line.append(name(0), element("span", "–", "card-match-dash"), name(1));
+    line.append(score,
       element("span", t("cards.deal", { number }), "card-match-deal"),
-      element("span", kind === "briscola" ? t("option.bestOf.value", { count: bestOf }) : target === 0 ? t("option.target.0") : t("cards.matchTarget", { points: target }), "card-match-target"));
+      element("span", bestOfMatch(kind) ? t("option.bestOf.value", { count: bestOf }) : target === 0 ? t("option.target.0") : t("cards.matchTarget", { points: target }), "card-match-target"));
     matchHeader.prepend(line);
   }
   body.append(matchHeader);
@@ -213,6 +238,20 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   deckText.append(element("p", t("cards.stockLeft", { stock: shownStock }), "sr-only"));
   deckInfo.append(deckText);
   body.append(deckInfo);
+  // Rubamazzo: the two piles by the stock, as they were until a capture is over.
+  let piles = null;
+  const pileFacts = taking ? earlier?.extra : extra;
+  const robbed = stealing ? 1 - taker % 2 : null;
+  function renderPiles() {
+    if (kind !== "rubamazzo" || showingResults) return;
+    const canSteal = selected !== null && choices.includes(steal);
+    const next = stealPiles({ tops: pileFacts?.tops, counts: pileFacts?.captured, first: Math.max(seat, 0) % 2,
+      label: side => side === ownSide && !teamsMode ? t("chat.you") : label(side), robbed,
+      onSteal: canSteal ? () => play([selected, steal]) : null }, element);
+    if (piles) piles.replaceWith(next);
+    else deckInfo.append(next);
+    piles = next;
+  }
   // Declarations, shown for a few seconds from when this page first sees them; the
   // deal's summary keeps their points.
 
@@ -290,7 +329,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       }
       if (!table.length) tableCards.setAttribute("aria-label", t("cards.empty"));
     } else if (!table.length) tableCards.append(element("span", t("cards.empty"), "muted"));
-    note.textContent = choices.length > 1 ? t("cards.chooseCapture") : "";
+    note.textContent = choices.length > 1 ? t(choices.includes(steal) ? "cards.chooseSteal" : "cards.chooseCapture") : "";
+    renderPiles();
     note.hidden = !note.textContent;
     for (const [card, control] of handControls) control.setAttribute("aria-pressed", String(card === selected));
   }
@@ -305,7 +345,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   }
 
   surface.append(surfaceHeader);
-  if (teamsMode && !showingResults) {
+  if (fourSeats && !showingResults) {
     surface.classList.add("card-team-table");
     const cross = element("div", "", "card-cross");
     if (isFishing) {
@@ -316,7 +356,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     } else cross.append(round, tableCards);
     surface.append(cross);
   } else {
-    if (!teamsMode && !showingResults) {
+    if (!fourSeats && !showingResults) {
       surface.classList.add("card-duel");
       surface.append(round);
     }
@@ -346,6 +386,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     notes.append(callsBox);
     callNotes = notes;
   }
+  renderPiles();
   if (!taking && (table.length || lead !== null || isFishing)) showTable();
   else if (taking && isFishing && table.length) showTable();
   else if (!taking) tableCards.append(element("span", t("cards.empty"), "muted"));
@@ -383,7 +424,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const free = tableCards.querySelector(".card-table-slot:last-child");
     if (free) free.replaceWith(playedCardItem);
     else tableCards.append(playedCardItem);
-    collectTrick([...tableCards.querySelectorAll(":scope > .card-table-slot > .card-taken"), playedCardItem], seatItems[taker], transition.started, capturePause);
+    // Rubamazzo: a pile stolen flies to the taker too, from its place by the stock.
+    const stolenPile = piles?.querySelector(".card-steal-top.card-taken");
+    collectTrick([...tableCards.querySelectorAll(":scope > .card-table-slot > .card-taken"), playedCardItem,
+      ...(stolenPile ? [stolenPile] : [])], seatItems[taker], transition.started, capturePause);
   } else if (taking) {
     tableCards.classList.add("card-trick-taking");
     // The last trick is stored in seat order, each card in its seat's place.
@@ -394,7 +438,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
 
   body.append(surface);
   if (callNotes) body.append(callNotes);
-  if (isFishing && !showingResults) {
+  if (isFishing && !showingResults && kind !== "rubamazzo") {
     const sweeps = extra?.sweeps ?? [0, 0];
     const count = sweeps[0] + sweeps[1];
     const counter = element("details", "", "card-accusi-list card-accusi-row card-sweeps-counter");
@@ -442,7 +486,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     handCards.style.setProperty("--hand-half", shownHand.length > 5 ? Math.ceil(shownHand.length / 2) : shownHand.length);
     // The cards keep the size of a whole hand as it empties (ten in tressette and
     // scopone, three in briscola and scopa): columns are sized for the full hand.
-    const fullHand = Math.max(shownHand.length, kind === "tressette" || kind === "scopone" ? 10 : 3);
+    const fullHand = Math.max(shownHand.length, kind === "tressette" || kind === "scopone" || kind === "traversone" ? 10 : 3);
     handCards.style.setProperty("--hand-full", fullHand);
     handCards.style.setProperty("--hand-full-half", fullHand > 5 ? Math.ceil(fullHand / 2) : fullHand);
     const legal = playableCards(kind, shownHand, table);
@@ -463,7 +507,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
         }
         // A card with nothing or only one thing to take is played at once; with a
         // choice, it stays selected while the player taps the table cards to take.
-        const options = captureOptions(table, card);
+        const options = captureChoices(kind, table, card, extra?.tops, seat % 2, extra?.sumCaptures);
         if (options.length <= 1) {
           play([card, options[0] ?? []]);
           return;
@@ -591,9 +635,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     // Every play redraws the table: the panel stays open if the player opened it.
     summary.open = lastTrickOpen;
     summary.addEventListener("toggle", () => { lastTrickOpen = summary.open; });
-    const lastKey = isFishing ? (shownLast.length > 2 ? "cards.theyCaptured" : "cards.theyPlayed") : "cards.lastTrick";
+    const stole = kind === "rubamazzo" && (taking ? earlier?.extra : extra)?.stolen > 0;
+    const lastKey = stole ? "cards.theyStole" : isFishing ? (shownLast.length > 2 ? "cards.theyCaptured" : "cards.theyPlayed") : "cards.lastTrick";
     const text = t(lastKey, { name: players[shownLast[0]] });
-    if ((!isFishing || shownLast.length > 2) && ownSide >= 0) summary.classList.add(shownLast[0] % 2 === ownSide ? "card-last-ours" : "card-last-theirs");
+    if ((!isFishing || shownLast.length > 2) && ownSide >= 0) summary.classList.add((perPlayer ? shownLast[0] : shownLast[0] % 2) === ownSide ? "card-last-ours" : "card-last-theirs");
     // Each card with who played it: in a trick, in the order played, the leader's
     // flagged and the winning card marked; in a capture, the card played and then
     // those taken.

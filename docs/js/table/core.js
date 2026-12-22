@@ -229,7 +229,8 @@ export function createTable({
     if (!config) return;
     const players = Array(config.seats).fill(null);
     players[0] = nick;
-    const teamChoice = config.seats === 4 ? true : undefined;
+    // Four seats play in two teams, unless the mode says each plays for themselves.
+    const teamChoice = config.seats === 4 && config.teams !== false ? true : undefined;
     openRoom(TABLE_PREFIX + random(), {
       v: 1, game: gameId, mode, host: nick, name: tableName(name) || undefined, options: game.chooseOptions(options),
       created: Math.floor(clock() / 1000), players, rev: 0, board: null, teamChoice, teamMove: teamChoice,
@@ -564,7 +565,7 @@ export function createTable({
       if (state?.host === nick) {
         hostOnline = true;
         irc.send(`MODE ${room} -t`);
-        publish(state.players.length === 4 ? { teamChoice: true, teamMove: true } : {});
+        publish(state.players.length === 4 && games[state.game]?.modes[state.mode]?.teams !== false ? { teamChoice: true, teamMove: true } : {});
       } else if (state) {
         hostOnline = occupants.has(state.host);
         if (!hostOnline) say("hostDisconnected");
@@ -608,6 +609,9 @@ export function createTable({
           && state.players.includes(sender) && !isBot(state, sender)) applyMove(sender, received.action);
     } else if (received?.type === "view") {
       receiveView(sender, received);
+    } else if (received?.type === "viewPart") {
+      const view = syncFor(gameId).collectViewPart?.({ incoming: awaitedView ?? state, room, sender, part: received });
+      if (view) receiveView(sender, view);
     } else if (received?.type === "sync") {
       if (received.room === room && joined && state?.host === nick && state.board != null
           && sender !== nick && state.players.includes(sender) && !isBot(state, sender)) syncFor(gameId).answer(io, sender, received.request);

@@ -1,14 +1,21 @@
 import { dealFlightMs, moveAnimationMs } from "./timing.js";
 import { defineGame } from "../define.js";
-import { accusiModes, applyCardMove, briscolaMatches, captureOptions, cardRules, finished, matchTarget, playableCards, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
+import { accusiModes, applyCardMove, briscolaMatches, cardRules, fishing, finished, matchTarget, playableCards, scopaTargets, startDeal, tressetteTargets } from "./rules.js";
 import { asView, isView, privateView, readView, validBoard, validView } from "./views.js";
 import * as briscolaBots from "./briscola-bot.js";
 import { expertPolicy as briscolaExpert } from "./briscola-net.js";
 import { cardNetPolicy } from "./card-net.js";
 import * as tressetteBots from "./tressette-bot.js";
 import * as scopaBots from "./scopa-bot.js";
+import * as traversoneBots from "./traversone-bot.js";
+import { traversoneTargets } from "./traversone.js";
+import { emptyScores } from "./scoring.js";
 import { searchExpert } from "./experts.js";
 import { botCall } from "./parlate.js";
+import { captureChoices } from "./captures.js";
+import { applyAsso, startAsso } from "./asso.js";
+import { applyRubamazzo, startRubamazzo } from "./rubamazzo.js";
+import * as rubamazzoBots from "./rubamazzo-bot.js";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
@@ -32,7 +39,25 @@ const levels = {
     expert: searchExpert("scopa", 1000) },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
     expert: searchExpert("scopone", 4000) },
+  // Rubamazzo and asso pigliatutto: strong's search with the rules of thumb, the expert
+  // with more deals, for a second a move in a worker (experts.js).
+  rubamazzo: { easy: rubamazzoBots.easyPolicy, medium: rubamazzoBots.mediumPolicy, strong: rubamazzoBots.strongPolicy,
+    expert: searchExpert("rubamazzo", 1000) },
+  "asso-pigliatutto": { easy: scopaBots.assoBots.easyPolicy, medium: scopaBots.assoBots.mediumPolicy,
+    strong: scopaBots.assoBots.strongPolicy, expert: searchExpert("asso-pigliatutto", 1000) },
+  // Traversone's expert searches as strong does, longer (two seconds), in a worker.
+  traversone: { easy: traversoneBots.easyPolicy, medium: traversoneBots.mediumPolicy, strong: traversoneBots.strongPolicy,
+    expert: searchExpert("traversone", 2000) },
 };
+
+// Games with rules of their own (rubamazzo.js, asso.js): how a deal starts and a move applies.
+const ownRules = {
+  rubamazzo: { start: startRubamazzo, apply: applyRubamazzo },
+  "asso-pigliatutto": { start: startAsso, apply: applyAsso },
+};
+const begin = (kind, seats, starter, chosen) => ownRules[kind]
+  ? ownRules[kind].start(seats, starter, [0, 0], 1, cardRules(kind, chosen))
+  : startDeal(kind, seats, starter, emptyScores(kind, seats), 1, cardRules(kind, chosen));
 
 function cardGame(kind, title, modes, options) {
   return defineGame({
@@ -41,9 +66,9 @@ function cardGame(kind, title, modes, options) {
     moveAnimationMs: moveAnimationMs(kind),
     // The first hand of a match, as it flies in.
     dealAnimationMs: board => dealFlightMs(board),
-    initial: ({ seats, starter, options: chosen }) => startDeal(kind, seats, starter, [0, 0], 1, cardRules(kind, chosen)),
-    restart: (board, { starter, options: chosen }) => startDeal(kind, board.hands.length, starter, [0, 0], 1, cardRules(kind, chosen)),
-    action: (board, move, { seat, hostSeat }) => applyCardMove(kind, board, seat, move, hostSeat),
+    initial: ({ seats, starter, options: chosen }) => begin(kind, seats, starter, chosen),
+    restart: (board, { starter, options: chosen }) => begin(kind, board.hands.length, starter, chosen),
+    action: (board, move, { seat, hostSeat }) => (ownRules[kind]?.apply ?? ((...args) => applyCardMove(kind, ...args)))(board, seat, move, hostSeat),
     validState: (board, count) => validBoard(board, count, kind),
     validView: (view, seat, seats) => validView(kind, view, seat, seats),
     privateView: (board, seat) => privateView(kind, board, seat),
@@ -76,13 +101,14 @@ function cardGame(kind, title, modes, options) {
         return call ? [move, call] : move;
       },
     } : {}),
-    // A card the rules let this seat play; in scopa, with each capture it could make.
-    // From the bot's own view: its hand and the table, never the other hands.
-    botMoves: view => {
-      const { breakdown, hand, table } = asView(kind, view);
+    // A card the rules let this seat play; in the fishing games, with each capture it
+    // could make. From the bot's own view: its hand and the table (and the piles' tops),
+    // never the other hands.
+    botMoves: (view, seat) => {
+      const { breakdown, hand, table, extra } = asView(kind, view);
       return breakdown ? [] : playableCards(kind, hand, table).flatMap(card => {
-        if (kind !== "scopa" && kind !== "scopone") return [card];
-        const options = captureOptions(table, card);
+        if (!fishing(kind)) return [card];
+        const options = captureChoices(kind, table, card, extra?.tops, seat % 2, extra?.sumCaptures);
         return options.length ? options.map(option => [card, option]) : [[card, []]];
       });
     },
@@ -107,3 +133,14 @@ const scopaOptions = [
 ];
 export const scopa = cardGame("scopa", "Scopa", { duel }, scopaOptions);
 export const scopone = cardGame("scopone", "Scopone scientifico", { teams }, scopaOptions);
+// Rubamazzo: one deal, or the best of three or five, as briscola.
+export const rubamazzo = cardGame("rubamazzo", "Rubamazzo", { duel, teams }, [
+  { id: "bestOf", choices: briscolaMatches, default: 3 },
+]);
+export const assoPigliatutto = cardGame("asso-pigliatutto", "Asso pigliatutto", { duel, teams }, [...scopaOptions,
+  { id: "sumCaptures", choices: [false, true], default: false },
+]);
+// Traversone: four players each for themselves (traversone.js); only the points to reach.
+export const traversone = cardGame("traversone", "Traversone", { solo: { label: "4 players", seats: 4, teams: false } }, [
+  { id: "target", choices: traversoneTargets, default: 21 },
+]);

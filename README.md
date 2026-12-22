@@ -2,7 +2,9 @@
 
 A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship. Keep the suggested nickname or choose your own, pick a game, then select **Create** in one browser and **Join** in another browser or private window, or send the link from **Copy invite link**, which seats a friend directly at the table. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
-The catalog also offers Briscola and Tressette in 1vs1 and 2vs2, Scopa in 1vs1, and Scopone scientifico in 2vs2. When joining a four-player table, choose **Join Team A** or **Join Team B**. Seats 1 and 3 form Team A, and seats 2 and 4 form Team B. Before the game starts, any seated player can switch teams if the other side has an open seat.
+The catalog also offers Briscola, Tressette, Rubamazzo and Asso pigliatutto in 1vs1 and 2vs2, Scopa in 1vs1, Scopone scientifico in 2vs2, and Traversone for four individual players. When joining a four-player team table, choose **Join Team A** or **Join Team B**. Seats 1 and 3 form Team A, and seats 2 and 4 form Team B. Before the game starts, any seated player can switch teams if the other side has an open seat.
+
+Scala 40 and Ramino have two- or four-player individual tables. Burraco has two-player and team tables. Texas Hold’em and five-card draw poker have two- or four-player individual tournaments, with elimination and increasing blinds or antes.
 
 ## Public test
 
@@ -25,7 +27,10 @@ The host starts the first game as X in tic-tac-toe, White in chess and Italian c
 
 - **Briscola** uses three-card hands, a face-up trump card and a single 120-point deal. In 2vs2, partners can see one another's remaining cards once the stock runs out. [Briscola rules](https://www.briscola.it/giocatori-briscola.cfm)
 - **Tressette** plays to 21 points with follow-suit play, the last-trick point and no declarations. In 1vs1, players draw and show replacement cards after each trick until the stock is empty. [Partnership rules](https://www.pagat.com/tressette/tressette.html) and [two-player rules](https://www.pagat.com/tressette/spizzichino.html)
+- **Traversone** uses Tressette’s trick-taking rules, with four individual players, ten cards each and no declarations. Players try to score the fewest points. Taking all card points and the last trick gives the taker zero and each opponent eleven points.
 - **Scopa** plays to 11 points with three-card hands and four cards on the table at the start. **Scopone scientifico** uses the same scoring with ten cards per player and an empty starting table. [Scopa rules](https://www.pagat.com/fishing/scopa.html) and [Scopone rules](https://www.pagat.com/fishing/scopone.html)
+- **Rubamazzo** deals three cards each and four to the table. A card takes one table card of the same value, with no sums, or steals the other side's whole pile when the pile's top card has the same value. When both are possible, the player chooses; a card that can take or steal cannot be laid down. The card played goes face up on top of the side's pile, and partners share one pile. The cards left on the table go to the side that took last, and the side with more cards wins the deal. A tied deal counts for nobody. A match is one deal or the best of 3 or 5. [Rubamazzo](https://it.wikipedia.org/wiki/Rubamazzo)
+- **Asso pigliatutto** plays for two or in pairs, with captures of equal value by default or optional sums as in Scopa. An ace takes every card on the table, and that sweep is not a scopa. With an ace on the table, an ace takes only an ace, which counts as a scopa if it clears the table. An ace played to an empty table stays there, and a starting table with an ace is dealt again. [Asso pigliatutto and Scopa d'assi](https://www.pagat.com/fishing/scopa.html)
 
 The host's browser deals the deck and validates moves. For card games, Domino and Battleship, the IRC channel topic carries table metadata, and the host sends each player a separate view by direct message. Each view reveals only the information available to that player. Domino and Battleship also send guest moves directly to the host. The host's browser holds the full state, and the IRC server can read the traffic.
 
@@ -44,15 +49,11 @@ Import `games` from `docs/games/index.js` to validate turns and play locally, or
 
 ## Local setup
 
-1. Start an IRC server with a WebSocket listener at `127.0.0.1:8765`. For Ergo, add this entry under `server.listeners` in the local configuration:
-
-   ```yaml
-   "127.0.0.1:8765":
-       websocket: true
-   ```
-
-2. From the project root, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open `http://127.0.0.1:8000/?irc=ws://127.0.0.1:8765/` to use the local IRC listener.
+1. Run `npm run irc:local` to start the local development IRC-over-WebSocket server on `127.0.0.1:8765`.
+2. From the project root, run `python -m http.server 8080 --bind 127.0.0.1 --directory docs` and open `http://localhost:8080/`. The local preview defaults to the local IRC listener.
 3. With Playwright and Chromium installed, run `python tests/tris_e2e.py`. Set `IRCGAMES_TEST_URL` to use a different URL or `IRCGAMES_CHROMIUM` to use a specific Chromium executable.
+
+An existing Ergo server may also expose a WebSocket listener at `127.0.0.1:8765` using `websocket: true` under its `server.listeners` configuration.
 
 The frontend is static. To test a different IRC network, open the catalog once with `?irc=wss://…` and configure the IRC server to accept connections from the site's origin. The frontend stores that endpoint for the browser tab and removes the parameter from the address.
 

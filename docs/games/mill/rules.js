@@ -12,10 +12,12 @@ export const neighbors = points.map(i => {
 export const drawLimit = 50;
 export const slideAnimationMs = 650;
 export const placementAnimationMs = 300;
-export const captureAnimationMs = 250;
+export const captureAnimationMs = 220;
+export const captureMoveAnimationMs = 240;
 export function moveAnimationMs(move) {
   if (!Array.isArray(move)) return 0;
-  return (move[0] === -1 ? placementAnimationMs : slideAnimationMs) + (move.length === 3 ? captureAnimationMs : 0);
+  if (move.length === 3) return captureMoveAnimationMs;
+  return move[0] === -1 ? placementAnimationMs : slideAnimationMs;
 }
 const initialSquares = ".".repeat(24);
 export const initial = () => ({ squares: initialSquares, reserve: [9, 9], color: 0, quiet: 0 });

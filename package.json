@@ -4,6 +4,7 @@
   "license": "GPL-3.0-or-later",
   "description": "Turn-based multiplayer games in the browser, played over IRC.",
   "scripts": {
+    "irc:local": "node scripts/local-irc.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "node tests/e2e/play.mjs"
   },

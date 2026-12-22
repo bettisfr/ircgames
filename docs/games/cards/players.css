@@ -1,0 +1,22 @@
+/* Card games scored per player (traversone): the four players' points in the match
+   line, and their name tags round the table, without a side's color. */
+.card-match-score .card-match-players { flex-wrap: wrap; gap: .2rem .55rem; min-width: 0; padding: .15rem .45rem; }
+.card-match-player { display: inline-flex; align-items: baseline; gap: .28rem; min-width: 0; }
+.card-match-player .card-match-name { max-width: 7rem; font-size: .82rem; font-weight: 650; }
+.card-match-player .card-match-total { font-size: 1.05rem; }
+.card-match-own .card-match-name { color: var(--o); }
+/* The fewest points: the player ahead. */
+.card-match-ahead .card-match-total { text-decoration: underline 2px var(--win-border, currentColor); text-underline-offset: .2em; }
+/* The tags on the felt's edges, as the teams' (felt.css). */
+.card-cross .seat-list > li.seat-solo { position: absolute; grid-area: auto; margin: 0; }
+.card-surface .card-cross .seat-list > li.seat-solo:nth-child(1) { left: 50%; bottom: var(--tag-top); transform: translateX(-50%); }
+.card-surface .card-cross .seat-list > li.seat-solo:nth-child(3) { left: 50%; top: var(--tag-top); transform: translateX(-50%); }
+.card-surface .card-cross .seat-list > li.seat-solo:nth-child(2) { right: var(--tag-edge); top: 50%; transform: translate(50%, -50%) rotate(-90deg); }
+.card-surface .card-cross .seat-list > li.seat-solo:nth-child(4) { left: var(--tag-edge); top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+/* A deal's table: four columns of points. */
+.card-deal-table th.card-player { color: var(--text); }
+@media (width < 70rem) {
+  .card-match-score .card-match-players { gap: .1rem .4rem; padding: .15rem .3rem; }
+  .card-match-player .card-match-name { max-width: 4.5rem; font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-match-player .card-match-total { font-size: .95rem; }
+}

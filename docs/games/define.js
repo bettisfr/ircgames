@@ -2,7 +2,9 @@
 // signatures in each game's rules.js; a game's index.js adapts them here.
 //
 // Required
-//   title, category ("board" | "card"), modes: { [mode]: { label, seats: 2 | 4 } }
+//   title, category ("board" | "card"), modes: { [mode]: { label, seats: 2 | 4, teams } }
+//                      four seats play in two teams (seats 0 and 2, 1 and 3) unless
+//                      teams is false (each for themselves, as in traversone)
 //   initial({ seats, starter, options })     → board
 //   action(board, move, { seat, starter, hostSeat }) → next board, or null if illegal
 //   finished(board)                          → boolean (also called with a player's view)

@@ -109,7 +109,32 @@ async function playBoardMove(pages, selectors) {
   return false;
 }
 
+async function playFrenchMove(pages, game) {
+  const before = await revision(pages[0]);
+  for (const page of pages) {
+    if (["scala-40", "ramino", "burraco"].includes(game)) {
+      const stock = page.getByRole("button", { name: /^Draw \(/ });
+      if (await stock.isEnabled().catch(() => false)) await stock.click();
+      else {
+        const card = page.locator(".french-hand button.card-action:enabled").first();
+        if (await card.count()) { await card.click(); await page.getByRole("button", { name: "Discard", exact: true }).click(); }
+      }
+    } else {
+      const action = page.locator(".poker-check:enabled, .poker-call:enabled").first();
+      if (await action.count()) await action.click();
+      else {
+        const next = page.getByRole("button", { name: /Change selected cards|Next hand/ });
+        if (await next.count()) await next.click();
+      }
+    }
+    await page.waitForTimeout(300);
+    if (await revision(pages[0]) > before) return true;
+  }
+  return false;
+}
+const frenchGames = ["scala-40", "ramino", "burraco", "texas-holdem", "poker"];
 async function playMove(pages, game) {
+  if (frenchGames.includes(game)) return playFrenchMove(pages, game);
   if (boardControls[game]) return playBoardMove(pages, boardControls[game]);
   for (let attempt = 0; attempt < 40; attempt++) {
     for (const page of pages) {
@@ -140,14 +165,14 @@ async function run(game, mode, seats) {
     pages.push(guest);
     // The rules chosen on a game's page pick the open tables it lists.
     if (mode) await guest.locator(".table-pick .table-option-choice", { hasText: mode }).click();
-    if (seats === 4) await guest.getByRole("button", { name: `Join Team ${seat % 2 ? "B" : "A"}`, exact: false }).first().click({ timeout: 15000 });
+    if (seats === 4 && !["traversone", "scala-40", "ramino", "texas-holdem", "poker"].includes(game)) await guest.getByRole("button", { name: `Join Team ${seat % 2 ? "B" : "A"}`, exact: false }).first().click({ timeout: 15000 });
     else await guest.getByRole("button", { name: /^Enter table/ }).click({ timeout: 15000 });
   }
   await pages[0].getByText(`${seats}/${seats} players`).waitFor({ timeout: 15000 });
   const waiting = await pageShell(pages[0]);
   await pages[0].getByRole("button", { name: "Start" }).click();
   await checkMatchHeader(pages[0], lobby, waiting);
-  const board = pages[0].locator("#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board)");
+  const board = pages[0].locator("#screen > :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-board, .go-board, .mill-game-board), #screen > .chess-layout > .chess-board");
   const initialWidth = await board.count() ? (await board.boundingBox())?.width : undefined;
   const checkBoardSize = async () => {
     if (initialWidth !== undefined && Math.abs((await board.boundingBox()).width - initialWidth) > 1) {
@@ -169,8 +194,8 @@ async function run(game, mode, seats) {
     if (await playMove(pages, game)) moves++;
     await checkBoardSize();
   }
-  if (boardControls[game] && moves !== 6) throw new Error(`Only ${moves} moves completed`);
-  if (boardControls[game]) {
+  if ((boardControls[game] || game === "traversone" || frenchGames.includes(game)) && moves !== 6) throw new Error(`Only ${moves} moves completed`);
+  if (boardControls[game] || game === "traversone" || frenchGames.includes(game)) {
     for (const page of pages) {
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Horizontal overflow");
     }
@@ -205,7 +230,9 @@ const plan = [
   ["tris"], ["connect-four"], ["othello"], ["checkers"], ["chess"], ["go"],
   ["domino"], ["mill"], ["battleship"],
   ["briscola", "1vs1", 2], ["briscola", "2vs2", 4], ["tressette", "1vs1", 2], ["tressette", "2vs2", 4],
-  ["scopa", null, 2], ["scopone", null, 4],
+  ["scopa", null, 2], ["scopone", null, 4], ["traversone", null, 4],
+  ["rubamazzo", "1vs1", 2], ["rubamazzo", "2vs2", 4], ["asso-pigliatutto", "1vs1", 2], ["asso-pigliatutto", "2vs2", 4],
+  ...frenchGames.flatMap(game => [[game, "1vs1", 2], [game, game === "burraco" ? "2vs2" : "4 players", 4]]),
 ].filter(([game]) => !only.length || only.includes(game));
 
 for (const [game, mode = null, seats = 2] of plan) {
@@ -235,7 +262,7 @@ if (!only.length) {
   await page.waitForTimeout(1000);
   const previews = await page.locator(".game-art").count();
   const playable = await page.locator("a.game-card").count();
-  results.push(`catalog: ${previews} previews, ${playable} playable${previews !== 21 || playable !== 13 ? " FAILED" : ""}`);
+  results.push(`catalog: ${previews} previews, ${playable} playable${previews !== 21 || playable !== 21 ? " FAILED" : ""}`);
   await page.close();
 }
 

@@ -2,7 +2,7 @@ import { t } from "../../js/i18n.js";
 import { colorResult } from "../../js/ui/result.js";
 import { millBoard, millPiece, millPoints } from "./piece.js";
 import { count, colors, finished, legalMoves, markForSeat, relocate, result, seatForColor, sameMove, turn,
-  drawLimit, slideAnimationMs, placementAnimationMs, captureAnimationMs, moveAnimationMs } from "./rules.js";
+  drawLimit, slideAnimationMs, placementAnimationMs, captureAnimationMs, captureMoveAnimationMs, moveAnimationMs } from "./rules.js";
 
 const colorName = color => t(color === 0 ? "color.white" : "color.black");
 export function mark(color) {
@@ -18,14 +18,15 @@ function coordinates(point) {
   return { left: `${x / 3.2}%`, top: `${y / 3.2}%` };
 }
 
-function animateMove(board, buttons, move, transition, element) {
+function animateMove(board, buttons, move, transition, ownMove, element) {
   const previous = transition?.board;
   if (!previous || !Array.isArray(move)) return;
   const elapsed = performance.now() - transition.started;
   if (elapsed >= moveAnimationMs(move)) return;
   const [from, to, captured] = move;
   const placing = from === -1;
-  const duration = placing ? placementAnimationMs : slideAnimationMs;
+  const capture = captured !== undefined;
+  const duration = capture ? captureMoveAnimationMs : placing ? placementAnimationMs : slideAnimationMs;
   const overlay = (point, color) => {
     const layer = element("span", "", "mill-motion");
     layer.setAttribute("aria-hidden", "true");
@@ -34,11 +35,17 @@ function animateMove(board, buttons, move, transition, element) {
     board.append(layer);
     return layer;
   };
-  if (captured !== undefined) {
-    const fading = overlay(captured, colors.indexOf(previous.squares[captured])).animate([{ opacity: 1 }, { opacity: 0 }], {
-      delay: duration, duration: captureAnimationMs, fill: "both",
-    });
+  if (capture) {
+    const removed = overlay(captured, colors.indexOf(previous.squares[captured]));
+    removed.classList.add("mill-capture-motion");
+    const fading = removed.animate([
+      { opacity: 1, scale: 1 },
+      { opacity: .9, scale: 1.1, offset: .2 },
+      { opacity: 0, scale: .35 },
+    ], { duration: captureAnimationMs, easing: "ease-out", fill: "both" });
     fading.currentTime = elapsed;
+    // The capturing player has already seen the piece at its destination in the preview.
+    if (ownMove) return;
   }
   buttons.get(to).classList.add("mill-motion-destination");
   const moving = overlay(placing ? to : from, previous.color);
@@ -112,6 +119,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     button.type = "button";
     Object.assign(button.style, coordinates(point));
     if (Array.isArray(lastMove) && lastMove.includes(point)) button.classList.add("mill-last");
+    if (lastMove?.[2] === point) button.classList.add("mill-last-capture");
     if (lastMove?.[1] === point) {
       button.setAttribute("aria-current", "true");
       button.title = t("play.lastMove");
@@ -130,7 +138,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     board.append(button);
   });
   refresh();
-  animateMove(board, buttons, lastMove, transition, element);
+  animateMove(board, buttons, lastMove, transition, seat >= 0 && transition?.board?.color === markForSeat(seat, starter), element);
   const reserve = element("div", "", "mill-game-reserve");
   if (state.reserve.some(Boolean)) {
     for (const color of [0, 1]) {
@@ -139,11 +147,25 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
       reserve.append(item);
     }
   } else {
-    const quiet = element("span", t("mill.quiet", { count: state.quiet, limit: drawLimit }), "mill-quiet");
+    const quiet = element("div", "", "mill-quiet");
+    quiet.title = t("mill.quiet", { count: state.quiet, limit: drawLimit });
+    quiet.setAttribute("role", "progressbar");
+    quiet.setAttribute("aria-label", t("mill.quietLabel"));
+    quiet.setAttribute("aria-valuemin", "0");
+    quiet.setAttribute("aria-valuemax", String(drawLimit));
+    quiet.setAttribute("aria-valuenow", String(state.quiet));
+    quiet.setAttribute("aria-valuetext", quiet.title);
+    const track = element("span", "", "mill-quiet-track");
+    const fill = element("span", "", "mill-quiet-fill");
+    fill.style.width = `${100 * state.quiet / drawLimit}%`;
+    track.append(fill);
+    quiet.append(element("span", t("mill.quietLabel")), element("strong", `${state.quiet}/${drawLimit}`), track);
     if (drawLimit - state.quiet <= 10) quiet.classList.add("mill-quiet-near");
     reserve.append(quiet);
   }
-  return [status, board, reserve, instructions];
+  const controls = element("div", "", "mill-controls");
+  controls.append(instructions, reserve);
+  return [status, board, controls];
 }
 
 export function seatCounter(state, seat, { starter }) {

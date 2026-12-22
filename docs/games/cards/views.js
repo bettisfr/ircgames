@@ -4,6 +4,8 @@
 // (the table's rules and the declarations so far)].
 import { validCall } from "./parlate.js";
 import { scoreSides } from "./scoring.js";
+import { traversoneTargets } from "./traversone.js";
+import { rubamazzoView } from "./rubamazzo.js";
 
 const isCard = card => Number.isInteger(card) && card >= 0 && card < 40;
 const cards = value => Array.isArray(value) && value.length <= 40 && value.every(isCard);
@@ -23,12 +25,15 @@ const declaration = item => Array.isArray(item) && (item[0] === 0
     : item.length === 4 && item[2] === 3 && isSuit(item[3])));
 const declared = (value, count) => Array.isArray(value) && value.length === count
   && value.every(list => list === null || (Array.isArray(list) && list.length <= 19 && list.every(declaration)));
-const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola"
+const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola" || kind === "rubamazzo"
   ? Object.keys(value).length === 1 && [1, 3, 5].includes(value.bestOf)
+  // Traversone: only the points to reach (traversone.js).
+  : kind === "traversone" ? Object.keys(value).length === 1 && traversoneTargets.includes(value.target)
   : kind === "tressette"
     ? [0, 21, 31, 41].includes(value.target) && ["none", "initial", "always"].includes(value.accusi)
       && (Object.keys(value).length === 2 || (Object.keys(value).length === 3 && typeof value.parlate === "boolean"))
-    : Object.keys(value).length === 2 && [0, 11, 21, 31].includes(value.target) && typeof value.reBello === "boolean");
+    : [0, 11, 21, 31].includes(value.target) && typeof value.reBello === "boolean"
+      && (Object.keys(value).length === 2 || (kind === "asso-pigliatutto" && Object.keys(value).length === 3 && typeof value.sumCaptures === "boolean")));
 // A finished scopa deal: per side, cards taken, coins taken and the primiera.
 // A finished deal, per side: in scopa cards, coins and primiera; in briscola and
 // tressette cards, their points (thirds in tressette) and the last trick.
@@ -48,6 +53,16 @@ const withTally = (value, keys, sides = 2) => Object.keys(value).every(key => [.
 // scopa's and scopone's { target, reBello, tally once a deal is over }.
 const validExtra = (kind, value, count, sides = 2) => value !== null && typeof value === "object" && (kind === "briscola"
   ? validRules(kind, { bestOf: value.bestOf }) && withTally(value, ["bestOf"], sides)
+  : kind === "traversone" ? validRules(kind, { target: value.target }) && withTally(value, ["target"], sides)
+  // Rubamazzo: also the top card of each side's pile (null if empty) and how many
+  // cards the last move stole.
+  : kind === "rubamazzo"
+  ? validRules(kind, { bestOf: value.bestOf }) && withTally(value, ["bestOf", "tops", "stolen"])
+    && Array.isArray(value.tops) && value.tops.length === 2 && value.tops.every(top => top === null || isCard(top))
+    && Number.isInteger(value.stolen) && value.stolen >= 0 && value.stolen < 40
+  : kind === "asso-pigliatutto"
+  ? validRules(kind, { target: value.target, reBello: value.reBello, ...(value.sumCaptures !== undefined ? { sumCaptures: value.sumCaptures } : {}) })
+    && withTally(value, ["target", "reBello", "sumCaptures"])
   : kind !== "tressette"
   ? validRules(kind, { target: value.target, reBello: value.reBello }) && withTally(value, ["target", "reBello"], sides)
   : validRules(kind, { target: value.target, accusi: value.accusi })
@@ -80,7 +95,7 @@ export function validBoard(board, count, kind) {
       || !(board.accusi === undefined || declared(board.accusi, count))
       || !(board.call === undefined || spoken(board.call, count)) || !(board.lastCall === undefined || spoken(board.lastCall, count))
       || !(board.calls === undefined || spokenAll(board.calls, count))
-      || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa"]).some(game => validRules(game, board.rules)))
+      || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa", "asso-pigliatutto"]).some(game => validRules(game, board.rules)))
       || !(board.tally === undefined || validTally(board.tally, sides))
       || !(board.sweepCards === undefined || sweepCards(board.sweepCards, sides))) return false;
   const all = [...board.hands.flat(), ...board.stock, ...board.table, ...board.won.flat()];
@@ -114,8 +129,10 @@ export function privateView(kind, board, seat) {
 function viewRules(kind, board) {
   const tally = { captured: board.won.map(cards => cards.length), ...(board.tally ? { tally: board.tally, won: board.won, ...(board.sweepCards ? { sweepCards: board.sweepCards } : {}) } : {}) };
   if (kind === "briscola") return board.rules ? { bestOf: board.rules.bestOf, ...tally } : undefined;
-  if (kind === "scopa" || kind === "scopone") return board.rules
-    ? { target: board.rules.target, reBello: board.rules.reBello, sweeps: board.sweeps, ...tally } : undefined;
+  if (kind === "traversone") return board.rules ? { target: board.rules.target, ...tally } : undefined;
+  if (kind === "rubamazzo") return board.rules ? { bestOf: board.rules.bestOf, ...rubamazzoView(board), ...tally } : undefined;
+  if (kind === "scopa" || kind === "scopone" || kind === "asso-pigliatutto") return board.rules
+    ? { target: board.rules.target, reBello: board.rules.reBello, ...(kind === "asso-pigliatutto" && board.rules.sumCaptures !== undefined ? { sumCaptures: board.rules.sumCaptures } : {}), sweeps: board.sweeps, ...tally } : undefined;
   if (kind !== "tressette" || !(board.rules || board.accusi)) return undefined;
   return {
     target: board.rules?.target ?? 21, accusi: board.rules?.accusi ?? "initial",

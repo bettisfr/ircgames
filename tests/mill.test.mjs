@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mill } from "../docs/games/mill/index.js";
 import { action, apply, drawLimit, initial, legalMoves, result, validLastMove, validState,
-  slideAnimationMs, placementAnimationMs, captureAnimationMs } from "../docs/games/mill/rules.js";
+  slideAnimationMs, placementAnimationMs, captureAnimationMs, captureMoveAnimationMs } from "../docs/games/mill/rules.js";
 
 function position(white, black, reserve = [0, 0], quiet = 0) {
   const squares = Array(24).fill(".");
@@ -43,8 +43,10 @@ test("placement, sliding and capture reserve their respective animation time", (
   assert.equal(mill.moveAnimationMs(null), 0);
   assert.equal(mill.moveAnimationMs([-1, 0]), placementAnimationMs);
   assert.equal(mill.moveAnimationMs([0, 1]), slideAnimationMs);
-  assert.equal(mill.moveAnimationMs([4, 2, 8]), slideAnimationMs + captureAnimationMs);
-  assert.equal(mill.moveAnimationMs([-1, 2, 8]), placementAnimationMs + captureAnimationMs);
+  assert.equal(mill.moveAnimationMs([4, 2, 8]), captureMoveAnimationMs);
+  assert.equal(mill.moveAnimationMs([-1, 2, 8]), captureMoveAnimationMs);
+  assert.ok(captureAnimationMs <= captureMoveAnimationMs);
+  assert.ok(captureMoveAnimationMs < placementAnimationMs);
 });
 
 test("a blocked player loses and quiet movement eventually draws", () => {

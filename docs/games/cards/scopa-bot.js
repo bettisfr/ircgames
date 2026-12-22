@@ -8,9 +8,13 @@
 // Strong imagines the hidden hands: it deals the cards it has not seen at random into
 // the other hands and the stock, plays each deal out to its end with the rules of
 // thumb, once for each move it could make, and keeps the move that does best.
+//
+// The same bots play asso pigliatutto (assoBots): a state with ace set takes its
+// captures from asso.js, and an ace that takes the whole table makes no scopa.
 import { withSlips } from "../bot-kit.js";
 import { readView } from "./views.js";
 import { captureOptions } from "./rules.js";
+import { assoCaptures, takesAll } from "./asso.js";
 
 const rank = card => card % 10 + 1;
 const suit = card => Math.floor(card / 10);
@@ -26,7 +30,7 @@ function copy(state) {
 }
 
 const movesOf = state => state.hands[state.turn].flatMap(card => {
-  const options = captureOptions(state.table, card);
+  const options = state.ace ? assoCaptures(state.table, card, state.sumCaptures) : captureOptions(state.table, card);
   return options.length ? options.map(taken => [card, taken]) : [[card, []]];
 });
 
@@ -34,10 +38,11 @@ function play(state, [card, taken]) {
   const seat = state.turn;
   state.hands[seat] = state.hands[seat].filter(other => other !== card);
   if (taken.length) {
+    const all = state.ace && takesAll(state.table, card, taken);
     state.table = state.table.filter(other => !taken.includes(other));
     state.won[team(seat)].push(card, ...taken);
     state.lastCapture = seat;
-    if (!state.table.length && (state.stock.length || state.hands.some(hand => hand.length))) state.sweeps[team(seat)]++;
+    if (!all && !state.table.length && (state.stock.length || state.hands.some(hand => hand.length))) state.sweeps[team(seat)]++;
   } else state.table.push(card);
   state.turn = (seat + 1) % state.seats;
   if (state.hands.some(hand => hand.length)) return;
@@ -100,10 +105,17 @@ function thumbScores(state, unseen) {
     const left = state.table.filter(other => !taken.includes(other));
     if (!taken.length) left.push(card);
     let worth = 0;
+    // Asso pigliatutto: an ace that takes the whole table makes no scopa, and is spent.
+    const all = state.ace && takesAll(state.table, card, taken);
     if (taken.length) {
       worth += [card, ...taken].reduce((sum, other) => sum + cardWorth(other, state.reBello), 0);
-      if (!left.length && !lastPlay) worth += 6;
+      if (!left.length && !lastPlay) worth += all ? 1 : 6;
+      if (all) worth -= .8;
     } else worth -= cardWorth(card, state.reBello) * .8;
+    // An ace of the next player's would take a table without aces whole.
+    if (state.ace && left.length && !lastPlay && !left.some(other => rank(other) === 1)) {
+      worth -= chance(unseen, 1, nextHeld) * left.reduce((sum, other) => sum + cardWorth(other, state.reBello), 0);
+    }
     // What the next player (an opponent) could do with the table left.
     if (left.length && !lastPlay) {
       const sum = left.reduce((total, other) => total + rank(other), 0);
@@ -126,14 +138,14 @@ function thumbMove(state, unseen, random) {
 
 // What the bot knows: its hand, the table, the cards taken, the size of each hand and
 // of the stock, and in scopone nothing more (no hand is ever shown).
-function known(view, memory, seat) {
+function known(view, memory, seat, ace = false) {
   const { hand, table, stock, sizes, revealed, extra } = readView(view);
   const gone = memory?.won ?? [[], []];
   const seen = new Set([...hand, ...table, ...gone.flat(), ...revealed]);
   const unseen = Array.from({ length: 40 }, (_, card) => card).filter(card => !seen.has(card));
   return { seats: sizes.length, hand, table, stock, sizes, unseen, won: gone.map(cards => [...cards]),
     reBello: extra?.reBello ?? true, sweeps: memory?.sweeps ?? [0, 0], lastCapture: memory?.lastCapture ?? null,
-    opening: memory?.opening ?? 0 };
+    opening: memory?.opening ?? 0, ace, sumCaptures: extra?.sumCaptures };
 }
 
 function sample(facts, seat, random) {
@@ -145,7 +157,7 @@ function sample(facts, seat, random) {
   const hands = facts.sizes.map((size, other) => other === seat ? [...facts.hand] : pool.splice(0, size));
   return { seats: facts.seats, hands, stock: pool.splice(0, facts.stock), table: [...facts.table], turn: seat,
     won: facts.won.map(cards => [...cards]), sweeps: [...facts.sweeps], lastCapture: facts.lastCapture,
-    opening: facts.opening, reBello: facts.reBello };
+    opening: facts.opening, reBello: facts.reBello, ace: facts.ace, sumCaptures: facts.sumCaptures };
 }
 
 function rollout(state, side, unseen, random, rolloutMove) {
@@ -160,11 +172,11 @@ function rollout(state, side, unseen, random, rolloutMove) {
 }
 
 const stateOf = (facts, seat) => ({ seats: facts.seats, hands: facts.sizes.map((size, other) => other === seat ? facts.hand : Array(size).fill(-1)),
-  stock: Array(facts.stock).fill(-1), table: facts.table, turn: seat, reBello: facts.reBello });
+  stock: Array(facts.stock).fill(-1), table: facts.table, turn: seat, reBello: facts.reBello, ace: facts.ace, sumCaptures: facts.sumCaptures });
 
-export const mediumPolicy = ({ view, seat, moves, memory, pick }) => {
+const thumbPolicy = ace => ({ view, seat, moves, memory, pick }) => {
   if (moves.length === 1) return moves[0];
-  const facts = known(view, memory, seat);
+  const facts = known(view, memory, seat, ace);
   const allowed = new Set(moves.map(key));
   const scored = thumbScores(stateOf(facts, seat), facts.unseen).filter(([move]) => allowed.has(key(move)));
   const best = Math.max(...scored.map(([, score]) => score));
@@ -173,13 +185,15 @@ export const mediumPolicy = ({ view, seat, moves, memory, pick }) => {
   return chosen ? moves.find(move => key(move) === key(chosen)) : moves[pick(moves.length)];
 };
 
+export const mediumPolicy = thumbPolicy(false);
 export const easyPolicy = withSlips(mediumPolicy, 3);
 
 // rolloutMove(state, unseen, random) plays the deals out (the rules of thumb, or the
 // expert's network); budget: the milliseconds it may think, after eight deals.
-export function searchMove(view, memory, seat, moves, { deals = 200, random = Math.random, budget = 250, rolloutMove = thumbMove, stats = null } = {}) {
+// ace: play asso pigliatutto's rules.
+export function searchMove(view, memory, seat, moves, { deals = 200, random = Math.random, budget = 250, rolloutMove = thumbMove, stats = null, ace = false } = {}) {
   if (moves.length === 1) return moves[0];
-  const facts = known(view, memory, seat);
+  const facts = known(view, memory, seat, ace);
   const side = team(seat);
   const totals = new Map(moves.map(move => [key(move), 0]));
   // Strong thinks at most a quarter of a second: the page waits while it thinks.
@@ -202,3 +216,13 @@ export function searchMove(view, memory, seat, moves, { deals = 200, random = Ma
 }
 
 export const strongPolicy = ({ view, seat, moves, memory }) => searchMove(view, memory, seat, moves);
+
+// Asso pigliatutto's bots: the same, by its rules. The expert searches as strong does,
+// for budget milliseconds (in a worker, experts.js) and up to deals deals.
+const assoMedium = thumbPolicy(true);
+export const assoBots = {
+  easyPolicy: withSlips(assoMedium, 3), mediumPolicy: assoMedium,
+  strongPolicy: ({ view, seat, moves, memory }) => searchMove(view, memory, seat, moves, { ace: true }),
+};
+export const assoExpert = (budget = 1000, deals = 1000) => ({ view, seat, moves, memory }) =>
+  searchMove(view, memory, seat, moves, { ace: true, budget, deals });

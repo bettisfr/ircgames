@@ -10,8 +10,6 @@
 .preview-domino { background: radial-gradient(ellipse at 40% 25%, #856f57, #403647); gap: .45rem; }
 .preview-mill { background: radial-gradient(ellipse at 50% 30%, #9a7a5b, #504450); }
 .preview-battleship { background: radial-gradient(ellipse at 50% 25%, #526f8a, #233b57); }
-.preview-rubamazzo { background: radial-gradient(ellipse at 40% 25%, #965953, #4a2d49); }
-.preview-asso-pigliatutto { background: radial-gradient(ellipse at 45% 25%, #987145, #624238); }
 .preview-traversone { background: radial-gradient(ellipse at 45% 25%, #71618d, #3e3659); }
 .preview-scala-40 { background: radial-gradient(ellipse at 40% 25%, #4f7d72, #293e49); }
 .preview-ramino { background: radial-gradient(ellipse at 45% 25%, #8a607d, #49334e); }
@@ -26,16 +24,15 @@
 .preview-poker .mini-card:nth-child(4) { transform: rotate(12deg) translateX(-.6rem); }
 .preview-poker .mini-card:nth-child(5) { transform: rotate(25deg) translateX(-1rem); }
 .planned-preview .planned-chip { position: absolute; width: 3rem; right: 15%; bottom: 12%; transform: rotate(12deg); }
-.planned-preview .domino-tile { width: clamp(2.4rem, 6vw, 3.3rem); }
-.planned-preview .domino-tile:nth-child(1) { transform: rotate(-14deg); }
-.planned-preview .domino-tile:nth-child(2) { transform: rotate(4deg) translateY(-.35rem); }
-.planned-preview .domino-tile:nth-child(3) { transform: rotate(17deg); }
+.domino-cover { display: block; width: clamp(7rem, 19vw, 13rem); }
 .planned-preview .mill-board, .planned-preview .naval-board { width: clamp(7rem, 16vw, 9.5rem); transform: rotate(-6deg); }
 .planned-preview .naval-coord { fill: #d7e8f4; }
 @media (width < 70rem) {
   .game-list .planned-preview .mini-card { width: clamp(2.2rem, 11vw, 3.2rem); }
   .game-list .preview-poker .mini-card { width: clamp(1.7rem, 8.5vw, 2.5rem); }
-  .planned-preview .domino-tile { width: clamp(1.7rem, 8vw, 2.6rem); }
+  .domino-cover { width: clamp(5rem, 26vw, 9.5rem); }
   .planned-preview .mill-board, .planned-preview .naval-board { width: clamp(4.5rem, 26vw, 7rem); }
   .planned-preview .planned-chip { width: 2rem; right: 10%; bottom: 10%; }
 }
+
+.waiting-art .domino-cover { width: clamp(4.5rem, 18vw, 7.5rem); max-width: 100%; }

@@ -1,8 +1,8 @@
 # IRC Games
 
-Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Connect Four, Briscola, Tressette and Scopa. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
+Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Connect Four, Briscola, Tressette, Scopa, Rubamazzo and Asso pigliatutto. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
 
-The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship in 1v1. Briscola and Tressette support 1v1 and 2v2, Scopa supports 1v1, and Scopone scientifico supports 2v2.
+The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship in 1v1. Briscola, Tressette, Rubamazzo and Asso pigliatutto support 1v1 and 2v2, Scopa supports 1v1, Scopone scientifico supports 2v2, and Traversone supports four players playing individually.
 
 ## Player experience
 
@@ -42,18 +42,26 @@ Agreed on 2026-12-20. Implement the games in the order listed within each group;
 
 ### Italian-deck card games
 
-1. [ ] Rubamazzo
-2. [ ] Asso pigliatutto
-3. [ ] Traversone
+1. [x] Rubamazzo
+2. [x] Asso pigliatutto
+3. [x] Traversone
 
 ### French-deck card games
 
-1. [ ] Scala 40
-2. [ ] Ramino
-3. [ ] Burraco
-4. [ ] Texas Hold’em
-5. [ ] Poker classico
+1. [x] Scala 40
+2. [x] Ramino
+3. [x] Burraco
+4. [x] Texas Hold’em
+5. [x] Poker classico
 
 Build shared French-deck support, including jokers and distinct copies of cards for games using multiple decks. Reuse hand ordering and combination controls across Scala 40, Ramino and Burraco, and betting controls across the two poker games. Define the exact rules and variants before implementing each title.
+
+### Expert RL bots
+
+Every new game's `expert` bot level must be backed by reinforcement learning (self-play trained neural networks in `rl/`, matching the pattern used for Briscola, Tressette, Scopa and Scopone) rather than heuristic-only search:
+
+- **Board and tile games:** add `expert` RL bots for Domino, Nine Men's Morris (Mulino) and Battleship (Battaglia navale).
+- **Italian-deck card games:** replace the heuristic-search `expert` in Traversone, Rubamazzo and Asso pigliatutto with RL-backed `expert` policies.
+- **French-deck card games:** include RL-backed `expert` bots for Scala 40, Ramino, Burraco, Texas Hold’em and Poker classico.
 
 See the [README](README.md) for the local setup and acceptance test.

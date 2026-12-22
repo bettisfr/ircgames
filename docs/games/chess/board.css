@@ -1,6 +1,16 @@
+.chess-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .55rem .75rem;
+  width: 100%;
+  margin-top: .8rem;
+}
 .chess-board {
   width: var(--board);
-  margin-top: .8rem;
+  flex: none;
+  margin: 0;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));
@@ -90,18 +100,82 @@
 }
 .chess-coord-rank { top: .2rem; left: .22rem; }
 .chess-coord-file { right: .22rem; bottom: .2rem; }
-.chess-captures { display: grid; gap: .3rem; width: var(--board); margin-top: .55rem; font-size: .84rem; }
-.chess-captures-row { display: flex; align-items: center; gap: .5rem; min-height: 1.5rem; }
-.chess-captures-row > .muted { flex: 0 0 auto; min-width: 7.5rem; }
-.chess-captures-pieces:empty { visibility: hidden; }
-/* A tray in the light-square colour, so that both colours of piece read as they do on the board. */
-.chess-captures-pieces {
-  display: flex;
-  flex-wrap: wrap;
-  padding: .15rem .45rem .15rem .3rem;
-  border-radius: .4rem;
-  background: #eadfcf;
+.chess-captures {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .15rem .5rem;
+  width: var(--board);
+  max-width: 100%;
+  margin: 0;
+  padding: .15rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--field);
+  font-size: .82rem;
 }
-.chess-captures-pieces .chess-piece { width: 1.2rem; margin-inline-end: -.15rem; filter: drop-shadow(0 1px 1px #16233440); }
-.chess-captures-lead { color: var(--muted); font-size: .8rem; }
-.chess-captures:empty { display: none; }
+#screen .chess-captures-title { grid-row: 1 / span 2; align-self: center; margin: 0; color: var(--muted); font-size: .75rem; font-weight: 650; }
+.chess-captures-row {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  min-height: 1.35rem;
+  line-height: 1.2;
+}
+.chess-captures-side { display: flex; align-items: center; gap: .3rem; min-width: 4.65rem; font-weight: 650; }
+.chess-captures-side .chess-piece { width: 1.1rem; flex: none; background: #eadfcf; border-radius: .2rem; }
+/* Both piece colours retain the contrast of the board's light squares. */
+.chess-captures-pieces { display: flex; flex-wrap: wrap; align-items: center; min-height: 1.35rem; padding: .1rem .25rem; border-radius: .35rem; background: #eadfcf; }
+.chess-captures-pieces .chess-piece { width: 1.15rem; flex: none; }
+.chess-captures-empty { background: transparent; }
+.chess-captures-empty::before { content: "—"; color: var(--muted); }
+.chess-captures-summary { display: flex; align-items: center; gap: .3rem; font-variant-numeric: tabular-nums; }
+.chess-captures-count { min-width: 1.4rem; text-align: center; color: var(--muted); font-size: .75rem; }
+.chess-captures-lead { padding: .05rem .3rem; border-radius: .3rem; background: var(--win-bg); color: var(--win-ink); font-size: .75rem; }
+
+@media (min-width: 70rem) {
+  .chess-layout { column-gap: clamp(1rem, 1.5vw, 1.5rem); }
+  .chess-layout-side .chess-captures { display: contents; }
+  #screen .chess-layout-side .chess-captures-title { display: none; }
+  .chess-layout-side .chess-captures-row {
+    display: flex;
+    flex: 0 0 3.25rem;
+    flex-direction: column;
+    align-items: center;
+    align-self: flex-start;
+    gap: .35rem;
+    min-width: 0;
+    padding: .35rem .25rem;
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    background: var(--field);
+  }
+  .chess-layout-side .chess-captures-row-w { order: -1; }
+  .chess-layout-side .chess-captures-row-b { order: 1; }
+  .chess-layout-side .chess-captures-side {
+    flex-direction: column;
+    gap: .2rem;
+    min-width: 0;
+    font-size: .73rem;
+  }
+  .chess-layout-side .chess-captures-summary { order: -1; flex-direction: column; align-items: center; gap: .15rem; max-width: 100%; }
+  .chess-layout-side .chess-captures-lead { max-width: 100%; white-space: nowrap; }
+  .chess-layout-side .chess-captures-side { order: -2; }
+  .chess-layout-side .chess-captures-pieces {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 100%;
+    min-height: 1.5rem;
+    gap: .3rem;
+    padding: .15rem 0;
+    background: transparent;
+  }
+  .chess-layout-side .chess-captures-pieces .chess-piece {
+    width: 1.65rem;
+    padding: .12rem;
+    border-radius: .3rem;
+    background: #eadfcf;
+  }
+}
