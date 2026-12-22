@@ -23,7 +23,7 @@
 .french-card-action:not(:disabled):hover > .french-face { outline: 2px solid var(--o); outline-offset: 1px; }
 .french-card-action:focus-visible { outline: none; }
 .french-card-action:focus-visible > .french-face { outline: 3px solid var(--focus); outline-offset: 2px; }
-.french-card-action:disabled > .french-face { filter: grayscale(.35) brightness(.88); }
+.french-card-action:disabled { opacity: 1; }
 .french-card-action[draggable="true"] { cursor: grab; }
 
 /* The melds: each a short overlapping row with its owner's name; wild cards carry the
