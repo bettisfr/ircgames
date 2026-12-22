@@ -490,6 +490,9 @@ export function renderTable(screen, heading, context) {
   catalog.href = "./";
   catalog.setAttribute("aria-label", t("nav.catalogLabel"));
   labelWithIcon(catalog, t("nav.catalog"), "back");
+  catalog.title = t("nav.catalogLabel");
+  // In its own box, so that a phone may show the arrow alone beside the Leave button.
+  catalog.lastChild.replaceWith(element("span", t("nav.catalog"), "catalog-link-text"));
   heading.append(catalog);
   if (actions.childElementCount) screen.append(actions);
 }

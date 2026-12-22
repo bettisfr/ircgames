@@ -497,8 +497,9 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   background: color-mix(in srgb, var(--surface) 55%, transparent);
 }
 .waiting-team h3 { margin: 0 0 .5rem .15rem; font-size: .95rem; }
-.waiting-team-a h3 { color: var(--x); }
-.waiting-team-b h3 { color: var(--o); }
+/* The teams' colors at the table (games/cards/table.css). */
+.waiting-team-a h3 { color: var(--team-a); }
+.waiting-team-b h3 { color: var(--team-b); }
 .waiting-team .waiting-seats { grid-template-columns: 1fr; margin: 0; }
 .waiting-seats li {
   display: flex;
@@ -850,5 +851,12 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   .page-heading h1 { flex-basis: 9rem; }
   .page-heading :is(.match-leave, .catalog-link) { min-height: 2.3rem; padding: .3rem .6rem; font-size: .85rem; }
   .page-heading .waiting-count { font-size: .75rem; }
+  /* At a table, the title, the mode and both buttons on one line. */
+  .page-heading:has(.match-leave) h1 { flex-basis: 7.5rem; }
+  .match-leave + .catalog-link .catalog-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   main:has(.match-heading) #screen .actions { margin-top: .6rem; }
+}
+/* The narrowest phones have no room for the mode there; the waiting room says it too. */
+@media (width < 22.5rem) {
+  .page-heading:has(.match-leave) .waiting-count { display: none; }
 }
