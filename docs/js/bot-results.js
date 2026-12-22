@@ -1,5 +1,5 @@
 // Written by rl/bench_report.mjs: each level's score, in %, against the level below.
-export const updated = "22/12/2026, 12:29";
+export const updated = "22/12/2026, 18:54";
 export const results = [
   {"game":"briscola","seats":2,"a":"easy","b":"random","score":78.3,"games":2000,"earlier":true,"margin":1.8},
   {"game":"briscola","seats":2,"a":"medium","b":"easy","score":69.6,"games":2000,"earlier":true,"margin":2},
@@ -25,7 +25,7 @@ export const results = [
   {"game":"scopone","seats":4,"a":"medium","b":"easy","score":72.6,"games":2000,"earlier":true,"margin":2},
   {"game":"scopone","seats":4,"a":"strong","b":"medium","score":66.8,"games":2000,"earlier":true,"margin":2.1},
   {"game":"scopone","seats":4,"a":"expert","b":"strong","score":54.9,"games":2000,"earlier":true,"margin":2.2},
-  {"game":"chess","seats":2,"a":"expert","b":"strong","score":56.3,"games":24,"margin":8.8,"ms":2963,"max":3283},
+  {"game":"chess","seats":2,"a":"expert","b":"strong","score":52.8,"games":340,"margin":1.6,"cut":10,"ms":2966,"max":3594},
   {"game":"chess","seats":2,"a":"strong","b":"medium","score":98.6,"games":36,"margin":2.7,"ms":939,"max":1179},
   {"game":"chess","seats":2,"a":"easy","b":"random","score":100,"games":208,"margin":2.9,"ms":16,"max":203},
   {"game":"connect-four","seats":2,"a":"strong","b":"medium","score":92.5,"games":194,"margin":3.6,"ms":385,"max":712},
@@ -85,4 +85,7 @@ export const results = [
   {"game":"burraco","seats":4,"a":"easy","b":"random","score":97.2,"games":282,"margin":1.9,"ms":2,"max":82},
   {"game":"burraco","seats":4,"a":"medium","b":"easy","score":63.3,"games":454,"margin":4.4,"ms":2,"max":84},
   {"game":"mill","seats":2,"a":"expert","b":"strong","score":97.3,"games":128,"margin":1.9,"ms":501,"max":970},
+  {"game":"go","seats":2,"a":"strong","b":"medium","score":73.2,"games":608,"margin":3.4,"cut":2,"ms":1715,"max":1955},
+  {"game":"chess","seats":2,"a":"medium","b":"easy","score":98.1,"games":616,"margin":1,"cut":1,"ms":309,"max":811},
+  {"game":"go","seats":2,"a":"medium","b":"easy","score":99.5,"games":616,"margin":0.5,"ms":481,"max":589},
 ];
