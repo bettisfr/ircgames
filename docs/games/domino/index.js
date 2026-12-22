@@ -13,5 +13,7 @@ export const domino = defineGame({
   view: (board, seat) => board.hands ? rules.privateView(board, seat) : board,
   turn: board => board.turn,
   botMoves: rules.movesFor,
+  // The values each seat has shown it lacks, by drawing or passing (rules.js).
+  botMemory: board => board.hands ? { lacks: [...(board.lacks ?? [0, 0])] } : null,
   botLevels: { easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy },
 });

@@ -39,15 +39,12 @@ const levels = {
     expert: searchExpert("scopa", 1000) },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
     expert: searchExpert("scopone", 4000) },
-  // Rubamazzo and asso pigliatutto: strong's search with the rules of thumb, the expert
-  // with more deals, for a second a move in a worker (experts.js).
-  rubamazzo: { easy: rubamazzoBots.easyPolicy, medium: rubamazzoBots.mediumPolicy, strong: rubamazzoBots.strongPolicy,
-    expert: searchExpert("rubamazzo", 1000) },
+  // Rubamazzo, asso pigliatutto and traversone have no expert until a network is trained
+  // for them: strong with more time won no more games (docs/bots.html).
+  rubamazzo: { easy: rubamazzoBots.easyPolicy, medium: rubamazzoBots.mediumPolicy, strong: rubamazzoBots.strongPolicy },
   "asso-pigliatutto": { easy: scopaBots.assoBots.easyPolicy, medium: scopaBots.assoBots.mediumPolicy,
-    strong: scopaBots.assoBots.strongPolicy, expert: searchExpert("asso-pigliatutto", 1000) },
-  // Traversone's expert searches as strong does, longer (two seconds), in a worker.
-  traversone: { easy: traversoneBots.easyPolicy, medium: traversoneBots.mediumPolicy, strong: traversoneBots.strongPolicy,
-    expert: searchExpert("traversone", 2000) },
+    strong: scopaBots.assoBots.strongPolicy },
+  traversone: { easy: traversoneBots.easyPolicy, medium: traversoneBots.mediumPolicy, strong: traversoneBots.strongPolicy },
 };
 
 // Games with rules of their own (rubamazzo.js, asso.js): how a deal starts and a move applies.

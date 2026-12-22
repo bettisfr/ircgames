@@ -96,3 +96,20 @@ test("Scala 40: the discard is taken only if it can be put down in the same turn
   check(true, { hand: [card("s", 7), card("h", 9), card("h", 2)], top: card("d", 9), melds: [[card("s", 5), card("s", 6), joker]], opened: true });
   check(false, { hand: [card("c", 7), card("h", 9), card("h", 2)], top: card("d", 9), melds: [[card("s", 5), card("s", 6), joker]], opened: true });
 });
+
+test("Ramino, Burraco: nobody is left with only the discard just taken, which cannot go back", () => {
+  for (const kind of ["ramino", "burraco"]) {
+    const board = newMatch(kind, 2, 0);
+    const hearts = rank => rank - 1; // hearts of the first deck; each suit is 13 further on
+    const set = analyzeMeld([hearts(9), 13 + hearts(9), 26 + hearts(9)], meldOptions(kind));
+    const [nine, taken] = [39 + hearts(9), hearts(4)];
+    Object.assign(board, { turn: 0, phase: "draw", discard: [taken], opened: [true, true], melds: [{ ...set, owner: 0 }] });
+    board.hands[0] = [nine];
+    const drawn = applyMove(board, 0, "pile");
+    assert.deepEqual(drawn.hands[0], [nine, taken]);
+    assert.equal(applyMove(drawn, 0, ["a", 0, encodeCards([nine])]), null, kind);
+    assert.ok(applyMove(drawn, 0, ["d", encodeCards([nine])]), kind);
+    // From the stock the same attach is fine: the card drawn may be discarded.
+    assert.ok(applyMove({ ...drawn, taken: null }, 0, ["a", 0, encodeCards([nine])]), kind);
+  }
+});

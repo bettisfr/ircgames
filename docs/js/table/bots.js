@@ -10,7 +10,7 @@
 // the cards already gone in a card game; the view alone shows only the table now.
 //
 // A policy may think elsewhere (an engine in a worker) and answer later; a move it
-// gives that is not one of moves, or a failure, falls back to a random move.
+// gives that is not one of moves (or, with game.botFreeMoves, that the rules refuse), or a failure, falls back to a random move.
 //
 // pick(n) is a random index below n, for a policy to break ties. A game offers its
 // own stronger policies as game.botLevels; "random" is always there.
@@ -43,7 +43,10 @@ export function botDecision({ game, board, seat, starter, accepts, policy, pick,
   if (!moves.length) return game.botFallback;
   const fallback = () => speak(moves[pick(moves.length)]);
   const key = JSON.stringify;
-  const checked = move => moves.some(candidate => key(candidate) === key(move)) ? speak(move) : fallback();
+  // game.botFreeMoves: its proposals are not all the moves there are (the melds of a
+  // hand), and a policy may give any the rules accept.
+  const free = move => Boolean(game.botFreeMoves) && move !== undefined && accepts(move);
+  const checked = move => moves.some(candidate => key(candidate) === key(move)) || free(move) ? speak(move) : fallback();
   let chosen;
   try {
     const memory = game.botMemory?.(board, seat);

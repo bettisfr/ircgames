@@ -62,3 +62,33 @@ test("domino complete games preserve tile conservation, private hands and IRC vi
     }
   }
 });
+
+test("domino remembers the values a player had to draw or pass on, and strong deals it none", () => {
+  const board = { hands: [[tile(1, 1), tile(2, 6)], [tile(0, 0), tile(4, 4)]], stock: [tile(3, 6), tile(1, 6), tile(0, 2)],
+    chain: [tile(3, 5)], points: null, passes: 0, turn: 1, lacks: [0, 1 << 6], drew: 0 };
+  // It draws 0-2, which does not fit either and may bring a value ruled out before…
+  const one = action(board, 1, "draw");
+  assert.deepEqual(one.lacks, [0, 1 << 6 | 1 << 3 | 1 << 5]);
+  const two = action(one, 1, "draw");
+  assert.deepEqual(two.lacks, [0, 1 << 3 | 1 << 5]);
+  // …then 3-6, which it plays: what it kept has neither end.
+  const played = action(action(two, 1, "draw"), 1, [tile(3, 6), "left"]);
+  assert.deepEqual([played.lacks, played.drew], [[0, 1 << 3 | 1 << 5], 0]);
+  assert.deepEqual(game.botMemory(played), { lacks: played.lacks });
+  assert.equal(game.validState({ ...initial(0), lacks: [0, 128] }, 2), false);
+  const { lacks, drew, ...older } = initial(0);
+  assert.ok(game.validState(older, 2));
+});
+
+test("domino: over many deals what a seat lacks is true of its hand", () => {
+  for (let run = 0; run < 300; run++) {
+    let board = initial(run % 2);
+    while (!game.finished(board)) {
+      const seat = board.turn;
+      const moves = game.botMoves(game.privateView(board, seat));
+      board = action(board, seat, moves[Math.floor(Math.random() * moves.length)]);
+      if (board.drew) continue;
+      for (const side of [0, 1]) for (const t of board.hands[side]) assert.ok(![Math.floor(t / 7), t % 7].some(value => board.lacks[side] >> value & 1));
+    }
+  }
+});

@@ -12,8 +12,7 @@
 // a player would know them (one who did not follow a suit has none of it), plays each
 // deal out with the rules of thumb, once for each card it could play, and keeps the
 // card that costs it least on average. When few cards are left it plays the deals out
-// exactly, each player taking as little as it can (max-n). The expert is the same
-// search with more time and deals (in a worker, experts.js): at most two seconds a move.
+// exactly, each player taking as little as it can (max-n).
 import { withSlips } from "../bot-kit.js";
 import { readView } from "./views.js";
 import { deckThirds, fullDeal } from "./traversone.js";
@@ -246,7 +245,3 @@ export const easyPolicy = withSlips(mediumPolicy, 3);
 
 // Strong takes at most a quarter of a second: it thinks on the page.
 export const strongPolicy = ({ view, seat, moves, memory }) => searchCard(view, memory, seat, moves);
-
-// The expert: more deals and more time, in a worker (experts.js).
-export const expertPolicy = (budget = 2000, deals = 2000) => ({ view, seat, moves, memory }) =>
-  searchCard(view, memory, seat, moves, { budget, deals });

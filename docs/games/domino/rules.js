@@ -19,7 +19,7 @@ export function initial(starter, random = Math.random) {
     const j = Math.floor(random() * (i + 1));
     [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
   }
-  return { hands: [tiles.splice(0, 7), tiles.splice(0, 7)], stock: tiles, chain: [], turn: starter, passes: 0, points: null };
+  return { hands: [tiles.splice(0, 7), tiles.splice(0, 7)], stock: tiles, chain: [], turn: starter, passes: 0, points: null, lacks: [0, 0], drew: 0 };
 }
 
 export function placements(hand, chain) {
@@ -40,6 +40,16 @@ export function movesFor(view) {
   return moves.length ? moves : [view.stock ? "draw" : "pass"];
 }
 
+// What the table has seen: lacks holds, for each seat, a bit for each value none of its
+// tiles has, as it had to draw or pass with that value at an end. A tile drawn and kept
+// did not fit either, but may have a value ruled out before; one that fits is played.
+function withoutEnds(board, seat) {
+  const shown = 1 << ends(board.chain[0])[0] | 1 << board.chain.at(-1) % 7;
+  const lacks = [...(board.lacks ?? [0, 0])];
+  lacks[seat] = board.drew ? shown : lacks[seat] | shown;
+  return lacks;
+}
+
 export function action(board, seat, move) {
   if (board.points !== null || board.turn !== seat) return null;
   const hand = board.hands[seat];
@@ -49,12 +59,12 @@ export function action(board, seat, move) {
     const stock = [...board.stock];
     const hands = board.hands.map(list => [...list]);
     hands[seat].push(stock.pop());
-    return { ...board, stock, hands };
+    return { ...board, stock, hands, lacks: withoutEnds(board, seat), drew: (board.drew ?? 0) + 1 };
   }
   if (move === "pass") {
     if (legal.length || board.stock.length) return null;
     const passes = board.passes + 1;
-    return { ...board, passes, turn: passes === 2 ? null : 1 - seat,
+    return { ...board, passes, lacks: withoutEnds(board, seat), drew: 0, turn: passes === 2 ? null : 1 - seat,
       points: passes === 2 ? board.hands.map(sum) : null };
   }
   if (!Array.isArray(move) || move.length !== 2 || !legal.some(([tile, side]) => tile === move[0] && side === move[1])) return null;
@@ -67,7 +77,7 @@ export function action(board, seat, move) {
   const hands = board.hands.map(list => [...list]);
   hands[seat] = hands[seat].filter(value => value !== tile);
   const done = !hands[seat].length;
-  return { ...board, chain, hands, passes: 0, turn: done ? null : 1 - seat, points: done ? hands.map(sum) : null };
+  return { ...board, chain, hands, drew: 0, passes: 0, turn: done ? null : 1 - seat, points: done ? hands.map(sum) : null };
 }
 
 // Only the public chain, counts, own hand and final scores are sent to a guest.
@@ -86,7 +96,9 @@ function validEnd({ turn, passes, points, stock }, sizes) {
 
 export function validState(board, seats) {
   if (seats !== 2 || !board || !Array.isArray(board.hands) || board.hands.length !== 2 || !board.hands.every(validHand)
-      || !validHand(board.stock) || !validChain(board.chain)) return false;
+      || !validHand(board.stock) || !validChain(board.chain)
+      || !(board.lacks === undefined || (Array.isArray(board.lacks) && board.lacks.length === 2 && board.lacks.every(mask => Number.isInteger(mask) && mask >= 0 && mask < 128)))
+      || !(board.drew === undefined || validCount(board.drew))) return false;
   const all = [...board.hands.flat(), ...board.stock, ...board.chain];
   return all.length === 28 && unique(all) && validEnd({ ...board, stock: board.stock.length }, board.hands.map(hand => hand.length))
     && (board.points === null || board.points.every((point, seat) => point === sum(board.hands[seat])));

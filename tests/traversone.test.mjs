@@ -24,7 +24,7 @@ test("traversone is one mode of four players, each for themselves, with a target
   assert.deepEqual(game.options.map(option => [option.id, option.choices, option.default]), [["target", [0, 21, 31, 41], 21]]);
   assert.deepEqual(cardRules("traversone", { target: 31 }), { target: 31 });
   assert.deepEqual(cardRules("traversone", { target: 99, accusi: "always" }), { target: 21 });
-  assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong", "expert"]);
+  assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong"]);
 });
 
 test("ten cards each, no stock, no trump and no declarations", () => {
@@ -158,8 +158,8 @@ test("medium ducks under the trick and throws its points when it cannot follow",
   assert.equal(decide(applyCardMove("traversone", board2, 0, card(7, 0)), 1), card(1, 1));
 });
 
-test("every bot plays whole deals legally, and the expert within its time", async () => {
-  const policies = { easy: bots.easyPolicy, medium: bots.mediumPolicy, strong: bots.strongPolicy, expert: bots.expertPolicy(20, 40) };
+test("every bot plays whole deals legally", async () => {
+  const policies = { easy: bots.easyPolicy, medium: bots.mediumPolicy, strong: bots.strongPolicy };
   for (const level of Object.keys(policies)) {
     let board = game.initial({ seats: 4, starter: 0 });
     while (!board.breakdown) {

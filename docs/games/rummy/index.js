@@ -1,7 +1,7 @@
 import { defineGame } from "../define.js";
 import { applyMove, isBurraco, newMatch } from "./rules.js";
 import { asView, isView, privateView, validBoard, validView } from "./views.js";
-import { botMoves, mediumPolicy } from "./bots.js";
+import { botMoves, easyPolicy, mediumPolicy, strongBurraco, strongPolicy } from "./bots.js";
 
 function rummyGame(kind, title) {
   return defineGame({
@@ -18,7 +18,10 @@ function rummyGame(kind, title) {
     turn: board => asView(kind, board, 0).turn,
     finished: board => asView(kind, board, 0).champion !== null,
     botMoves: (view, seat) => botMoves(kind, view, seat),
-    botLevels: { medium: mediumPolicy },
+    botLevels: { easy: easyPolicy, medium: mediumPolicy, strong: isBurraco(kind) ? strongBurraco() : strongPolicy(kind) },
+    botFreeMoves: true,
+    // Everyone saw the discards (at Burraco the pile is all there to see).
+    botMemory: board => isBurraco(kind) || isView(board) ? null : { discards: [...board.discard] },
   });
 }
 

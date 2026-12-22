@@ -217,12 +217,9 @@ export function searchMove(view, memory, seat, moves, { deals = 200, random = Ma
 
 export const strongPolicy = ({ view, seat, moves, memory }) => searchMove(view, memory, seat, moves);
 
-// Asso pigliatutto's bots: the same, by its rules. The expert searches as strong does,
-// for budget milliseconds (in a worker, experts.js) and up to deals deals.
+// Asso pigliatutto's bots: the same, by its rules.
 const assoMedium = thumbPolicy(true);
 export const assoBots = {
   easyPolicy: withSlips(assoMedium, 3), mediumPolicy: assoMedium,
   strongPolicy: ({ view, seat, moves, memory }) => searchMove(view, memory, seat, moves, { ace: true }),
 };
-export const assoExpert = (budget = 1000, deals = 1000) => ({ view, seat, moves, memory }) =>
-  searchMove(view, memory, seat, moves, { ace: true, budget, deals });

@@ -1,6 +1,7 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
-import { mediumPolicy } from "./bot.js";
+import { easyPolicy, mediumPolicy, strongPolicy } from "./bot.js";
+import { expertPolicy } from "./expert.js";
 
 export const battleship = defineGame({
   title: "Battleship", category: "board", privateHands: true, privateActions: true,
@@ -14,5 +15,6 @@ export const battleship = defineGame({
   privateView: rules.privateView,
   view: (board, seat) => board.fleets ? rules.privateView(board, seat) : board,
   botMoves: rules.botMoves,
-  botLevels: { medium: mediumPolicy },
+  botLevels: { easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy, expert: expertPolicy },
+  botFreeMoves: true, // the expert places a fleet of its own
 });

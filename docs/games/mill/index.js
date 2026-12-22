@@ -1,6 +1,7 @@
 import { defineGame } from "../define.js";
 import * as rules from "./rules.js";
 import { easyPolicy, mediumPolicy, strongPolicy } from "./bot.js";
+import { expertPolicy } from "./expert.js";
 
 export const mill = defineGame({
   title: "Nine Men’s Morris",
@@ -16,5 +17,5 @@ export const mill = defineGame({
   markForSeat: rules.markForSeat,
   moveAnimationMs: rules.moveAnimationMs,
   botMoves: rules.legalMoves,
-  botLevels: { easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy },
+  botLevels: { easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy, expert: expertPolicy },
 });

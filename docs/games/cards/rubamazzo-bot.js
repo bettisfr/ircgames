@@ -8,8 +8,7 @@
 //
 // Strong imagines the hidden hands: it deals the cards it has not seen at random into
 // the other hands and the stock, plays each deal out with the rules of thumb, once for
-// each move it could make, and keeps the move that does best. The expert does the
-// same with more deals and more time (a second, in a worker: experts.js); a deal plays
+// each move it could make, and keeps the move that does best. A deal plays
 // out in microseconds, so it imagines thousands.
 import { withSlips } from "../bot-kit.js";
 import { readView } from "./views.js";
@@ -193,5 +192,3 @@ export function searchMove(view, memory, seat, moves, { deals = 300, random = Ma
 }
 
 export const strongPolicy = ({ view, seat, moves, memory }) => searchMove(view, memory, seat, moves);
-export const expertPolicy = (budget = 1000, deals = 3000) => ({ view, seat, moves, memory }) =>
-  searchMove(view, memory, seat, moves, { budget, deals });

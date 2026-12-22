@@ -29,7 +29,7 @@ export const go = defineGame({
         .filter(([r, c]) => r >= 0 && r < size && c >= 0 && c < size);
       return neighbors.every(([r, c]) => board.grid[r * size + c] === own) ? [] : [point];
     });
-    return points.length ? (board.passes ? ["pass", ...points] : points) : ["pass"];
+    return [...points, "pass"];
   },
   // The random bot passes once the other player has passed; the others decide.
   botLevels: { random: randomPolicy, easy: easyPolicy, medium: mediumPolicy, strong: strongPolicy },

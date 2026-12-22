@@ -28,7 +28,7 @@ export function randomPolicy({ view, moves, pick }) {
 
 // Rules of thumb on the board itself: take stones, save its own stones from atari,
 // keep out of atari itself, and play near stones, not on the first line.
-export const easyPolicy = withSlips(({ view, moves, pick }) => {
+const thumbs = withSlips(({ view, moves, pick }) => {
   const points = pointsOf(moves);
   if (!points.length || (view.passes && aheadNow(view))) return "pass";
   const size = Math.sqrt(view.grid.length);
@@ -68,6 +68,11 @@ export const easyPolicy = withSlips(({ view, moves, pick }) => {
   const choices = scored.filter(([, score]) => score === best).map(([point]) => point);
   return choices[pick(choices.length)];
 }, 5);
+// A slip is a stone in the wrong place, never a pass out of the blue.
+export const easyPolicy = args => {
+  const points = pointsOf(args.moves);
+  return thumbs(args.view.passes || !points.length ? args : { ...args, moves: points });
+};
 
 // The search in a worker, one request at a time; without workers (in Node), here.
 let worker = null;

@@ -1,6 +1,9 @@
 import { decodeCards, encodeCards, rankOf, suitOf } from "../../js/cards/french-deck.js";
 import { analyzeMeld, attachToMeld, cardValue, meldPoints, substituteWild } from "../french/melds.js";
 import { isBurraco, kindRules } from "./rules.js";
+import { withSlips } from "../bot-kit.js";
+import { burracoMove } from "./burraco-plan.js";
+import { nextMove, wantsDiscard, weights } from "./plan.js";
 import { asView } from "./views.js";
 
 // Enumerate three-card seeds, then grow valid groups with the remaining hand.
@@ -67,7 +70,10 @@ export function botMoves(kind, board, seat) {
     view.melds.forEach((meld, index) => {
       if (isBurraco(kind) && meld.owner !== seat % 2) return;
       for (const card of view.hand) {
-        if (attachToMeld(meld, [card], rules.meld)) moves.push(["a", index, encodeCards([card])]);
+        // (Burraco: also in the place of a run's wild card, which moves to an end.)
+        if (attachToMeld(meld, [card], rules.meld) || (isBurraco(kind) && meld.type === "run" && substituteWild(meld, card, rules.meld))) {
+          moves.push(["a", index, encodeCards([card])]);
+        }
         if (rules.substitute && substituteWild(meld, card, rules.meld)) moves.push(["w", index, encodeCards([card])]);
       }
     });
@@ -84,3 +90,27 @@ export function mediumPolicy({ moves, view, pick }) {
   if (discards.length) return discards.reduce((best, move) => cardValue(decodeCards(move[1])[0]) > cardValue(decodeCards(best[1])[0]) ? move : best);
   return moves[pick(moves.length)];
 }
+
+export const easyPolicy = withSlips(mediumPolicy, 3);
+
+// Strong (Scala 40 and Ramino): it plans the whole turn (plan.js), with the discards everyone saw.
+// Its melds may be others than those botMoves lists (game.botFreeMoves).
+export const strongPolicy = (kind, tuned = weights[kind]) => ({ view: seen, seat, moves, memory }) => {
+  const view = asView(kind, seen, seat);
+  const rules = kindRules[kind].turn;
+  const table = { hand: view.hand, melds: view.melds, opened: view.opened[seat], taken: view.taken,
+    seen: memory?.discards ?? view.discard, others: view.opened.some((open, other) => open && other !== seat) };
+  if (view.phase === "draw") {
+    const card = view.discard.at(-1);
+    // (A discard put back is not taken again.)
+    return card !== undefined && view.last?.[1] !== "b" && wantsDiscard({ ...table, card }, rules, tuned) ? "pile" : "stock";
+  }
+  return nextMove(table, rules, tuned) ?? (moves.includes("back") ? "back" : moves[0]);
+};
+
+// Strong at Burraco: it weighs everything in points (burraco-plan.js).
+export const strongBurraco = tuned => ({ view: seen, seat, moves }) => {
+  const view = asView("burraco", seen, seat);
+  return burracoMove({ hand: view.hand, melds: view.melds, side: seat % 2, pozzetto: view.pozzetti.taken[seat % 2],
+    taken: view.taken, pile: view.discard, phase: view.phase }, kindRules.burraco.turn, tuned) ?? moves[0];
+};

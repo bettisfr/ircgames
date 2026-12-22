@@ -26,7 +26,7 @@
 //   empty after a turn. Scores: the melded cards (joker 30, two 20, ace 15, eight to
 //   king 10, three to seven 5), the burraco bonuses, 100 for closing, less the cards
 //   left in the hands and 100 for a pozzetto never taken; 2005 wins.
-import { decodeCards, isJoker, rankOf } from "../../js/cards/french-deck.js";
+import { encodeCards, decodeCards, isJoker, rankOf } from "../../js/cards/french-deck.js";
 import { attachToMeld, handPoints, isValidMeld, isWildCard, meldDefaults, meldPoints, substituteWild, valueSchemes } from "../french/melds.js";
 import { attachCards, discardCard, drawFromStock, handPenalties, layMelds, rummyDefaults, seatsInPlay,
   startRummy, substituteJoker, takeDiscard } from "../french/rummy.js";
@@ -198,7 +198,18 @@ export function applyMove(board, seat, move, hostSeat = 0) {
     if (!cards || rest.length !== 1) return null;
     return discard(board, seat, cards[0]);
   } else return null;
-  return isBurraco(kind) ? burracoAfterMeld(next, seat) : next;
+  if (isBurraco(kind)) next = burracoAfterMeld(next, seat);
+  return next && !stuckWithTaken(next, seat) ? next : null;
+}
+
+// Ramino and Burraco: the card taken from the discards cannot go straight back, so a
+// player may not put down all the others and be left with it alone, unless it still
+// goes on a meld. In Scala 40 it must be used anyway, or put back.
+function stuckWithTaken(board, seat) {
+  const hand = board.hands[seat];
+  if (kindRules[board.kind].canReturn || board.taken === null || hand.length !== 1 || hand[0] !== board.taken) return false;
+  const card = encodeCards(hand);
+  return !board.melds.some((_, index) => ["a", "w"].some(type => applyMove(board, seat, [type, index, card])));
 }
 
 // Burraco has no set of twos: twos are wild.

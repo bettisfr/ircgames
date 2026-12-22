@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { battleship } from "../docs/games/battleship/index.js";
 import { action, initial, placement, empty, randomFleet, privateView, revealedFleet, validState, validView } from "../docs/games/battleship/rules.js";
+import { exposure, hiddenFleet } from "../docs/games/battleship/expert.js";
 import { format } from "../docs/js/protocol/messages.js";
 import { actionFrom } from "../docs/js/transport/wire.js";
 
@@ -98,4 +99,49 @@ test("the loser sees the whole enemy fleet at the end, and nobody sees it before
   assert.ok(validView(privateView(board, 0), 0, 2));
   assert.equal(validView({ ...lost, reveal: "---------------" }, 1, 2), false);
   assert.ok(Buffer.byteLength(format.view("#ircgames-0123456789abcdef", Number.MAX_SAFE_INTEGER, lost)) + 128 < 512);
+});
+
+test("battleship bots: medium follows a line of hits, strong fires where a ship must be", () => {
+  const { easy, medium, strong } = battleship.botLevels;
+  const at = marks => Array.from({ length: 100 }, (_, i) => marks[i] ?? ".").join("");
+  const ask = (policy, enemy, pick = () => 0) => policy({ view: { phase: "fire", enemy }, moves: [...enemy].flatMap((mark, i) => mark === "." ? [i] : []), pick });
+  // Two hits at 44 and 45: only 43 and 46 are in line.
+  for (const pick of [() => 0, n => n - 1]) for (const policy of [medium, strong]) assert.ok([43, 46].includes(ask(policy, at({ 44: "x", 45: "x" }), pick)));
+  // One hit in the corner, a miss at its right: the ship goes down.
+  assert.equal(ask(strong, at({ 0: "x", 1: "-" })), 10);
+  // Only the ship of two is left, and one place holds it.
+  const enemy = Array(100).fill("-");
+  [["A", [0, 1, 2, 3, 4]], ["B", [10, 11, 12, 13]], ["C", [20, 21, 22]], ["D", [30, 31, 32]]].forEach(([mark, cells]) => cells.forEach(i => { enemy[i] = mark; }));
+  [70, 77, 78, 99].forEach(i => { enemy[i] = "."; });
+  assert.ok([77, 78].includes(ask(strong, enemy.join(""))));
+  assert.ok([43, 45, 34, 54].includes(ask(easy, at({ 44: "x" }), n => Math.min(1, n - 1))));
+});
+
+test("battleship: every level plays whole games legally, strong in an instant", () => {
+  const pick = n => Math.floor(Math.random() * n);
+  let slowest = 0;
+  for (let run = 0; run < 24; run++) {
+    let board = battleship.initial({ starter: run % 2 });
+    while (!battleship.finished(board)) {
+      const seat = battleship.turn(board);
+      const view = battleship.view(board, seat);
+      const from = performance.now();
+      const move = battleship.botLevels[seat ? "strong" : ["easy", "medium", "strong", "expert"][run % 4]]({ view, moves: battleship.botMoves(view), pick });
+      slowest = Math.max(slowest, performance.now() - from);
+      board = battleship.action(board, move, { seat });
+      assert.ok(board);
+    }
+  }
+  assert.ok(slowest < 1000, `${slowest} ms`);
+});
+
+test("the battleship expert hides its fleet, in ever different places", () => {
+  const pick = n => Math.floor(Math.random() * n);
+  const mean = make => Array.from({ length: 300 }, () => exposure(make())).reduce((sum, value) => sum + value, 0) / 300;
+  assert.ok(mean(() => hiddenFleet(pick)) < 0.95 * mean(() => randomFleet(pick)));
+  assert.ok(new Set(Array.from({ length: 50 }, () => hiddenFleet(pick))).size > 45);
+  const board = initial(0), view = battleship.view(board, 0);
+  const move = battleship.botLevels.expert({ view, moves: battleship.botMoves(view), pick });
+  assert.equal(move[0], "fleet");
+  assert.ok(action(board, 0, move));
 });

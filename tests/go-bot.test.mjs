@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { games } from "../docs/games/index.js";
 import { searchMove } from "../docs/games/go/mcts.js";
 import { useSearch } from "../docs/games/go/bot.js";
-import { botLevels } from "../docs/js/table/bots.js";
+import { botDecision, botLevels } from "../docs/js/table/bots.js";
 
 // Node has no Worker: the bots search here.
 useSearch(searchMove);
@@ -73,4 +73,18 @@ test("go: the search answers a point among the candidates, quickly", () => {
   const result = searchMove({ grid: empty, next: 0 }, [30, 40, 50], { timeMs: 100 });
   assert.ok([30, 40, 50].includes(result.move));
   assert.ok(result.playouts > 50);
+});
+
+test("go: a searching bot that is ahead on a settled board passes first, and the table lets it", async () => {
+  const settled = boardOf(["B.BBBWW.W", ...Array.from({ length: 7 }, () => "BBBBBWWWW"), "B.BBBWW.W"]);
+  for (const level of ["medium", "strong"]) {
+    const move = await botDecision({ game: go, board: settled, seat: 0, starter: 0, level, policy: go.botLevels[level], pick: n => n - 1,
+      accepts: other => go.action(settled, other, { seat: 0, starter: 0 }) !== null });
+    assert.equal(move, "pass", level);
+  }
+  // Easy and random never pass first while they have a point to play.
+  const start = go.initial({ options: { size: 9 } });
+  for (const level of ["random", "easy"]) {
+    assert.notEqual(go.botLevels[level]({ view: start, moves: legal(start), pick: () => 0 }), "pass", level);
+  }
 });

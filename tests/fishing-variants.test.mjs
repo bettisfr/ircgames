@@ -3,7 +3,6 @@ import test from "node:test";
 import { games } from "../docs/games/index.js";
 import { assoCaptures } from "../docs/games/cards/asso.js";
 import { rubamazzoOptions } from "../docs/games/cards/rubamazzo.js";
-import { expertHere } from "../docs/games/cards/experts.js";
 import { botLevels } from "../docs/js/table/bots.js";
 
 const rubamazzo = games.rubamazzo;
@@ -182,15 +181,14 @@ test("Asso pigliatutto deals no ace to the table, scores as scopa and plays to i
 });
 
 for (const [id, game] of [["rubamazzo", rubamazzo], ["asso-pigliatutto", asso]]) {
-  test(`${id} offers random, easy, medium, strong and expert bots that play whole deals legally`, async () => {
-    assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong", "expert"]);
+  test(`${id} offers random, easy, medium and strong bots that play whole deals legally`, async () => {
+    assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong"]);
     const pick = n => Math.floor(Math.random() * n);
     const variants = id === "asso-pigliatutto" ? [false, true] : [undefined];
     for (const sumCaptures of variants) for (const seats of [2, 4]) {
-      for (const level of ["easy", "medium", "strong", "expert"]) {
+      for (const level of ["easy", "medium", "strong"]) {
         let board = game.initial({ seats, starter: 0, options: { sumCaptures } });
-        // The expert as it thinks in the worker, for a few milliseconds.
-        const policy = level === "expert" ? expertHere(id, 5) : game.botLevels[level];
+        const policy = game.botLevels[level];
         while (!board.breakdown) {
           const seat = board.turn;
           const view = game.view(board, seat);
@@ -226,17 +224,5 @@ test("Rubamazzo bots steal a big pile, and asso bots take the settebello with an
     const moves = asso.botMoves(view, 0);
     const move = asso.botLevels[level]({ game: asso, view, seat: 0, starter: 0, moves, pick, memory: asso.botMemory(ace, 0) });
     assert.deepEqual(move, [card(1, 2), [card(7, 0), card(4, 2)]], level);
-  }
-});
-
-test("The fishing experts answer well within four seconds", () => {
-  for (const id of ["rubamazzo", "asso-pigliatutto"]) {
-    const game = games[id];
-    const board = game.initial({ seats: 4, starter: 0 });
-    const view = game.view(board, 0);
-    const moves = game.botMoves(view, 0);
-    const started = performance.now();
-    expertHere(id, 1000)({ game, view, seat: 0, starter: 0, moves, pick: () => 0, memory: game.botMemory(board, 0) });
-    assert.ok(performance.now() - started < 2000, id);
   }
 });
