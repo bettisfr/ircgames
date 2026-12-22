@@ -1,0 +1,54 @@
+/* The bots' report (bots.html), on the artwork page's shell. */
+:root { --good: #5fd39a; --even: #f2c14e; --bad: #ff8a94; }
+:root[data-theme="light"] { --good: #1b7a4b; --even: #8a6100; --bad: #b3263b; }
+/* A score's colour: better than the level below, even with it, worse; grey while uncertain. */
+.is-good { --mark: var(--good); }
+.is-even { --mark: var(--even); }
+.is-bad { --mark: var(--bad); }
+.is-unsure { --mark: var(--muted); }
+.bots-value { color: var(--mark); font-weight: 600; }
+.bots-lead { max-width: 46rem; margin-top: .8rem; color: var(--muted); }
+.bots-key { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; margin: .9rem 0; padding: 0; list-style: none; color: var(--muted); font-size: .88rem; }
+.bots-key li { display: flex; align-items: center; gap: .45rem; }
+.bots-key .track { width: 5rem; }
+.bots-table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.bots-table th, .bots-table td { padding: .45rem .5rem; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+.bots-table thead th { border-top: 0; color: var(--muted); font-size: .82rem; font-weight: 600; }
+.bots-table tbody th { font-weight: 600; }
+.bots-table small { display: block; color: var(--muted); font-weight: 400; font-size: .76rem; line-height: 1.3; }
+.bots-table a { color: var(--o); }
+.bots-table .track { max-width: 8rem; }
+@media (width >= 48rem) { .bots-table { table-layout: fixed; } }
+.bots-none { color: var(--muted); }
+
+/* A score from 0 to 100%: the dot, its margin as a line, and the even mark at 50%. */
+.track { display: block; position: relative; height: 1rem; }
+.track::before { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--border); }
+.track::after { content: ""; position: absolute; left: 50%; top: .1rem; bottom: .1rem; border-left: 1.5px dashed var(--muted); }
+.track i { position: absolute; z-index: 1; top: 50%; height: 2px; margin-top: -1px; background: var(--mark); }
+.track b { position: absolute; z-index: 2; top: 50%; width: .6rem; height: .6rem; margin: -.3rem; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 2px var(--panel); }
+.track.is-even b, .track.is-unsure b { background: var(--panel); border: 2px solid var(--mark); }
+
+.bots-games { display: grid; gap: 1rem; margin-top: 1rem; }
+.bots-game { padding: clamp(.8rem, 2.5vw, 1.4rem); scroll-margin-top: 1rem; }
+.showcase-section > .bots-game { margin-top: .8rem; }
+.bots-game > header { display: flex; align-items: center; gap: .9rem; margin-bottom: .8rem; }
+.bots-game > header h3 { margin: 0; font-size: 1.2rem; }
+.bots-cover { flex: none; width: 5.5rem; height: 3.7rem; overflow: hidden; border-radius: .55rem; }
+.bots-cover > * { width: 15rem; height: 10.1rem; aspect-ratio: auto; transform: scale(.3667); transform-origin: 0 0; }
+.bots-levels { margin: 0; padding: 0; list-style: none; }
+.bots-levels > li { display: grid; grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 19rem); gap: .3rem 1.2rem; padding-block: .7rem; border-top: 1px solid var(--border); }
+.bots-levels p { margin: 0; font-size: .92rem; }
+.bots-type { display: inline-block; margin-right: .4rem; padding: 0 .5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: .78rem; }
+.bots-time { color: var(--muted); font-size: .8rem; }
+.bots-score { display: grid; grid-template-columns: minmax(0, 1fr) 6.7rem; align-items: center; gap: 0 .7rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.bots-score + .bots-score { margin-top: .4rem; }
+.bots-score small { grid-column: 1 / -1; color: var(--muted); font-size: .76rem; }
+.bots-review { margin: .7rem 0 0; padding-left: 1.2rem; }
+.bots-review li { margin-block: .3rem; }
+@media (width < 48rem) {
+  .bots-levels > li { grid-template-columns: minmax(0, 1fr); }
+  .bots-table { font-size: .8rem; }
+  .bots-table th, .bots-table td { padding: .4rem .2rem; }
+  .bots-table small { font-size: .68rem; }
+}
