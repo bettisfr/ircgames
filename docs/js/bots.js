@@ -113,7 +113,7 @@ const details = row => `${percent(row.score)} contro ${levelNames[row.b]}, margi
 // All the steps in one table.
 // Card games have the Oracle too: a bot that sees every hand, for reference only.
 // Those not measured yet are planned, but for the ones being measured now.
-const measuring = ["traversone 4"];
+const measuring = [];
 const columns = ["easy", "medium", "strong", "top"];
 const part = id => games[id].category === "card" ? "card" : "board";
 const variants = report.flatMap(([id, name, seats, levels]) => seats.map(count => ({ id, name, count, levels, many: seats.length > 1 })));

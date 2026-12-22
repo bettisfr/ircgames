@@ -1,5 +1,5 @@
 // Written by rl/bench_report.mjs: each level's score, in %, against the level below.
-export const updated = "22/12/2026, 19:46";
+export const updated = "22/12/2026, 19:52";
 export const results = [
   {"game":"briscola","seats":2,"a":"easy","b":"random","score":78.3,"games":2000,"earlier":true,"margin":1.8},
   {"game":"briscola","seats":2,"a":"medium","b":"easy","score":69.6,"games":2000,"earlier":true,"margin":2},
@@ -91,5 +91,6 @@ export const results = [
 ];
 // The Oracle (it sees every hand, not the stock) against Strong: a reference, no bot of the site.
 export const oracles = [
+  {"game":"traversone","seats":4,"a":"oracle","b":"strong","score":65.8,"games":400,"margin":3.9,"ms":1129},
   {"game":"tressette","seats":4,"a":"oracle","b":"strong","score":69.5,"games":400,"margin":3.7,"ms":406},
 ];
