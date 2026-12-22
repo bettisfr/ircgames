@@ -113,6 +113,17 @@
 .card-surface .card-cross .seat-list > li.seat-team:nth-child(3) { left: 50%; top: var(--tag-top); transform: translateX(-50%); }
 .card-surface .card-cross .seat-list > li.seat-team:nth-child(2) { right: var(--tag-edge); top: 50%; transform: translate(50%, -50%) rotate(-90deg); }
 .card-surface .card-cross .seat-list > li.seat-team:nth-child(4) { left: var(--tag-edge); top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+/* Which way play goes round: an arrow in each corner, along the felt's edge. The arrow
+   is drawn for the top left one, clockwise; the others turn it, and anticlockwise is
+   the mirror image of the corner beside it. */
+.turn-way { --way-edge: .55rem; position: absolute; z-index: 1; width: 1.7rem; height: 1.7rem; color: #ffd76e; opacity: .85; }
+.turn-way-top-left { top: var(--way-edge); left: var(--way-edge); --clockwise: 0deg; --anticlockwise: 90deg; }
+.turn-way-top-right { top: var(--way-edge); right: var(--way-edge); --clockwise: 90deg; --anticlockwise: 0deg; }
+.turn-way-bottom-right { bottom: var(--way-edge); right: var(--way-edge); --clockwise: 180deg; --anticlockwise: 270deg; }
+.turn-way-bottom-left { bottom: var(--way-edge); left: var(--way-edge); --clockwise: 270deg; --anticlockwise: 180deg; }
+.turn-way > svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.turn-way-clockwise > svg { transform: rotate(var(--clockwise)); }
+.turn-way-anticlockwise > svg { transform: scaleX(-1) rotate(var(--anticlockwise)); }
 @media (min-width: 70rem) {
   .card-fan > .card-face { width: calc(var(--card) * .85); }
   .card-trick-empty, .card-played .card-face { width: min(100%, calc(var(--card) * .93)); }
@@ -132,5 +143,9 @@
     overflow: hidden;
   }
   .card-trick-empty, .card-played .card-face { width: min(100%, 3.8rem); }
+  .turn-way { --way-edge: .4rem; width: 1.35rem; height: 1.35rem; }
+  /* Beside the buttons on those corners: the last trick's and the chat's. */
+  .turn-way-bottom-left { left: 3.1rem; }
+  .turn-way-bottom-right { right: 3.1rem; }
   .card-cross { --tag-row: 1.65rem; --tag-side: 1.6rem; --tag-edge: calc(.85rem - 2px); }
 }

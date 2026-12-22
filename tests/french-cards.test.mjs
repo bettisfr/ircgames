@@ -4,8 +4,6 @@ import * as deck from "../docs/js/cards/french-deck.js";
 import { randomBelow, shuffle } from "../docs/js/cards/shuffle.js";
 import { analyzeMeld, attachToMeld, decodeMeld, encodeMeld, handPoints, meldPoints, meldReadings, substituteWild, validMeld, valueSchemes } from "../docs/games/french/melds.js";
 import { attachCards, discardCard, drawFromStock, layMelds, startRummy, substituteJoker, takeDiscard } from "../docs/games/french/rummy.js";
-import { bestHand, evaluateFive, exchangeCards, FLUSH, FULL_HOUSE, STRAIGHT, STRAIGHT_FLUSH, TWO_PAIR, winners } from "../docs/games/french/poker-hands.js";
-import { act, bettingClosed, chipBreakdown, clampBet, distribute, legalActions, nextDealer, nextRound, pots, showdown, startBetting } from "../docs/games/french/betting.js";
 
 const { frenchCard: card, joker, HEARTS: H, DIAMONDS: D, CLUBS: C, SPADES: S } = deck;
 const names = cards => cards.map(deck.shortName);
@@ -17,7 +15,6 @@ test("French ids: suits, ranks, jokers and the copies of two decks", () => {
   assert.equal(two.filter(deck.isJoker).length, 4);
   assert.equal(deck.decks(1).length, 52);
   assert.equal(deck.decks(1, 2).length, 54);
-  assert.equal(deck.decks(1, 0, { lowestRank: 7 }).length, 32);
   assert.throws(() => deck.decks(1, 3));
   const queen = card(S, 12, 1);
   assert.deepEqual([deck.suitOf(queen), deck.rankOf(queen), deck.copyOf(queen)], [S, 12, 1]);
@@ -210,116 +207,4 @@ test("rummy: attaching needs an opening, a joker is taken back, an empty stock t
   assert.deepEqual(drawn.discard, [card(C, 6)]);
   assert.equal(drawn.stock.length, 1);
   assert.equal(drawFromStock(empty, 0, { reshuffleDiscard: false }), null);
-});
-
-test("poker hands rank in the standard order and break ties by kickers", () => {
-  const hand = (...cards) => evaluateFive(cards);
-  const royal = hand(card(S, 10), card(S, 11), card(S, 12), card(S, 13), card(S, 1));
-  const wheel = hand(card(S, 1), card(H, 2), card(D, 3), card(C, 4), card(S, 5));
-  const six = hand(card(S, 2), card(H, 3), card(D, 4), card(C, 5), card(S, 6));
-  const full = hand(card(S, 3), card(H, 3), card(D, 3), card(C, 2), card(S, 2));
-  const flush = hand(card(H, 2), card(H, 7), card(H, 9), card(H, 11), card(H, 4));
-  assert.equal(royal.category, STRAIGHT_FLUSH);
-  assert.equal(wheel.category, STRAIGHT);
-  assert.ok(six.key > wheel.key);
-  assert.ok(full.key > flush.key);
-  assert.equal(full.category, FULL_HOUSE);
-  assert.equal(flush.category, FLUSH);
-  const twoPairA = hand(card(S, 9), card(H, 9), card(D, 4), card(C, 4), card(S, 13));
-  const twoPairB = hand(card(C, 9), card(D, 9), card(H, 4), card(S, 4), card(H, 12));
-  assert.equal(twoPairA.category, TWO_PAIR);
-  assert.ok(twoPairA.key > twoPairB.key);
-  // Italian poker with a deck from the seven: A-7-8-9-10 is a straight, a flush beats a full house.
-  const italian = { lowestRank: 7, flushBeatsFull: true };
-  assert.equal(evaluateFive([card(S, 1), card(H, 7), card(D, 8), card(C, 9), card(S, 10)], italian).category, STRAIGHT);
-  assert.ok(evaluateFive([card(H, 7), card(H, 8), card(H, 10), card(H, 12), card(H, 13)], italian).key
-    > evaluateFive([card(S, 7), card(H, 7), card(D, 7), card(C, 8), card(S, 8)], italian).key);
-});
-
-test("the best five of seven, split pots on equal hands, and the draw", () => {
-  const board = [card(H, 10), card(H, 11), card(H, 12), card(C, 2), card(D, 7)];
-  const best = bestHand([card(H, 13), card(H, 1), ...board]);
-  assert.equal(best.category, STRAIGHT_FLUSH);
-  assert.equal(best.cards.length, 5);
-  const playsTheBoard = [card(S, 10), card(D, 11), card(C, 12), card(S, 13), card(D, 1)];
-  assert.deepEqual(winners([[card(H, 2), card(C, 3), ...playsTheBoard], [card(S, 2), card(D, 3), ...playsTheBoard], null]), [0, 1]);
-  const exchange = exchangeCards([1, 2, 3, 4, 5], [2, 4], [10, 11, 12], { max: 3 });
-  assert.deepEqual(exchange, { hand: [1, 3, 5, 10, 11], stock: [12], discarded: [2, 4] });
-  assert.equal(exchangeCards([1, 2, 3, 4, 5], [1, 2, 3, 4], [10, 11, 12, 13], { max: 3 }), null);
-  assert.equal(exchangeCards([1, 2, 3, 4, 5], [9], [10]), null);
-});
-
-test("betting: blinds after the dealer, the big blind's option, minimum raises", () => {
-  let state = startBetting([100, 100, 100], 0, { small: 1, big: 2 });
-  assert.deepEqual(state.bets, [0, 1, 2]);
-  assert.equal(state.toAct, 0);
-  assert.deepEqual(legalActions(state).raise, { min: 4, max: 100 });
-  assert.equal(act(state, 0, { type: "raise", amount: 3 }), null);
-  assert.equal(act(state, 1, { type: "call" }), null, "not its turn");
-  state = act(state, 0, { type: "raise", amount: 6 });
-  assert.equal(state.minRaise, 4);
-  state = act(state, 1, { type: "call" });
-  state = act(state, 2, { type: "raise", amount: 14 });
-  assert.deepEqual(legalActions(state, 0).raise, { min: 22, max: 100 });
-  state = act(state, 0, { type: "call" });
-  state = act(state, 1, { type: "fold" });
-  assert.equal(state.toAct, null);
-  state = nextRound(state);
-  assert.equal(state.toAct, 2);
-  assert.equal(state.currentBet, 0);
-  assert.ok(legalActions(state).check);
-  assert.deepEqual(legalActions(state).bet, { min: 2, max: 86 });
-  // Everyone calls preflop: the big blind may still raise.
-  let limp = startBetting([100, 100, 100], 0, { small: 1, big: 2 });
-  limp = act(act(limp, 0, { type: "call" }), 1, { type: "call" });
-  assert.equal(limp.toAct, 2);
-  assert.ok(legalActions(limp).check && legalActions(limp).raise);
-  assert.equal(act(limp, 2, { type: "check" }).toAct, null);
-});
-
-test("heads-up: the dealer posts the small blind and acts first; folds end the hand", () => {
-  const state = startBetting([50, 50], 1, { small: 1, big: 2 });
-  assert.deepEqual(state.bets, [2, 1]);
-  assert.equal(state.toAct, 1);
-  const folded = act(state, 1, { type: "fold" });
-  assert.ok(folded.finished && bettingClosed(folded));
-  assert.deepEqual(showdown(folded).stacks, [51, 49]);
-  assert.equal(nextDealer([0, 10, 0, 5], 1), 3);
-  assert.equal(startBetting([0, 10], 0, { small: 1, big: 2 }), null);
-});
-
-test("a short all-in does not reopen the raise for who already acted", () => {
-  let state = startBetting([100, 100, 25], 0, { small: 1, big: 2 });
-  state = act(state, 0, { type: "raise", amount: 20 });
-  state = act(state, 1, { type: "call" });
-  // Seat 2 has 25 in all: all-in for 25, 5 more than 20, less than a full raise of 18.
-  state = act(state, 2, { type: "allIn" });
-  assert.equal(state.currentBet, 25);
-  const options = legalActions(state, 0);
-  assert.equal(options.call, 5);
-  assert.equal(options.raise, null);
-  state = act(state, 0, { type: "call" });
-  state = act(state, 1, { type: "call" });
-  assert.equal(state.toAct, null);
-  assert.ok(!bettingClosed(state));
-});
-
-test("side pots, uncalled bets back, split pots with the odd chip after the dealer", () => {
-  assert.deepEqual(pots([50, 100, 100, 20], [false, false, false, true]),
-    [{ amount: 170, eligible: [0, 1, 2] }, { amount: 100, eligible: [1, 2] }]);
-  let state = startBetting([30, 100, 100], 0, { small: 5, big: 10 });
-  state = act(state, 0, { type: "allIn" });
-  state = act(state, 1, { type: "raise", amount: 80 });
-  state = act(state, 2, { type: "fold" });
-  // Seat 1's 50 beyond seat 0's 30 was called by no one: it goes back.
-  assert.deepEqual(state.committed, [30, 30, 10]);
-  assert.deepEqual(state.stacks, [0, 70, 90]);
-  assert.ok(bettingClosed(state));
-  assert.deepEqual(showdown(state, [5, 5, 9]).stacks, [35, 105, 90]);
-  assert.deepEqual(showdown(state, [7, 5, 9]).stacks, [70, 70, 90]);
-  // Three chips shared by two: the odd one to the first winner after the dealer.
-  assert.deepEqual(distribute([{ amount: 3, eligible: [0, 1, 2] }], [4, null, 4], 0), [1, 0, 2]);
-  assert.deepEqual(chipBreakdown(631), [{ value: 500, count: 1 }, { value: 100, count: 1 }, { value: 25, count: 1 }, { value: 5, count: 1 }, { value: 1, count: 1 }]);
-  assert.equal(clampBet(37, { min: 10, max: 30 }, 5), 30);
-  assert.equal(clampBet(12, { min: 10, max: 30 }, 5), 10);
 });

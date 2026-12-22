@@ -20,13 +20,13 @@ export function frenchCardFace(id, label = frenchCardLabel(id)) {
   return face;
 }
 
-// The hand: cards, the ids held; selected, those chosen; sortBy "suit" or "rank";
-// playable, the cards that may be chosen now (all if not given); onToggle(card) when a
-// card is chosen or let go, onSort(by) when the order changes. Chosen cards may be
-// dragged (all of them, or the one dragged if it is not chosen) onto the melds.
-export function frenchHand({ cards, selected = [], sortBy = "suit", playable = null, disabled = false, aceHigh = true,
+// The hand: cards, the ids held; selected, those chosen; fresh, those just drawn;
+// sortBy "suit" or "rank"; active, whether it is this player's turn; hint, what to do now; actions, the buttons for it;
+// onToggle(card) when a card is chosen or let go, onSort(by) when the order changes.
+// Chosen cards may be dragged (all of them, or the one dragged if it is not chosen).
+export function frenchHand({ cards, selected = [], fresh = [], sortBy = "suit", disabled = false, active = !disabled, hint = "", actions = [],
   onToggle, onSort, draggable = false }, element) {
-  const section = element("section", "", "french-hand");
+  const section = element("section", "", "card-hand french-hand");
   section.setAttribute("aria-label", t("french.hand"));
   const tools = element("div", "", "french-hand-tools");
   const sorting = element("div", "", "french-sort");
@@ -39,20 +39,21 @@ export function frenchHand({ cards, selected = [], sortBy = "suit", playable = n
     option.onclick = () => onSort?.(by);
     sorting.append(option);
   }
-  const count = element("span", selected.length ? t("french.selected", { count: selected.length }) : "", "french-selected muted");
-  count.setAttribute("aria-live", "polite");
-  tools.append(sorting, count);
+  const note = element("p", hint, `french-hint${active ? " french-hint-active" : ""}`);
+  note.setAttribute("role", "status");
+  const buttons = element("div", "", "french-actions");
+  buttons.append(...actions);
+  tools.append(sorting, note, buttons);
 
   const row = element("div", "", "french-hand-cards");
-  row.style.setProperty("--french-count", cards.length);
-  for (const card of sortCards(cards, sortBy, { aceHigh })) {
+  for (const card of sortCards(cards, sortBy, { aceHigh: true })) {
     const chosen = selected.includes(card);
-    const control = element("button", "", "card-action french-card-action");
+    const control = element("button", "", `card-action french-card-action${fresh.includes(card) ? " french-card-fresh" : ""}`);
     control.type = "button";
     control.dataset.card = card;
     control.setAttribute("aria-pressed", String(chosen));
     control.setAttribute("aria-label", frenchCardLabel(card));
-    control.disabled = disabled || Boolean(playable && !playable.includes(card));
+    control.disabled = disabled;
     control.append(frenchCardFace(card));
     control.onclick = () => onToggle?.(card);
     if (draggable && !control.disabled) {

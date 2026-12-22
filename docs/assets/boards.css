@@ -9,7 +9,7 @@
   width: var(--board);
   margin-inline: auto;
 }
-#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) > :is(.board-seat-strip, .game-status:not(.game-status-quiet), .rematch-actions) {
+#screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) > :is(.board-seat-strip, .game-status:not(.game-status-quiet), .rematch-actions, .actions:not(:has(+ .actions))) {
   width: var(--board);
   margin-inline: auto;
 }

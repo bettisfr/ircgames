@@ -109,32 +109,23 @@ async function playBoardMove(pages, selectors) {
   return false;
 }
 
-async function playFrenchMove(pages, game) {
+async function playFrenchMove(pages) {
   const before = await revision(pages[0]);
   for (const page of pages) {
-    if (["scala-40", "ramino", "burraco"].includes(game)) {
-      const stock = page.getByRole("button", { name: /^Draw \(/ });
-      if (await stock.isEnabled().catch(() => false)) await stock.click();
-      else {
-        const card = page.locator(".french-hand button.card-action:enabled").first();
-        if (await card.count()) { await card.click(); await page.getByRole("button", { name: "Discard", exact: true }).click(); }
-      }
-    } else {
-      const action = page.locator(".poker-check:enabled, .poker-call:enabled").first();
-      if (await action.count()) await action.click();
-      else {
-        const next = page.getByRole("button", { name: /Change selected cards|Next hand/ });
-        if (await next.count()) await next.click();
-      }
+    const stock = page.locator(".rummy-stock");
+    if (await stock.isEnabled().catch(() => false)) await stock.click();
+    else {
+      const card = page.locator(".french-hand button.card-action:enabled").first();
+      if (await card.count()) { await card.click(); await page.locator(".french-action", { hasText: "Discard" }).click(); }
     }
     await page.waitForTimeout(300);
     if (await revision(pages[0]) > before) return true;
   }
   return false;
 }
-const frenchGames = ["scala-40", "ramino", "burraco", "texas-holdem", "poker"];
+const frenchGames = ["scala-40", "ramino", "burraco"];
 async function playMove(pages, game) {
-  if (frenchGames.includes(game)) return playFrenchMove(pages, game);
+  if (frenchGames.includes(game)) return playFrenchMove(pages);
   if (boardControls[game]) return playBoardMove(pages, boardControls[game]);
   for (let attempt = 0; attempt < 40; attempt++) {
     for (const page of pages) {
@@ -165,7 +156,7 @@ async function run(game, mode, seats) {
     pages.push(guest);
     // The rules chosen on a game's page pick the open tables it lists.
     if (mode) await guest.locator(".table-pick .table-option-choice", { hasText: mode }).click();
-    if (seats === 4 && !["traversone", "scala-40", "ramino", "texas-holdem", "poker"].includes(game)) await guest.getByRole("button", { name: `Join Team ${seat % 2 ? "B" : "A"}`, exact: false }).first().click({ timeout: 15000 });
+    if (seats === 4 && !["traversone", "scala-40", "ramino"].includes(game)) await guest.getByRole("button", { name: `Join Team ${seat % 2 ? "B" : "A"}`, exact: false }).first().click({ timeout: 15000 });
     else await guest.getByRole("button", { name: /^Enter table/ }).click({ timeout: 15000 });
   }
   await pages[0].getByText(`${seats}/${seats} players`).waitFor({ timeout: 15000 });
@@ -262,7 +253,7 @@ if (!only.length) {
   await page.waitForTimeout(1000);
   const previews = await page.locator(".game-art").count();
   const playable = await page.locator("a.game-card").count();
-  results.push(`catalog: ${previews} previews, ${playable} playable${previews !== 21 || playable !== 21 ? " FAILED" : ""}`);
+  results.push(`catalog: ${previews} previews, ${playable} playable${previews !== 19 || playable !== 19 ? " FAILED" : ""}`);
   await page.close();
 }
 

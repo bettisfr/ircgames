@@ -1,104 +1,89 @@
-/* French card games: the hand with many cards chosen, the melds on the table and the
-   poker betting bar. Needs assets/french-cards.css (the faces) and, for the chips,
-   games/poker/piece.css. Compact below 70rem, desktop from 70rem, as the other tables. */
+/* The French card games' hand and melds. Needs assets/french-cards.css (the faces) and
+   the card tables' styles (games/cards). Compact below 70rem, desktop from 70rem. */
 
 /* The hand: cards overlap as they grow in number; the last shows whole. A chosen card
-   rises and is ringed. */
-.french-hand { --french-card: clamp(2.6rem, 13vw, 4.4rem); display: grid; gap: .45rem; min-width: 0; }
-.french-hand-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; }
+   rises and is ringed; one just drawn has a dot. */
+.french-hand { --french-card: clamp(2.6rem, 13vw, 4.4rem); min-width: 0; }
+.french-hand-tools { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem .8rem; }
 .french-sort { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
-.french-sort-option { min-height: 2rem; padding: .2rem .8rem; border: 0; border-radius: 0; font-size: .85rem; }
+.french-sort-option { min-height: 2rem; padding: .2rem .8rem; border: 0; border-radius: 0; font-size: .8rem; white-space: nowrap; }
 .french-sort-option + .french-sort-option { border-inline-start: 1px solid var(--border); }
 .french-sort-option[aria-pressed="true"] { background: var(--o); color: var(--accent-ink); font-weight: 700; }
-.french-selected { font-size: .85rem; }
-.french-hand-cards { display: flex; justify-content: center; min-width: 0; padding-top: .5rem; padding-bottom: .15rem; }
+.french-hint { min-width: 0; color: var(--muted); font-size: .88rem; line-height: 1.25; }
+.french-hint-active { color: var(--text); font-weight: 650; }
+/* The row keeps its height with no button in it, so the cards never move. */
+.french-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem; min-height: 2.4rem; }
+.french-action { min-height: 2.4rem; padding: .3rem .9rem; }
+.french-hand-cards { display: flex; justify-content: center; min-width: 0; min-height: calc(var(--french-card) * 106 / 76 + .8rem); padding-top: .65rem; padding-bottom: .15rem; }
 .french-hand-cards > .french-card-action {
-  flex: 0 1 calc(var(--french-card) * .62); min-width: 0; width: auto; padding: 0; border: 0; border-radius: .45rem;
+  position: relative; flex: 0 1 calc(var(--french-card) * .62); min-width: 0; width: auto; padding: 0; border: 0; border-radius: .45rem;
   background: none; overflow: visible; transition: transform .15s ease;
 }
 .french-hand-cards > .french-card-action:last-child { flex: none; width: var(--french-card); }
 .french-card-action > .french-face { width: var(--french-card); max-width: none; pointer-events: none; }
-.french-card-action[aria-pressed="true"] { transform: translateY(-.5rem); z-index: 1; }
-.french-card-action[aria-pressed="true"] > .french-face { outline: 3px solid var(--focus); outline-offset: 1px; }
-.french-card-action:not(:disabled):hover > .french-face { outline: 2px solid var(--o); outline-offset: 1px; }
-.french-card-action:focus-visible { outline: none; }
-.french-card-action:focus-visible > .french-face { outline: 3px solid var(--focus); outline-offset: 2px; }
-.french-card-action:disabled { opacity: 1; }
+.french-hand-cards > .french-card-action:is(:hover, [aria-pressed="true"], :focus-visible) { outline: none; }
+.french-card-action[aria-pressed="true"] { transform: translateY(-.55rem); }
+.french-card-action[aria-pressed="true"] > .french-face { box-shadow: 0 0 0 3px var(--focus), 0 .3rem .7rem #10132150; }
+.french-card-action:not(:disabled, [aria-pressed="true"]):hover { transform: translateY(-.25rem); }
+.french-card-action:focus-visible > .french-face { box-shadow: 0 0 0 3px var(--focus); }
+.french-hand .french-card-action:disabled, .french-hand .french-card-action:disabled .french-face { opacity: 1; }
 .french-card-action[draggable="true"] { cursor: grab; }
+.french-card-fresh::after {
+  content: ""; position: absolute; left: .3rem; bottom: .35rem; width: .7rem; height: .7rem;
+  border: 2px solid #fffdf8; border-radius: 50%; background: #2fbd7e; box-shadow: 0 1px 3px #0006;
+}
 
-/* The melds: each a short overlapping row with its owner's name; wild cards carry the
-   card they stand for. Melds that take cards show + at their ends (a run) or end (a set). */
-.french-melds { --french-meld-card: clamp(1.9rem, 9vw, 2.8rem); min-width: 0; }
-.french-melds-empty { margin: 0; text-align: center; font-size: .9rem; }
-.french-meld-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem .9rem; margin: 0; padding: 0; list-style: none; }
-.french-meld {
-  position: relative; display: flex; align-items: center; gap: .25rem; padding: 1.05rem .35rem .35rem;
-  border: 1px solid transparent; border-radius: .6rem;
-}
-.french-meld-owner {
-  position: absolute; top: .1rem; left: .45rem; right: .45rem; overflow: hidden; color: var(--team, var(--muted));
-  font-size: .7rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap;
-}
-.french-meld-cards { display: flex; }
-.french-meld-card { position: relative; flex: none; width: calc(var(--french-meld-card) * .5); }
-.french-meld-card:last-child { width: var(--french-meld-card); }
-.french-meld-card > .french-face { width: var(--french-meld-card); max-width: none; }
+/* A meld: a short overlapping row; wild cards carry the card they stand for. One that
+   takes the cards chosen is ringed in gold, with a button where they go. */
+.french-meld-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem .8rem; margin: 0; padding: 0; list-style: none; }
+.french-meld { position: relative; display: flex; align-items: center; gap: .25rem; min-width: 0; max-width: 100%; border-radius: .5rem; }
+.french-meld-cards { position: relative; display: flex; min-width: 0; }
+.french-meld-card { position: relative; flex: 0 1 calc(var(--french-meld-card) * .46); min-width: 0; }
+.french-meld-card:has(+ .french-meld-badge), .french-meld-card:last-child { flex: 0 0 var(--french-meld-card); }
+.french-meld-card > .french-face { width: var(--french-meld-card); max-width: none; border-radius: .3rem; }
 .french-wild-tag {
-  position: absolute; left: 50%; bottom: -.35rem; translate: -50% 0; z-index: 1; padding: 0 .25rem;
-  border-radius: .3rem; background: var(--panel); color: inherit; box-shadow: 0 1px 3px #0005;
-  font-size: .62rem; font-weight: 800; line-height: 1.3; white-space: nowrap;
+  position: absolute; left: 0; bottom: .15rem; z-index: 1; padding: 0 .2rem;
+  border-radius: 0 .3rem .3rem 0; background: #ffd867; color: #182638; box-shadow: 0 1px 3px #0005;
+  font-size: .64rem; font-weight: 800; line-height: 1.35; white-space: nowrap;
 }
-.french-wild-tag.french-wild-red { color: #c0253f; }
-.french-meld-open { border-color: var(--border); border-style: dashed; }
-.french-meld-drop { border-color: var(--o); border-style: solid; background: color-mix(in srgb, var(--o) 12%, transparent); }
+.french-wild-tag.french-wild-red { color: #a5162f; }
+.french-meld-open { box-shadow: 0 0 0 .2rem #ffc53340, 0 0 0 .3rem #ffc533; }
+.french-meld-drop { box-shadow: 0 0 0 .3rem #ffc533, 0 0 1rem #ffc533; }
+.french-meld-pending { opacity: .85; outline: 2px dashed #ffc533; outline-offset: .2rem; }
 .french-attach {
-  flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; min-height: 0; padding: 0;
-  border-radius: 50%; font-weight: 800; line-height: 1;
+  flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; min-height: 0; padding: 0; border: 0;
+  border-radius: 50%; background: #ffc533; color: #1b2440; font-size: 1.05rem; font-weight: 800; line-height: 1;
 }
-
-/* The betting bar: the pot and the own chips, the amount, the moves. */
-.poker-bar { display: grid; gap: .55rem; min-width: 0; padding: .6rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--panel); }
-.poker-bar-piles { display: flex; justify-content: space-between; gap: .8rem; }
-.poker-pile { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: .45rem; }
-.poker-pile-chips { grid-row: span 2; display: flex; }
-.poker-pile-chips > .poker-chip { width: 1.45rem; filter: none; }
-.poker-pile-chips > .poker-chip + .poker-chip { margin-inline-start: -.95rem; }
-.poker-pile-label { font-size: .72rem; }
-.poker-pile-amount { font-size: 1rem; font-variant-numeric: tabular-nums; }
-.poker-sizing { display: grid; grid-template-columns: auto 1fr 4.6rem auto; align-items: center; gap: .4rem; }
-.poker-slider { width: 100%; min-width: 0; accent-color: var(--o); }
-.poker-amount { width: 100%; min-width: 0; text-align: end; font-variant-numeric: tabular-nums; }
-.poker-step { width: 2.2rem; min-height: 2.2rem; padding: 0; border-radius: 50%; font-weight: 800; }
-.poker-bar-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .4rem; }
-.poker-action { min-height: 2.6rem; font-variant-numeric: tabular-nums; }
-.poker-fold { color: var(--loss-ink, inherit); }
+.french-attach:hover { background: #ffdd80; }
+.french-attach-as { width: auto; min-width: 1.9rem; padding-inline: .4rem; border-radius: 999px; font-size: .85rem; }
+.french-meld-drop.french-meld-drop-low { box-shadow: -.5rem 0 0 #ffc533, -1rem 0 1rem #ffc533; }
+.french-meld-drop.french-meld-drop-high { box-shadow: .5rem 0 0 #ffc533, 1rem 0 1rem #ffc533; }
+/* What a joker at either end of a new run stands for: a choice. */
+.french-wild-choice { display: inline-flex; white-space: nowrap; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 650; }
+/* A burraco: gold if clean, silver with a wild card. */
+.french-meld-badge {
+  position: absolute; right: .25rem; bottom: -.4rem; z-index: 2; padding: 0 .45rem; border-radius: 999px;
+  background: #d8deea; color: #1b2440; box-shadow: 0 1px 4px #0007; font-size: .64rem; font-weight: 800; line-height: 1.5;
+}
+.french-burraco-clean .french-meld-badge { background: #ffc533; }
 
 @media (min-width: 70rem) {
   .french-hand { --french-card: var(--card, 5.2rem); }
-  .french-melds { --french-meld-card: 3.4rem; }
-  .poker-bar { grid-template-columns: auto 1fr; align-items: center; column-gap: 1.2rem; }
-  .poker-bar-piles { grid-row: span 2; flex-direction: column; }
-  .poker-bar-actions { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
-  .poker-pile-chips > .poker-chip { width: 1.8rem; }
-  .poker-pile-chips > .poker-chip + .poker-chip { margin-inline-start: -1.2rem; }
+  .card-hand.french-hand { gap: .2rem; padding-block: .6rem; }
+  .french-hand-tools { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 2.4rem; }
+  .french-actions { grid-column: auto; flex-wrap: nowrap; justify-content: flex-end; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .french-hand-cards > .french-card-action { transition: none; }
 }
-
-.french-table { display: grid; gap: .8rem; min-width: 0; padding: .8rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--panel); }
-.french-score, .french-draw, .french-actions, .poker-opponents, .poker-community { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; }
-.french-score > span, .poker-opponent { border: 1px solid var(--border); border-radius: .5rem; padding: .4rem; }
-.french-draw button { display: flex; align-items: center; gap: .3rem; }
-.french-draw .french-face { width: 2rem; }
-.french-interactive, .poker-own { display: grid; gap: .65rem; min-width: 0; }
-.french-queued, .french-revealed { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2rem; }
-.french-queued .french-face, .french-revealed .french-face, .french-revealed > svg { width: 2.4rem; }
-.poker-opponent { display: grid; text-align: center; gap: .2rem; min-width: 0; }
-.poker-center { display: grid; justify-items: center; gap: .65rem; padding: .7rem; background: var(--panel); border: 1px solid var(--border); border-radius: .7rem; }
-.poker-community .french-face { width: clamp(2.4rem, 11vw, 4.4rem); }
-.french-meld { max-width: 100%; min-width: 0; }
-.french-meld-cards { min-width: 0; }
-.french-meld-card { flex: 0 1 calc(var(--french-meld-card) * .5); min-width: 0; }
-.french-meld-card:last-child { flex: 0 0 var(--french-meld-card); }
+@media (width < 70rem) {
+  /* What to do on a line of its own; the order and the buttons under it. */
+  .french-hint { grid-area: 1 / 1 / 2 / 3; text-align: center; }
+  .french-sort { grid-row: 2; }
+  .french-sort-option { padding-inline: .55rem; font-size: .72rem; }
+  .french-actions { grid-area: 2 / 2; justify-content: flex-end; gap: .3rem; }
+  .french-action { padding-inline: .6rem; font-size: .82rem; }
+  /* Small cards: a larger index, and the court figures aside to leave it room. */
+  .french-face[data-rank] > g:first-child { transform: scale(1.5); }
+  .french-face:is([data-rank="11"], [data-rank="12"], [data-rank="13"]) > g:last-child { transform: translate(47px, 58px) scale(1.2) translate(-38px, -53px); }
+}

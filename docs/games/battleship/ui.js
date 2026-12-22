@@ -1,6 +1,7 @@
 import { t } from "../../js/i18n.js";
 import { colorResult } from "../../js/ui/result.js";
 import { button } from "../../js/ui/controls.js";
+import { seatRound } from "../../js/ui/seats.js";
 import { fleet, fleetShip, navalMarker } from "./piece.js";
 import { flipLast, lastShip, placement, randomFleet, revealedFleet, shipMarks } from "./rules.js";
 
@@ -78,7 +79,24 @@ export function render(view, { seat, canPlay, players }, play, element) {
     : active ? t("naval.fire") : t("naval.waitFire", { name: players[view.active] });
   const status = element("p", message, `game-status${finished ? "" : active ? " your-turn" : " waiting-turn"}`);
   status.setAttribute("role", "status");
+  // While firing, the lit player says whose turn it is: the line is for screen readers.
+  if (!finished && !placing) status.classList.add("game-status-quiet");
   colorResult(status, seat, view.winner);
+  // The players, with the ships each has afloat once the shooting starts.
+  const mine = seat === 1 ? 1 : 0;
+  const strip = element("div", "", "seat-strip board-seat-strip naval-seats");
+  const { round, items } = seatRound([mine, 1 - mine].map(index => {
+    const afloat = [...shipMarks].filter(mark => index === mine ? view.own.includes(mark) : !view.enemy.toUpperCase().includes(mark)).length;
+    return { name: index === seat ? t("chat.you") : players[index], title: players[index], active: !finished && view.active === index,
+      ...(placing ? {} : { count: t("naval.afloat", { count: afloat }), countLabel: t("naval.afloat", { count: afloat }) }) };
+  }), "⇄");
+  // "5 ships afloat": on small screens the number alone.
+  if (!placing) for (const item of items) {
+    const count = item.querySelector(".seat-count");
+    const [number, ...words] = count.textContent.split(" ");
+    count.replaceChildren(number, element("span", words.join(" "), "naval-afloat-words"));
+  }
+  strip.append(round, status);
   const boards = element("div", "", `naval-grids${placing ? " naval-placing" : ""}`);
   const own = boardGrid(view.own, false, element);
   const target = boardGrid(view.enemy, true, element, finished ? revealedFleet(view) ?? view.enemy : view.enemy);
@@ -90,7 +108,7 @@ export function render(view, { seat, canPlay, players }, play, element) {
       control.onclick = () => play(i);
     });
   }
-  const nodes = [status, boards];
+  const nodes = [strip, boards];
   if (placing && active) {
     const tools = element("div", "", "naval-tools");
     const rotate = element("button", "", "naval-rotate");

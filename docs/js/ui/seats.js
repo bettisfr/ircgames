@@ -44,3 +44,24 @@ export function seatRound(entries, arrow) {
   round.append(list, way);
   return { round, items };
 }
+
+// Which way play goes round a table for four: a curved arrow in each of the felt's
+// corners, the first named by label. Goes in the round; styles in games/cards/felt.css.
+export function turnWay(clockwise, label) {
+  return ["top-left", "top-right", "bottom-right", "bottom-left"].map(corner => {
+    const arrow = element("span", "", `turn-way turn-way-${corner} turn-way-${clockwise ? "clockwise" : "anticlockwise"}`);
+    arrow.title = label;
+    if (corner === "top-left") {
+      arrow.setAttribute("role", "img");
+      arrow.setAttribute("aria-label", label);
+    } else arrow.setAttribute("aria-hidden", "true");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M4 21C4 12 10 6 20 6M15 1.5 20 6 15 10.5");
+    svg.append(path);
+    arrow.append(svg);
+    return arrow;
+  });
+}

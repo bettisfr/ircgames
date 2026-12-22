@@ -5,10 +5,10 @@
 // Scala 40 (two decks and four jokers, 13 cards each): the first melds of a player
 //   must be worth 40 together (aces 11, or 1 in A-2-3; courts 10; a joker as the card
 //   it stands for); the top discard may be taken only to meld it in the same turn (so
-//   a player who has not opened takes it only to open with it), and may be put back
-//   if it cannot be used; once opened, a player attaches to any meld and takes back a
-//   joker by putting the card it stands for in its place. One wild card a meld; sets
-//   of different suits, at most four; runs with the ace low (A-2-3) or high (Q-K-A),
+//   a player who has not opened takes it only to open), so it cannot be taken when
+//   there is no way to use it, and may be put back; once opened, a player attaches to
+//   any meld and takes back a joker by putting the card it stands for in its place.
+//   One wild card a meld; sets of different suits, at most four; runs with the ace low (A-2-3) or high (Q-K-A),
 //   never round the corner. A hand closes by discarding the last card; the others pay
 //   what their cards are worth (a joker 25). At 101 a player is out; the last one in
 //   wins.
@@ -27,9 +27,10 @@
 //   king 10, three to seven 5), the burraco bonuses, 100 for closing, less the cards
 //   left in the hands and 100 for a pozzetto never taken; 2005 wins.
 import { decodeCards, isJoker, rankOf } from "../../js/cards/french-deck.js";
-import { attachToMeld, handPoints, isWildCard, meldDefaults, meldPoints, substituteWild, valueSchemes } from "../french/melds.js";
+import { attachToMeld, handPoints, isValidMeld, isWildCard, meldDefaults, meldPoints, substituteWild, valueSchemes } from "../french/melds.js";
 import { attachCards, discardCard, drawFromStock, handPenalties, layMelds, rummyDefaults, seatsInPlay,
   startRummy, substituteJoker, takeDiscard } from "../french/rummy.js";
+import { canUseDiscard } from "./take.js";
 
 export const KINDS = ["scala-40", "ramino", "burraco"];
 export const TOTAL_CARDS = 108;
@@ -112,9 +113,17 @@ function cardsOf(text, max = 40) {
 
 const ends = new Map([[undefined, undefined], ["l", "low"], ["h", "high"]]);
 
+// Whether this seat may take the discards, on the host's board or on the seat's view: in
+// Scala 40, only if the card can be used in this turn.
+export function mayTakeDiscard(kind, { hands, hand, melds, opened, discard }, seat) {
+  const { turn } = kindRules[kind];
+  return discard.length > 0 && (!turn.discardMustBeUsed || canUseDiscard({ hand: hand ?? hands[seat], melds, opened: opened[seat] }, discard.at(-1), turn));
+}
+
 // Applies a move of this seat, or returns null if the rules do not allow it. Moves:
 //   "stock" draw · "pile" take the discard (Burraco: the whole pile) · "back" put the
-//   discard taken back (Scala 40) · ["m", cards, …] lay new melds, each encoded cards ·
+//   discard taken back (Scala 40) · ["m", cards, …] lay new melds, each encoded cards (in a
+//   run's order, to say where its joker goes) ·
 //   ["a", meld, cards, "l"|"h"?] attach to a meld (a run's low or high end) ·
 //   ["w", meld, card] take a joker back with the card it stands for · ["d", card]
 //   discard · "deal" (the host, once a hand is over) the next hand.
@@ -138,6 +147,7 @@ export function applyMove(board, seat, move, hostSeat = 0) {
     return next;
   }
   if (move === "pile") {
+    if (!mayTakeDiscard(kind, board, seat)) return null;
     next = takeDiscard(board, seat, turn);
     if (next) next.last = [seat, "p", board.discard.length];
     return next;
@@ -159,7 +169,8 @@ export function applyMove(board, seat, move, hostSeat = 0) {
     const groups = rest.map(text => cardsOf(text, 14));
     if (groups.some(group => !group)) return null;
     if (isBurraco(kind) && groups.some(group => isSetOfTwos(group, turn.meld))) return null;
-    next = layMelds(board, seat, groups, turn);
+    // Cards sent in a run's order lie so: a joker at the end its player chose.
+    next = layMelds(board, seat, groups.map(cards => isValidMeld(cards, { ...turn.meld, ordered: true }) ? { cards, ordered: true } : cards), turn);
     if (!next) return null;
     if (!board.opened[seat]) next.openedOn[seat] = board.turns;
     if (isBurraco(kind)) {

@@ -4,7 +4,7 @@ A browser-based multiplayer game platform with IRC handling lobby and table mess
 
 The catalog also offers Briscola, Tressette, Rubamazzo and Asso pigliatutto in 1vs1 and 2vs2, Scopa in 1vs1, Scopone scientifico in 2vs2, and Traversone for four individual players. When joining a four-player team table, choose **Join Team A** or **Join Team B**. Seats 1 and 3 form Team A, and seats 2 and 4 form Team B. Before the game starts, any seated player can switch teams if the other side has an open seat.
 
-Scala 40 and Ramino have two- or four-player individual tables. Burraco has two-player and team tables. Texas Hold’em and five-card draw poker have two- or four-player individual tournaments, with elimination and increasing blinds or antes.
+Scala 40 and Ramino have two- or four-player individual tables. Burraco has two-player and team tables.
 
 ## Public test
 

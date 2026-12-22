@@ -1,3 +1,5 @@
+.naval-seats { width: min(100%, 56rem); margin-inline: auto; }
+.naval-seats:has(+ .naval-placing) { width: min(100%, 29rem); }
 .naval-grids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; width: min(100%, 56rem); margin-inline: auto; }
 .naval-grids.naval-placing { grid-template-columns: minmax(0, 1fr); width: min(100%, 29rem); }
 .naval-grid-wrap { min-width: 0; }
@@ -21,6 +23,7 @@
 .naval-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-block: .7rem; }
 .naval-hint { text-align: center; color: var(--muted); font-size: .85rem; margin: 0; }
 @media (width < 70rem) {
+  .naval-afloat-words { display: none; }
   .naval-grids { grid-template-columns: minmax(0, 1fr); width: min(100%, 28rem); }
   .naval-grids:not(.naval-placing) .naval-own { width: min(100%, 21rem); justify-self: center; }
 }

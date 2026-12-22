@@ -1,0 +1,102 @@
+/* The rummy games' felt: each side's melds in front of it, and between them the stock,
+   the discards and the pozzetti. The felt, the tags and their places for four are the
+   card tables' (games/cards: table.css, felt.css, seat-tag.css, players.css). */
+.rummy-hand { min-width: 0; }
+.card-team-table.rummy-felt { --rummy-pile: clamp(2.3rem, 11vw, 3rem); --french-meld-card: clamp(1.9rem, 9vw, 2.5rem); --tag-edge: calc(.85rem - 2px); min-height: 0; padding: 0; align-content: stretch; }
+.card-cross.rummy-board {
+  display: grid; grid-template: auto auto auto / minmax(0, 1fr); align-content: space-between; align-items: stretch; justify-items: stretch;
+  gap: .6rem; width: 100%; min-height: 19rem; padding: calc(var(--tag-row) + .25rem) .5rem;
+}
+.rummy-felt-four .card-cross.rummy-board { padding-inline: calc(var(--tag-side) + .25rem); }
+/* Two players: their tags at the top and at the bottom. */
+.rummy-felt:not(.rummy-felt-four) .card-cross .seat-list > li.seat-team:nth-child(2) { inset: var(--tag-top) auto auto 50%; transform: translateX(-50%); }
+.rummy-felt:not(.rummy-felt-four) .card-cross .seat-list > li:nth-child(even) .seat-count { transform: none; }
+.card-surface .seat-list > li.rummy-out { opacity: .55; }
+.card-surface .seat-list > li.rummy-out .seat-name { text-decoration: line-through; }
+
+.rummy-side { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; min-width: 0; }
+.rummy-zone { display: grid; align-content: start; gap: .35rem; min-width: 0; min-height: calc(var(--french-meld-card) * 106 / 76 + 1.6rem); }
+.rummy-zone-many { --french-meld-card: clamp(1.7rem, 7.5vw, 2.2rem); }
+.card-table-content .rummy-zone-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1rem .5rem; color: #d5deef; font-size: .74rem; line-height: 1.3; }
+.rummy-zone-name { color: #fff; }
+.rummy-zone.card-team-a .rummy-zone-name { color: #a9cdff; }
+.rummy-zone.card-team-b .rummy-zone-name { color: #ffd08a; }
+/* Partners sit across, so the name of the side whose melds these are is a label. */
+.rummy-felt-teams .rummy-zone-name { padding: 0 .6rem; border-radius: 999px; background: var(--panel); }
+.rummy-felt-teams .rummy-zone[class*="card-team-"] .rummy-zone-name { color: var(--team); }
+/* Two sides: the tags already name them, so a side with nothing to tell has no line. */
+.rummy-felt:not(.rummy-felt-four) .rummy-zone-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The piles: real cards, ringed in gold when they can be tapped. */
+.rummy-piles { display: flex; align-items: center; justify-content: center; gap: clamp(.7rem, 3vw, 1.6rem); min-width: 0; }
+.rummy-pile { position: relative; flex: none; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: .45rem; background: none; color: inherit; }
+.rummy-pile:disabled { opacity: 1; }
+.rummy-pile .french-card { width: var(--rummy-pile); }
+.rummy-stock > .french-card { box-shadow: 2px 2px 0 #dfe5f0, 3px 3px 0 #7787a8, 5px 5px 0 #dfe5f0, 6px 7px 12px #0007; }
+.rummy-pile:is(button):not(:disabled, [aria-disabled="true"]) { outline: 3px solid #ffc533; outline-offset: 3px; box-shadow: 0 0 1rem #ffc53399; }
+.rummy-pile:is(button):not(:disabled, [aria-disabled="true"]):hover { transform: translateY(-2px); box-shadow: 0 0 1.4rem #ffc533; }
+.rummy-pile:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.rummy-pile[aria-disabled="true"] { cursor: default; }
+.rummy-pile.rummy-drop { outline: 3px solid #ffc533; outline-offset: 3px; }
+.rummy-pile-count {
+  position: absolute; right: -.55rem; bottom: -.45rem; z-index: 2; display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding-inline: .25rem;
+  border-radius: 999px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1.5px var(--o), 0 .15rem .4rem #0005;
+  font-size: .74rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.rummy-pile-empty { display: block; box-sizing: border-box; width: var(--rummy-pile); aspect-ratio: 76 / 106; border: 1px dashed #d3def099; border-radius: .45rem; background: #10193324; }
+.rummy-discards { flex: 0 1 auto; }
+.rummy-discard-cards { display: flex; min-width: 0; }
+.rummy-discard-card { flex: 0 1 calc(var(--rummy-pile) * .42); min-width: 0; }
+.rummy-discard-card:last-child { flex: none; }
+.rummy-discard-card > .french-card { max-width: none; }
+.rummy-pozzetti { display: grid; justify-items: center; }
+.rummy-pozzetti > :is(.french-card, .rummy-pile-empty) { grid-area: 1 / 1; }
+.rummy-pozzetti > .french-card + .french-card { transform: rotate(90deg) scale(.96); }
+.rummy-pozzetti:has(.french-card + .french-card) { margin-inline: .6rem; }
+.rummy-pile-label { position: absolute; bottom: -.5rem; z-index: 2; padding: 0 .45rem; border-radius: 999px; background: #17243d; color: #e6ecf8; font-size: .64rem; font-weight: 700; line-height: 1.5; }
+
+/* The end of a hand. */
+.rummy-outcome { width: 100%; }
+.rummy-table.card-deal-results .card-deal-table th:first-child { width: 34%; }
+.rummy-left { --french-meld-card: clamp(1.9rem, 9vw, 2.6rem); }
+.rummy-left h3 { margin: 0; font-size: .9rem; }
+.rummy-left-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: .6rem; font-size: .85rem; }
+.rummy-left-row > strong { overflow: hidden; color: var(--team, var(--text)); text-overflow: ellipsis; white-space: nowrap; }
+.rummy-next { width: 100%; }
+.rummy-wait { text-align: center; }
+
+@media (width < 70rem) {
+  /* The chat's button is on the felt's lower corner. */
+  .card-cross.rummy-board { padding-bottom: calc(var(--tag-row) + .9rem); }
+  .rummy-felt-four .rummy-side { gap: .3rem; }
+  .rummy-felt-four .french-meld-list { gap: .4rem; }
+  .rummy-felt-four { --french-meld-card: clamp(1.6rem, 7vw, 2.4rem); }
+  .rummy-left-row { grid-template-columns: 5rem minmax(0, 1fr); }
+  .rummy-table.card-deal-results .card-deal-table th:first-child { width: 28%; }
+  .rummy-table.card-deal-results .card-deal-table th[scope="col"] { padding-inline: .1rem .3rem; font-size: .74rem; }
+}
+@media (min-width: 70rem) {
+  .card-team-table.rummy-felt { --rummy-pile: clamp(3rem, 8svh, 4.4rem); --french-meld-card: clamp(2.7rem, 6.4svh, 3.6rem); --tag-edge: calc(.95rem - 2px); }
+  .card-cross.rummy-board { min-height: clamp(20rem, 100svh - 29.2rem, 34rem); }
+  .rummy-zone-many { --french-meld-card: clamp(2.3rem, 5svh, 2.9rem); }
+}
+
+/* Scala 40 and Ramino: fewer melds than Burraco and one open discard, so larger cards;
+   smaller again for a player with many melds. */
+.card-team-table.rummy-felt-roomy { --rummy-pile: clamp(2.8rem, 14vw, 3.8rem); --french-meld-card: clamp(2.4rem, 12.5vw, 3.4rem); }
+.card-team-table.rummy-felt-roomy.rummy-felt-four { --french-meld-card: clamp(1.8rem, 9vw, 2.8rem); }
+.rummy-felt-roomy .rummy-zone-many { --french-meld-card: clamp(1.8rem, 9vw, 2.6rem); }
+.rummy-felt-roomy:not(.rummy-felt-four) .rummy-zone { min-height: calc(var(--french-meld-card) * 106 / 76); }
+@media (min-width: 70rem) {
+  .card-team-table.rummy-felt-roomy { --rummy-pile: clamp(3.4rem, 9svh, 5.6rem); --french-meld-card: clamp(3.4rem, 9svh, 5.6rem); }
+  .card-team-table.rummy-felt-roomy.rummy-felt-four { --french-meld-card: clamp(3rem, 7.1svh, 4rem); }
+  .rummy-felt-roomy .rummy-zone-many { --french-meld-card: clamp(2.8rem, 6.4svh, 3.6rem); }
+  .rummy-felt-roomy.rummy-felt-four .rummy-zone-many { --french-meld-card: clamp(2.5rem, 5.6svh, 3.2rem); }
+}
+
+/* A card in flight (motion.js), over the page. */
+.rummy-flight { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.rummy-flying { position: absolute; }
+.rummy-flying > .french-card { box-shadow: 0 .5rem 1rem #0008; }
+.rummy-pile .rummy-discard-under { position: absolute; inset: 0 auto auto 0; }
+.rummy-discard-under + .rummy-discard-card { position: relative; }

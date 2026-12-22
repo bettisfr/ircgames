@@ -42,15 +42,13 @@ export function joker(red = true, copy = 0) {
 
 // n decks of 52 with jokers in all (at most two a deck: the first deck's red and black
 // joker, then the second deck's, …), in order. Scala 40 and Burraco: decks(2, 4), 108.
-// A stripped deck (Italian five-card poker): only ranks from lowestRank up, and aces.
-export function decks(n = 1, jokers = 0, { lowestRank = 2 } = {}) {
+export function decks(n = 1, jokers = 0) {
   if (!Number.isInteger(n) || n < 1 || n > MAX_DECKS) throw new RangeError("1 to 4 decks");
   if (!Number.isInteger(jokers) || jokers < 0 || jokers > 2 * n) throw new RangeError("At most two jokers a deck");
   const cards = [];
   for (let copy = 0; copy < n; copy++) {
     for (let index = 0; index < 52; index++) {
-      const rank = index % 13 + 1;
-      if (rank === 1 || rank >= lowestRank) cards.push(copy * FACES + index);
+      cards.push(copy * FACES + index);
     }
   }
   for (let index = 0; index < jokers; index++) cards.push(joker(index % 2 === 0, Math.floor(index / 2)));

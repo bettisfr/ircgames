@@ -51,10 +51,8 @@ Agreed on 2026-12-20. Implement the games in the order listed within each group;
 1. [x] Scala 40
 2. [x] Ramino
 3. [x] Burraco
-4. [x] Texas Hold’em
-5. [x] Poker classico
 
-Build shared French-deck support, including jokers and distinct copies of cards for games using multiple decks. Reuse hand ordering and combination controls across Scala 40, Ramino and Burraco, and betting controls across the two poker games. Define the exact rules and variants before implementing each title.
+Build shared French-deck support, including jokers and distinct copies of cards for games using multiple decks. Reuse hand ordering and combination controls across Scala 40, Ramino and Burraco. Define the exact rules and variants before implementing each title.
 
 ### Expert RL bots
 
@@ -62,6 +60,6 @@ Every new game's `expert` bot level must be backed by reinforcement learning (se
 
 - **Board and tile games:** add `expert` RL bots for Domino, Nine Men's Morris (Mulino) and Battleship (Battaglia navale).
 - **Italian-deck card games:** replace the heuristic-search `expert` in Traversone, Rubamazzo and Asso pigliatutto with RL-backed `expert` policies.
-- **French-deck card games:** include RL-backed `expert` bots for Scala 40, Ramino, Burraco, Texas Hold’em and Poker classico.
+- **French-deck card games:** include RL-backed `expert` bots for Scala 40, Ramino and Burraco.
 
 See the [README](README.md) for the local setup and acceptance test.

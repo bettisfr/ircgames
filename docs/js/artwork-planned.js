@@ -3,7 +3,6 @@ import { createFrenchCard } from "./cards/french.js";
 import { dominoTile } from "../games/domino/piece.js";
 import { millPiece, millBoard } from "../games/mill/piece.js";
 import { fleet, fleetShip, navalBoard, navalMarker } from "../games/battleship/piece.js";
-import { pokerChip, pokerButton } from "../games/poker/piece.js";
 
 function sample(node, caption, className = "") {
   const figure = element("figure", "", `artwork-piece ${className}`.trim());
@@ -39,16 +38,6 @@ export function renderPlannedArtwork() {
   const markers = document.querySelector("#naval-markers");
   markers.append(sample(navalMarker(), "Miss"), sample(navalMarker(true), "Hit"), sample(fleetShip("destroyer", true), "Sunk", "artwork-sunk-example"));
 
-  const poker = document.querySelector("#poker-pieces");
-  for (const value of [1, 5, 25, 100, 500]) poker.append(sample(pokerChip(value), String(value)));
-  for (const label of ["D", "SB", "BB"]) {
-    const node = pokerButton(label);
-    poker.append(sample(node, node.getAttribute("aria-label")));
-  }
-  const community = document.querySelector("#poker-community");
-  for (const [index, [suit, rank]] of [["hearts", 10], ["clubs", 10], ["spades", 2], ["diamonds", 13], ["spades", 1]].entries()) {
-    community.append(sample(createFrenchCard(suit, rank), index < 3 ? "Flop" : index === 3 ? "Turn" : "River", "deck-card"));
-  }
   const combinations = document.querySelector("#card-combinations");
   for (const [label, cards] of [
     ["Run", [["spades", 8], ["spades", 9], ["spades", 10]]],

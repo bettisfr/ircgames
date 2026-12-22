@@ -4,10 +4,12 @@
 //    (Scala 40 and Ramino: its top card; Burraco: all of it), discard size, melds,
 //    opened (a bit a seat), the discard taken this turn, scores, dealer, deal number,
 //    seats out (a bit a seat), last move, the hand's summary once over, pozzetti
-//    (Burraco: [left, taken by side, a bit each]; else 0), the match's winner]
+//    (Burraco: [left, taken by side, a bit each]; else 0), the match's winner, the backs
+//    in sight (the first card of the stock, then of each pozzetto left: a bit each, set
+//    if it is of the second deck, whose back is red)]
 // Cards travel as french-deck.js's encodeCards text; a meld as its owner's digit and
 // its cards in table order (a run from its low end), which read back as one meld.
-import { decodeCards, encodeCards, validCards } from "../../js/cards/french-deck.js";
+import { copyOf, decodeCards, encodeCards, validCards } from "../../js/cards/french-deck.js";
 import { meldReadings, validMeld } from "../french/melds.js";
 import { isBurraco, KINDS, kindRules, meldOptions, sideCount, TOTAL_CARDS } from "./rules.js";
 
@@ -45,11 +47,12 @@ export function privateView(board, seat) {
     board.melds.map(encodeViewMeld), bits(board.opened),
     board.taken === null ? "" : encodeCards([board.taken]), board.scores, board.dealer, board.number, bits(board.out),
     board.last, summary, burraco ? [board.pozzetti.length, bits(board.pozzettoTaken)] : 0, board.champion,
+    bits([board.stock, ...(burraco ? board.pozzetti : [])].map(pile => pile.length > 0 && copyOf(pile[0]) === 1)),
   ];
 }
 
 const fields = ["turn", "phase", "sizes", "hand", "stock", "discard", "discardCount", "melds", "opened", "taken",
-  "scores", "dealer", "number", "out", "last", "summary", "pozzetti", "champion"];
+  "scores", "dealer", "number", "out", "last", "summary", "pozzetti", "champion", "backs"];
 export const isView = board => Array.isArray(board);
 
 // A view, by name and decoded: cards as ids, melds as melds.js melds with their owner.
@@ -57,6 +60,7 @@ export function readView(kind, view) {
   const raw = Object.fromEntries(fields.map((field, index) => [field, view[index]]));
   const seats = raw.sizes.length;
   const burraco = isBurraco(kind);
+  const [stockRed, ...pozzettiRed] = flags(raw.backs, 1 + (burraco ? raw.pozzetti[0] : 0));
   const summary = raw.summary && (burraco
     ? { closer: raw.summary[0], tally: raw.summary[1].map(([points, clean, dirty, close, pozzetto, hand, total]) =>
       ({ points, clean, dirty, close, pozzetto, hand, total })), hands: raw.summary[2].map(decodeCards) }
@@ -67,8 +71,8 @@ export function readView(kind, view) {
     melds: raw.melds.map(text => decodeViewMeld(text, kind, sideCount(kind, seats))),
     opened: flags(raw.opened, seats), taken: raw.taken ? decodeCards(raw.taken)[0] : null,
     scores: raw.scores, dealer: raw.dealer, number: raw.number, out: flags(raw.out, seats), last: raw.last,
-    summary, over: raw.summary !== null, champion: raw.champion,
-    pozzetti: burraco ? { left: raw.pozzetti[0], taken: flags(raw.pozzetti[1], 2) } : null,
+    summary, over: raw.summary !== null, champion: raw.champion, stockRed,
+    pozzetti: burraco ? { left: raw.pozzetti[0], red: pozzettiRed, taken: flags(raw.pozzetti[1], 2) } : null,
   };
 }
 
@@ -99,7 +103,7 @@ function validSummary(kind, value, count) {
 export function validView(kind, view, seat, count) {
   if (!KINDS.includes(kind) || !Array.isArray(view) || view.length !== fields.length || ![2, 4].includes(count)) return false;
   const [turn, phase, sizes, hand, stock, discard, discardCount, melds, opened, taken, scores, dealer, number, out, last,
-    summary, pozzetti, champion] = view;
+    summary, pozzetti, champion, backs] = view;
   const burraco = isBurraco(kind);
   const sides = sideCount(kind, count);
   if (!Array.isArray(sizes) || sizes.length !== count || !sizes.every(size => Number.isInteger(size) && size >= 0 && size <= TOTAL_CARDS)
@@ -118,6 +122,7 @@ export function validView(kind, view, seat, count) {
   if (burraco ? !(Array.isArray(pozzetti) && pozzetti.length === 2 && [0, 1, 2].includes(pozzetti[0])
     && Number.isInteger(pozzetti[1]) && pozzetti[1] >= 0 && pozzetti[1] < 4
     && pozzetti[0] + Number(Boolean(pozzetti[1] & 1)) + Number(Boolean(pozzetti[1] & 2)) === 2) : pozzetti !== 0) return false;
+  if (!Number.isInteger(backs) || backs < 0 || backs >= 2 << (burraco ? pozzetti[0] : 0) || (!stock && backs & 1)) return false;
   const decoded = melds.map(text => decodeViewMeld(text, kind, sides));
   if (decoded.some(meld => !meld)) return false;
   // Every card seen once, and all of them accounted for.

@@ -15,7 +15,7 @@ import { collectTrick, flyDrawnCards } from "./motion.js";
 import { accusiList } from "./declarations.js";
 import { callMeaning, callName, callsFor } from "./parlate.js";
 import { dealTable } from "./deal-table.js";
-import { seatRound } from "../../js/ui/seats.js";
+import { seatRound, turnWay } from "../../js/ui/seats.js";
 import { t } from "../../js/i18n.js";
 import { desktopViewport } from "../../js/ui/layout.js";
 import { perPlayerKinds } from "./scoring.js";
@@ -178,7 +178,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       if (!perPlayer) colorResult(item, ownSide, taker % 2);
     }
   });
-  if (fourSeats) round.classList.add("card-seats-cross");
+  if (fourSeats) {
+    round.classList.add("card-seats-cross");
+    round.append(...turnWay(false, t("table.anticlockwise")));
+  }
   const showingResults = breakdown && !taking && !finalDiscard;
   if (showingResults) body.classList.add("card-deal-results");
   matchHeader.append(status);
