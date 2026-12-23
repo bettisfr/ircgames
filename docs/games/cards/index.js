@@ -8,6 +8,7 @@ import { cardNetPolicy } from "./card-net.js";
 import * as tressetteBots from "./tressette-bot.js";
 import * as scopaBots from "./scopa-bot.js";
 import * as traversoneBots from "./traversone-bot.js";
+import { expertPolicy as traversoneExpert } from "./traversone-net.js";
 import { traversoneTargets } from "./traversone.js";
 import { emptyScores } from "./scoring.js";
 import { searchExpert } from "./experts.js";
@@ -39,12 +40,14 @@ const levels = {
     expert: searchExpert("scopa", 1000) },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
     expert: searchExpert("scopone", 4000) },
-  // Rubamazzo, asso pigliatutto and traversone have no expert until a network is trained
+  // Rubamazzo and asso pigliatutto have no expert until a network is trained
   // for them: strong with more time won no more games (docs/bots.html).
   rubamazzo: { easy: rubamazzoBots.easyPolicy, medium: rubamazzoBots.mediumPolicy, strong: rubamazzoBots.strongPolicy },
   "asso-pigliatutto": { easy: scopaBots.assoBots.easyPolicy, medium: scopaBots.assoBots.mediumPolicy,
     strong: scopaBots.assoBots.strongPolicy },
-  traversone: { easy: traversoneBots.easyPolicy, medium: traversoneBots.mediumPolicy, strong: traversoneBots.strongPolicy },
+  traversone: { easy: traversoneBots.easyPolicy, medium: traversoneBots.mediumPolicy, strong: traversoneBots.strongPolicy,
+    // A network too (traversone-net.js), which answers at once.
+    expert: traversoneExpert },
 };
 
 // Games with rules of their own (rubamazzo.js, asso.js): how a deal starts and a move applies.

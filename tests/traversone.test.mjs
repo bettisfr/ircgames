@@ -6,6 +6,7 @@ import { privateView, readView, validBoard, validView } from "../docs/games/card
 import { cappottoBreakdown, dealRows, lowest, matchOver } from "../docs/games/cards/traversone.js";
 import { botLevels } from "../docs/js/table/bots.js";
 import * as bots from "../docs/games/cards/traversone-bot.js";
+import { expertPolicy } from "../docs/games/cards/traversone-net.js";
 import { createWorld, seat } from "./support/world.mjs";
 
 const game = games.traversone;
@@ -24,7 +25,7 @@ test("traversone is one mode of four players, each for themselves, with a target
   assert.deepEqual(game.options.map(option => [option.id, option.choices, option.default]), [["target", [0, 21, 31, 41], 21]]);
   assert.deepEqual(cardRules("traversone", { target: 31 }), { target: 31 });
   assert.deepEqual(cardRules("traversone", { target: 99, accusi: "always" }), { target: 21 });
-  assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong"]);
+  assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong", "expert"]);
 });
 
 test("ten cards each, no stock, no trump and no declarations", () => {
@@ -159,7 +160,7 @@ test("medium ducks under the trick and throws its points when it cannot follow",
 });
 
 test("every bot plays whole deals legally", async () => {
-  const policies = { easy: bots.easyPolicy, medium: bots.mediumPolicy, strong: bots.strongPolicy };
+  const policies = { easy: bots.easyPolicy, medium: bots.mediumPolicy, strong: bots.strongPolicy, expert: expertPolicy };
   for (const level of Object.keys(policies)) {
     let board = game.initial({ seats: 4, starter: 0 });
     while (!board.breakdown) {

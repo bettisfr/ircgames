@@ -59,7 +59,7 @@ Build shared French-deck support, including jokers and distinct copies of cards 
 Every new game's `expert` bot level must be backed by reinforcement learning (self-play trained neural networks in `rl/`, matching the pattern used for Briscola, Tressette, Scopa and Scopone) rather than heuristic-only search:
 
 - **Board and tile games:** add `expert` RL bots for Domino, Nine Men's Morris (Mulino) and Battleship (Battaglia navale).
-- **Italian-deck card games:** replace the heuristic-search `expert` in Traversone, Rubamazzo and Asso pigliatutto with RL-backed `expert` policies.
+- **Italian-deck card games:** add RL-backed `expert` policies for Rubamazzo and Asso pigliatutto (Traversone has its own, `rl/traversone.py`).
 - **French-deck card games:** include RL-backed `expert` bots for Scala 40, Ramino and Burraco.
 
 See the [README](README.md) for the local setup and acceptance test.

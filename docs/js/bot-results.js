@@ -1,5 +1,5 @@
 // Written by rl/bench_report.mjs: each level's score, in %, against the level below.
-export const updated = "23/12/2026, 08:45";
+export const updated = "23/12/2026, 16:17";
 export const results = [
   {"game":"briscola","seats":2,"a":"easy","b":"random","score":78.3,"games":2000,"earlier":true,"margin":1.8},
   {"game":"briscola","seats":2,"a":"medium","b":"easy","score":69.6,"games":2000,"earlier":true,"margin":2},
@@ -45,7 +45,7 @@ export const results = [
   {"game":"checkers","seats":2,"a":"easy","b":"random","score":97.4,"games":800,"margin":1.1,"ms":0,"max":3},
   {"game":"checkers","seats":2,"a":"medium","b":"easy","score":98.8,"games":800,"margin":0.7,"cut":4,"ms":2,"max":19},
   {"game":"go","seats":2,"a":"easy","b":"random","score":98.5,"games":800,"margin":0.8,"ms":0,"max":2},
-  {"game":"traversone","seats":4,"a":"strong","b":"medium","score":56.7,"games":504,"margin":3.4,"ms":90,"max":256},
+  {"game":"traversone","seats":4,"a":"strong","b":"medium","score":59.5,"games":2904,"margin":1.4,"ms":69,"max":256},
   {"game":"mill","seats":2,"a":"easy","b":"random","score":99.9,"games":800,"margin":0.1,"ms":0,"max":4},
   {"game":"mill","seats":2,"a":"medium","b":"easy","score":100,"games":800,"margin":0.8,"ms":4,"max":135},
   {"game":"rubamazzo","seats":2,"a":"easy","b":"random","score":62.8,"games":800,"margin":3,"ms":0,"max":2},
@@ -88,6 +88,7 @@ export const results = [
   {"game":"go","seats":2,"a":"strong","b":"medium","score":73.2,"games":608,"margin":3.4,"cut":2,"ms":1715,"max":1955},
   {"game":"chess","seats":2,"a":"medium","b":"easy","score":98.1,"games":616,"margin":1,"cut":1,"ms":309,"max":811},
   {"game":"go","seats":2,"a":"medium","b":"easy","score":99.5,"games":616,"margin":0.5,"ms":481,"max":589},
+  {"game":"traversone","seats":4,"a":"expert","b":"strong","score":53.2,"games":2400,"margin":1.6,"ms":0,"max":89},
 ];
 // The Oracle (it sees every hand, not the stock) against Strong: a reference, no bot of the site.
 export const oracles = [
@@ -106,6 +107,6 @@ export const oracles = [
   {"game":"scopa","seats":2,"a":"oracle","b":"strong","score":69.7,"games":800,"margin":2.4,"ms":129},
   {"game":"scopone","seats":4,"a":"oracle","b":"strong","score":82.3,"games":800,"margin":2.2,"ms":617},
   {"game":"traversone","seats":4,"a":"oracle","b":"strong","score":65.8,"games":400,"margin":3.9,"ms":1129},
-  {"game":"tressette","seats":2,"a":"oracle","b":"strong","score":76.5,"games":800,"margin":2.6,"ms":771},
+  {"game":"tressette","seats":2,"a":"oracle","b":"strong","score":85.6,"games":800,"margin":2.2,"ms":1134},
   {"game":"tressette","seats":4,"a":"oracle","b":"strong","score":69.5,"games":400,"margin":3.7,"ms":406},
 ];

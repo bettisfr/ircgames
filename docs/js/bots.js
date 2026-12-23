@@ -70,7 +70,8 @@ const report = [
   ["asso-pigliatutto", "Asso pigliatutto", [2, 4], {
     easy: thumbs(slipping), medium: thumbs("Le regole pratiche della Scopa, con l’asso che prende tutto."), strong: imagined() }],
   ["traversone", "Traversone", [4], {
-    easy: thumbs(slipping), medium: thumbs("Regole pratiche per evitare le prese che costano."), strong: imagined() }],
+    easy: thumbs(slipping), medium: thumbs("Regole pratiche per evitare le prese che costano."), strong: imagined(),
+    expert: [NET, "Rete addestrata giocando contro sé stessa. Risposta immediata."] }],
   ["scala-40", "Scala 40", [2, 4], {
     easy: thumbs(slipping),
     medium: thumbs("Cala appena può, attacca e scarta la carta più alta. Pesca sempre dal mazzo."),

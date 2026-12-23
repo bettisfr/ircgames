@@ -50,7 +50,7 @@ for (const path of process.argv.slice(2).filter(existsSync)) {
   }
 }
 // Levels measured and then taken off the site.
-const gone = ({ game, a }) => a === "expert" && ["rubamazzo", "asso-pigliatutto", "traversone"].includes(game);
+const gone = ({ game, a }) => a === "expert" && ["rubamazzo", "asso-pigliatutto"].includes(game);
 for (const { game, seats, a, b, pairs, cut, stats } of [...matches.values()].filter(match => !gone(match))) {
   const n = pairs.length, mean = pairs.reduce((x, y) => x + y, 0) / n;
   const deviation = Math.sqrt(pairs.reduce((x, y) => x + (y - mean) ** 2, 0) / Math.max(1, n - 1) / n);
