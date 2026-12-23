@@ -41,7 +41,7 @@ def make_table(browser, title):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("websocket", lambda socket: socket.on("framereceived", lambda frame: frames.append(frame)))
         page.goto(URL)
-        page.get_by_label("Nickname").fill(name)
+        page.get_by_label("Your name at the table").fill(name)
         page.get_by_role("button", name="Save").click()
         page.get_by_role("link", name=re.compile(f"^{title}\\b")).click()
         expect(page.get_by_text("Connected", exact=True)).to_be_visible(timeout=20000)
@@ -51,6 +51,10 @@ def make_table(browser, title):
     host.get_by_role("button", name="Create").click()
     guest.locator(".rooms li").filter(has_text=names[0]).get_by_role("button", name="Enter").click(timeout=20000)
     host.get_by_role("button", name="Start").click()
+    # Who starts is drawn: the first player comes first, on either screen.
+    expect(host.locator(".game-status.your-turn, .game-status.waiting-turn")).to_have_count(1, timeout=20000)
+    if host.locator(".game-status.waiting-turn").count():
+        host, guest = guest, host
     return host, guest, contexts, errors, frames
 
 
@@ -103,8 +107,8 @@ def othello_moves(host, guest, _frames):
 
 
 def go_moves(host, guest, frames):
-    expect(host.locator(".go-point")).to_have_count(361, timeout=20000)
-    expect(host.locator(".go-star")).to_have_count(9)
+    expect(host.locator(".go-point")).to_have_count(81, timeout=20000)
+    expect(host.locator(".go-star")).to_have_count(5)
     for index, (coordinate, color) in enumerate([("E5", "Black"), ("F5", "White"), ("E6", "Black"), ("F6", "White")]):
         current = [host, guest][index % 2]
         current.get_by_role("button", name=f"Point {coordinate}", exact=True).click(timeout=20000)

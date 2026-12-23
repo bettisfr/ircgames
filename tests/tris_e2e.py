@@ -20,7 +20,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
         if name:
-            page.get_by_label("Nickname").fill(name)
+            page.get_by_label("Your name at the table").fill(name)
             page.get_by_role("button", name="Save").click()
         page.get_by_role("link", name="Tic-tac-toe").click()
         assert not page.evaluate("location.search")
@@ -33,7 +33,10 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         expect(page.get_by_role("link", name=name)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
+    host.locator("#settings > summary").click()
     host.get_by_role("button", name="Light theme").click()
+    host.keyboard.press("Escape")
+    creator = host
     expect(host.locator("html")).to_have_attribute("data-theme", "light")
 
     if reload_and_leave:
@@ -48,7 +51,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     expect(host.get_by_role("button", name="Start")).to_be_disabled()
 
     def join():
-        guest.get_by_role("button", name="Enter", exact=True).click(timeout=15000)
+        guest.get_by_role("button", name=f"Enter table hosted by {names[0]}").click(timeout=15000)
         for page in (host, guest):
             expect(page.get_by_text("1vs1 · 2/2 players")).to_be_visible()
 
@@ -57,6 +60,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         guest.get_by_role("button", name="Leave table").click()
         expect(host.get_by_role("button", name="Start")).to_be_disabled()
         join()
+        guest.get_by_role("button", name="Open the table chat").click()   # on a phone the chat is a sheet
         for author, reader, text in [(host, guest, "Good luck!"), (guest, host, "You too!")]:
             author.get_by_role("textbox", name="Message").fill(text)
             author.get_by_role("button", name="Send").click()
@@ -64,7 +68,13 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
             expect(message).to_be_visible()
             expect(message.locator("time")).to_have_text(re.compile(r"^\d{2}:\d{2}:\d{2}$"))
             expect(author.get_by_role("log").locator("li").filter(has_text=text).locator("time")).to_be_visible()
+        guest.get_by_role("button", name="Close").click()
     host.get_by_role("button", name="Start").click()
+    # Who starts is drawn: from here on the host is whoever moves first.
+    expect(host.locator(".cell")).to_have_count(9)
+    if host.locator(".hourglass").count():
+        host, guest = guest, host
+        names.reverse()
     expect(host.get_by_text("You start (X)", exact=True)).to_be_visible()
     expect(guest.get_by_text(f"{names[0]} starts (X)", exact=True)).to_be_visible()
     expect(guest.locator(".hourglass")).to_be_visible()
@@ -102,13 +112,13 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
             expect(host.locator(".hourglass")).to_be_visible()
         if reload_and_leave and turn in (0, 1):
             recovering = guest if turn == 0 else host
-            if turn == 0:
-                saved = json.loads(guest.evaluate("sessionStorage.getItem('room')"))
+            if recovering != creator:   # the table's state is kept by its creator alone
+                saved = json.loads(recovering.evaluate("sessionStorage.getItem('room')"))
                 assert saved["state"] is None
             recovering.reload()
             expect(recovering.get_by_role("button", name=f"Square {index}, {mark}")).to_have_attribute("aria-current", "true")
-            if recovering == host:
-                expect(host.locator("html")).to_have_attribute("data-theme", "light")
+            if recovering == creator:
+                expect(creator.locator("html")).to_have_attribute("data-theme", "light")
 
     for page in (host, guest):
         expect(page.get_by_text(result, exact=True)).to_be_visible()
