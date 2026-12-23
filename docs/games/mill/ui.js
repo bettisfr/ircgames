@@ -1,5 +1,5 @@
 import { t } from "../../js/i18n.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { millBoard, millPiece, millPoints } from "./piece.js";
 import { count, colors, finished, legalMoves, markForSeat, relocate, result, seatForColor, sameMove, turn,
   drawLimit, slideAnimationMs, placementAnimationMs, captureAnimationMs, captureMoveAnimationMs, moveAnimationMs } from "./rules.js";
@@ -61,7 +61,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   const opening = state.reserve.every(value => value === 9);
   let message;
   if (winner === "draw") message = t("play.draw");
-  else if (winner !== null) message = t("play.wins", { name: players[seatForColor(winner, starter)], mark: colorName(winner) });
+  else if (winner !== null) message = winText(seat, seatForColor(winner, starter), t("play.wins", { name: players[seatForColor(winner, starter)], mark: colorName(winner) }));
   else if (active === seat) message = t(opening ? "play.youStart" : "play.yourTurn", { mark: colorName(state.color) });
   else message = t(opening ? "play.theyStart" : "play.theirTurn", { name: players[active], mark: colorName(state.color) });
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : active !== null ? " your-turn" : ""}`);

@@ -3,7 +3,7 @@ import { Chess, DEFAULT_POSITION } from "./vendor/chess.js/engine.mjs";
 import { chessPiece } from "./piece.js";
 import { button as controlButton, labelWithIcon } from "../../js/ui/controls.js";
 import { t } from "../../js/i18n.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { animationMs, claimPrefix, claimReason, halfMoves, movePattern, nextState, notation, outcome,
   seatColor, startingColors, turn } from "./rules.js";
 
@@ -119,9 +119,10 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   const reason = outcome(state, engine);
   // The side not to move has won (by checkmate; the other outcomes are draws).
   const winnerColor = engine.turn() === "w" ? "b" : "w";
-  const result = reason && t(`chess.outcome.${reason}`, {
-    winner: colorName(winnerColor), name: players[winnerColor === "w" ? starter : 1 - starter],
-  });
+  const winnerSeat = winnerColor === "w" ? starter : 1 - starter;
+  const result = reason && (reason === "checkmate"
+    ? `${winText(seat, winnerSeat, t("play.wins", { mark: colorName(winnerColor), name: players[winnerSeat] }))} ${t("chess.outcome.checkmate")}`
+    : t(`chess.outcome.${reason}`));
   const watching = result === null && active !== seat;
   const color = colorName(engine.turn());
   const inCheck = engine.isCheck();

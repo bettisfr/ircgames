@@ -92,14 +92,14 @@
 .chess-promotion-preview { box-shadow: inset 0 0 0 3px var(--chess-last-move); }
 .chess-coord {
   position: absolute;
-  font-size: clamp(.5rem, 1.6vw, .7rem);
+  font-size: clamp(.65rem, 1.6vw, .7rem);
   font-weight: 700;
   line-height: 1;
   opacity: .8;
   pointer-events: none;
 }
-.chess-coord-rank { top: .2rem; left: .22rem; }
-.chess-coord-file { right: .22rem; bottom: .2rem; }
+.chess-coord-rank { top: .12rem; left: .14rem; }
+.chess-coord-file { right: .14rem; bottom: .12rem; }
 .chess-captures {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

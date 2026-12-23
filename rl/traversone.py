@@ -199,10 +199,10 @@ def match(net, other, n, d):
     return f"{100 * share:.1f}% ({ours.float().mean().item() / 2:.2f} v {others.float().mean().item() / 2:.2f})"
 
 
-def export(net, path):
+def export(net, path, features=FEATURES):
     layers = [{"w": [[round(v, 5) for v in row] for row in layer.weight.tolist()], "b": [round(v, 5) for v in layer.bias.tolist()]}
               for layer in net if isinstance(layer, nn.Linear)]
-    path.with_suffix(".tmp").write_text(json.dumps({"features": FEATURES, "layers": layers}, separators=(",", ":")))
+    path.with_suffix(".tmp").write_text(json.dumps({"features": features, "layers": layers}, separators=(",", ":")))
     path.with_suffix(".tmp").rename(path)
 
 

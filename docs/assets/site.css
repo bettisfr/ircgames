@@ -785,11 +785,19 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   .table-open .room-teams > button { flex: 1; }
 }
 @media (min-width: 70rem) {
-  /* Wide screens: two columns, the picture, the rules and the new table at the left,
-     the open tables at the right. */
+  /* Wide screens: the picture as a band over two columns, the rules and the new table at
+     the left, the open tables beside them, how to play under both. */
   #screen:has(.table-create) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 2rem; align-items: start; }
-  #screen:has(.table-create) > :is(.game-entry-art, .table-pick, .table-create, .table-rules) { grid-column: 1; }
-  #screen:has(.table-create) > .table-open { grid-column: 2; grid-row: 1 / span 4; margin-top: 1.15rem; }
+  #screen:has(.table-create) > :is(.table-pick, .table-create) { grid-column: 1; }
+  #screen:has(.table-create) > :is(.game-entry-art, .table-rules) { grid-column: 1 / -1; }
+  #screen:has(.table-create) > .game-entry-art { grid-row: 1; height: clamp(8rem, 20svh, 14rem); aspect-ratio: auto; }
+  #screen:has(.table-create) > .table-pick { grid-row: 2; }
+  #screen:has(.table-create) > .table-create { grid-row: 3; }
+  #screen:has(.table-create) > .table-rules { grid-row: 4; }
+  #screen:has(.table-create) > .table-open {
+    grid-column: 2; grid-row: 2 / span 2; align-self: stretch;
+    padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--field);
+  }
 }
 /* The rules picked for a new table. */
 .table-options { display: grid; gap: .7rem; margin-top: .9rem; min-width: 0; }

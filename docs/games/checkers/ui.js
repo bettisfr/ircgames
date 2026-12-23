@@ -1,6 +1,6 @@
 // Italian checkers interface: board, pieces, captures, draw controls and hop animation.
 import { button as controlButton } from "../../js/ui/controls.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { t } from "../../js/i18n.js";
 import { markForSeat, hopAnimationMs, canRequestCount, checkersMoves, colorOf, king, pieceColors, position,
   finished, result, samePath, seatForColor, squareAt, start, turn } from "./rules.js";
@@ -60,7 +60,7 @@ function statusNode(state, seat, starter, players, element) {
   const opening = state.squares === start && state.color === 0;
   let message;
   if (winner === "draw") message = t("play.draw");
-  else if (winner !== null) message = t("play.wins", { name: players[seatForColor(winner, starter)], mark: colorName(winner) });
+  else if (winner !== null) message = winText(seat, seatForColor(winner, starter), t("play.wins", { name: players[seatForColor(winner, starter)], mark: colorName(winner) }));
   else if (active === seat) message = t(opening ? "play.youStart" : "play.yourTurn", { mark: colorName(state.color) });
   else message = t(opening ? "play.theyStart" : "play.theirTurn", { name: players[active], mark: colorName(state.color) });
   const status = element("p", message, `game-status${waiting ? " waiting-turn" : winner === null ? " your-turn" : ""}`);

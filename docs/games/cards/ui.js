@@ -3,7 +3,7 @@
 // (accusi), deal-table.js (a deal's points).
 import { createCardBack, createSuitIcon, suits } from "../../js/cards/piacentine.js";
 import { button } from "../../js/ui/controls.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { bestOfMatch, finished, fishing, matchTarget, orderedHand, playableCards, suit, targets } from "./rules.js";
 import { captureChoices } from "./captures.js";
 import { stealPiles } from "./piles.js";
@@ -123,7 +123,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const statusText = finalDiscard ? t("cards.theyPlayed", { name: players[last[0]] }) : taking ? t(takeKey, { name: players[taker] })
     : over ? (winner === null ? t("play.tie") : perPlayer
       ? (winner === seat ? t("cards.youWinLowest") : t("cards.winsLowest", { name: label(winner) }))
-      : t("cards.wins", { name: label(winner) }))
+      : winText(seat < 0 ? seat : seat % 2, winner, t("cards.wins", { name: label(winner) })))
     : turn === null ? t("cards.dealComplete") : waiting ? t("cards.theirTurn", { name: players[turn] }) : t("cards.yourTurn");
   const status = element("p", statusText,
     `game-status${taking ? " card-trick-result" : waiting ? " waiting-turn" : active ? " your-turn" : ""}`);

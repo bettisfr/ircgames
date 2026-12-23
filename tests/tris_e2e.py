@@ -137,7 +137,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("IRCGAMES_CHROMIUM"))
     address = os.getenv("IRCGAMES_TEST_URL", "http://127.0.0.1:8000/?irc=ws%3A%2F%2F127.0.0.1%3A8765%2F")
-    exercise(browser, address, [1, 4, 2, 5, 3], "X wins", reload_and_leave=True)
+    exercise(browser, address, [1, 4, 2, 5, 3], re.compile("^You (win|lose)$"), reload_and_leave=True)
     exercise(browser, address, [1, 2, 3, 5, 4, 6, 8, 7, 9], "Draw")
     browser.close()
     print("OK: clean links, mobile layout, nickname collision, lobby, chat, themes, turns, reconnect, win, draw and rematch")

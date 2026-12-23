@@ -1,6 +1,6 @@
 import { t } from "../../js/i18n.js";
 import { seatRound } from "../../js/ui/seats.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { dominoTile } from "./piece.js";
 import { ends, movesFor, winner } from "./rules.js";
 
@@ -88,7 +88,7 @@ export function render(view, { seat, canPlay, players }, play, element) {
   const strip = element("div", "", "seat-strip board-seat-strip");
   strip.append(round);
   const message = outcome === "draw" ? t("play.tie") : outcome !== null
-    ? t("domino.score", { name: players[outcome], points: view.points[1 - outcome] - view.points[outcome] })
+    ? `${winText(seat, outcome, t("cards.wins", { name: players[outcome] }))} · ${t("domino.score", { points: view.points[1 - outcome] - view.points[outcome] })}`
     : view.turn === seat ? t("cards.yourTurn") : t("cards.theirTurn", { name: players[view.turn] });
   const status = element("p", message, `game-status domino-status${outcome === null ? view.turn === seat ? " your-turn" : " waiting-turn" : ""}`);
   status.setAttribute("role", "status");

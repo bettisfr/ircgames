@@ -63,3 +63,10 @@ test("suggested nicknames are readable and always valid", async () => {
   assert.equal(readableName(() => 0, "it"), "volpe-astuta10");
   assert.equal(readableName(() => 0, "en"), "clever-fox10");
 });
+
+test("the end of a game is told to a player in the second person, by name to who watches", async () => {
+  const { winText } = await import("../docs/js/ui/result.js");
+  assert.equal(winText(1, 1, "Ann wins"), t("play.youWin"));
+  assert.equal(winText(0, 1, "Ann wins"), t("play.youLose"));
+  assert.equal(winText(-1, 1, "Ann wins"), "Ann wins");
+});

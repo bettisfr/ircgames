@@ -1,5 +1,5 @@
 // Othello interface: discs, the board and flip animation.
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { markForSeat, moveAnimationMs, black, empty, legalMoves, opponent, score, size, turn, white } from "./rules.js";
 import { t } from "../../js/i18n.js";
 
@@ -25,7 +25,7 @@ export function render(state, { seat, starter, canPlay, players, lastMove, notic
     ? (blackCount > whiteCount ? starter : 1 - starter) : null;
   let message;
   if (finished) {
-    message = winner === null ? t("play.tie") : t("play.wins", { name: players[winner], mark: colorName(winner === starter ? black : white) });
+    message = winner === null ? t("play.tie") : winText(seat, winner, t("play.wins", { name: players[winner], mark: colorName(winner === starter ? black : white) }));
   } else if (active === seat) {
     message = opening ? t("play.youStart", { mark: colorName(black) }) : t("play.yourTurn", { mark: color });
   } else {

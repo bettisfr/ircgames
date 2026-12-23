@@ -8,7 +8,7 @@ import { t } from "../../js/i18n.js";
 import { encodeCards } from "../../js/cards/french-deck.js";
 import { createFrenchBack } from "../../js/cards/french.js";
 import { button as controlButton } from "../../js/ui/controls.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { seatRound, turnWay } from "../../js/ui/seats.js";
 import { playerScores } from "../cards/players.js";
 import { droppedCards, frenchCardFace, frenchCardLabel, frenchHand } from "../french/hand-ui.js";
@@ -316,7 +316,7 @@ export function render(kind, board, { seat, canPlay, players, hostSeat }, play, 
   function results() {
     body.classList.add("card-deal-results");
     const { closer, tally, penalties, double, hands } = view.summary;
-    const text = view.champion !== null ? !teams && view.champion === seat ? t("french.youWin") : t("french.winner", { name: sideName(view.champion) })
+    const text = view.champion !== null ? winText(teams || view.champion === seat || view.scores.length === 2 ? (seat < 0 ? -1 : ownSide) : -1, view.champion, t("cards.wins", { name: sideName(view.champion) }))
       : closer === null ? t("french.stockOut") : closer === seat ? t("french.youClosed") : t("french.closed", { name: playerName(closer) });
     const status = element("p", text, "game-status rummy-outcome");
     status.setAttribute("role", "status");

@@ -118,7 +118,7 @@ def go_moves(host, guest, frames):
     host.get_by_role("button", name="Pass", exact=True).click()
     guest.get_by_role("button", name="Pass", exact=True).click(timeout=20000)
     for page in [host, guest]:
-        expect(page.get_by_text(re.compile("White wins"))).to_be_visible(timeout=20000)
+        expect(page.get_by_text(re.compile("^You (win|lose) · "))).to_be_visible(timeout=20000)
 
 
 def connect_four_moves(host, guest, _frames):

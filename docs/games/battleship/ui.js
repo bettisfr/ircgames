@@ -1,5 +1,5 @@
 import { t } from "../../js/i18n.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { button } from "../../js/ui/controls.js";
 import { seatRound } from "../../js/ui/seats.js";
 import { fleet, fleetShip, navalMarker } from "./piece.js";
@@ -73,7 +73,7 @@ export function render(view, { seat, canPlay, players }, play, element) {
   const finished = view.winner !== null;
   const placed = [...shipMarks].filter(mark => view.own.includes(mark)).length;
   const ship = fleet[placed];
-  const message = finished ? t("naval.wins", { name: players[view.winner] })
+  const message = finished ? winText(seat, view.winner, t("cards.wins", { name: players[view.winner] }))
     : placing ? active ? ship ? t("naval.place", { ship: shipName(shipMarks[placed]), size: ship.size }) : t("naval.confirmHint")
       : t("naval.waitPlace", { name: players[view.active] })
     : active ? t("naval.fire") : t("naval.waitFire", { name: players[view.active] });

@@ -1,6 +1,6 @@
 // Connect Four interface: discs, columns and the drop animation.
 import { connectFourDisc } from "./piece.js";
-import { colorResult } from "../../js/ui/result.js";
+import { colorResult, winText } from "../../js/ui/result.js";
 import { t } from "../../js/i18n.js";
 import { moveAnimationMs, columns, dropCell, marks, markForSeat, rows, start, topDisc, turn, winningLines } from "./rules.js";
 
@@ -18,7 +18,7 @@ export function render(board, { seat, starter, canPlay, players, lastMove, trans
   const waiting = !finished && active !== seat;
   const color = colorName(markForSeat(active, starter));
   let message;
-  if (winner !== null) message = t("play.wins", { name: players[winner], mark: colorName(markForSeat(winner, starter)) });
+  if (winner !== null) message = winText(seat, winner, t("play.wins", { name: players[winner], mark: colorName(markForSeat(winner, starter)) }));
   else if (finished) message = t("play.tie");
   else if (board === start) message = waiting ? t("play.theyStart", { name: players[active], mark: colorName(0) }) : t("play.youStart", { mark: colorName(0) });
   else message = waiting ? t("play.theirTurn", { name: players[active], mark: color }) : t("play.yourTurn", { mark: color });
