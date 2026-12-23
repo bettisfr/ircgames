@@ -1,5 +1,5 @@
 // Written by rl/bench_report.mjs: each level's score, in %, against the level below.
-export const updated = "22/12/2026, 19:52";
+export const updated = "23/12/2026, 08:45";
 export const results = [
   {"game":"briscola","seats":2,"a":"easy","b":"random","score":78.3,"games":2000,"earlier":true,"margin":1.8},
   {"game":"briscola","seats":2,"a":"medium","b":"easy","score":69.6,"games":2000,"earlier":true,"margin":2},
@@ -91,6 +91,21 @@ export const results = [
 ];
 // The Oracle (it sees every hand, not the stock) against Strong: a reference, no bot of the site.
 export const oracles = [
+  {"game":"asso-pigliatutto","seats":2,"a":"oracle","b":"strong","score":63.2,"games":800,"margin":2.1,"ms":133},
+  {"game":"asso-pigliatutto","seats":4,"a":"oracle","b":"strong","score":70.4,"games":800,"margin":2.3,"ms":128},
+  {"game":"briscola","seats":2,"a":"oracle","b":"strong","score":70.9,"games":800,"margin":3,"ms":111},
+  {"game":"briscola","seats":4,"a":"oracle","b":"strong","score":63.4,"games":800,"margin":3.1,"ms":183},
+  {"game":"burraco","seats":2,"a":"oracle","b":"strong","score":84.2,"games":800,"margin":2.5,"ms":2529},
+  {"game":"burraco","seats":4,"a":"oracle","b":"strong","score":86.4,"games":800,"margin":2.3,"ms":2188},
+  {"game":"ramino","seats":2,"a":"oracle","b":"strong","score":77.4,"games":800,"margin":2.8,"ms":2815},
+  {"game":"ramino","seats":4,"a":"oracle","b":"strong","score":62.2,"games":800,"margin":2.9,"ms":5656},
+  {"game":"rubamazzo","seats":2,"a":"oracle","b":"strong","score":66.4,"games":800,"margin":2.6,"ms":100},
+  {"game":"rubamazzo","seats":4,"a":"oracle","b":"strong","score":67.4,"games":800,"margin":2.5,"ms":104},
+  {"game":"scala-40","seats":2,"a":"oracle","b":"strong","score":72,"games":800,"margin":3,"ms":2267},
+  {"game":"scala-40","seats":4,"a":"oracle","b":"strong","score":59,"games":800,"margin":2.8,"ms":5284},
+  {"game":"scopa","seats":2,"a":"oracle","b":"strong","score":69.7,"games":800,"margin":2.4,"ms":129},
+  {"game":"scopone","seats":4,"a":"oracle","b":"strong","score":82.3,"games":800,"margin":2.2,"ms":617},
   {"game":"traversone","seats":4,"a":"oracle","b":"strong","score":65.8,"games":400,"margin":3.9,"ms":1129},
+  {"game":"tressette","seats":2,"a":"oracle","b":"strong","score":76.5,"games":800,"margin":2.6,"ms":771},
   {"game":"tressette","seats":4,"a":"oracle","b":"strong","score":69.5,"games":400,"margin":3.7,"ms":406},
 ];
