@@ -66,6 +66,8 @@
 .rummy-wait { text-align: center; }
 
 @media (width < 70rem) {
+  /* Two ringed piles side by side do not touch. */
+  .rummy-piles { gap: 1.25rem; }
   /* The chat's button is on the felt's lower corner. */
   .card-cross.rummy-board { padding-bottom: calc(var(--tag-row) + .9rem); }
   .rummy-felt-four .rummy-side { gap: .3rem; }

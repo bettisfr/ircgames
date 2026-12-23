@@ -206,15 +206,18 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     });
     // The deal under way (the round), in sight with the score.
     if (!perPlayer) line.append(name(0), element("span", "–", "card-match-dash"), name(1));
-    line.append(score,
-      element("span", t("cards.deal", { number }), "card-match-deal"),
+    const goal = element("span", "", "card-match-goal");
+    goal.append(element("span", t("cards.deal", { number }), "card-match-deal"),
       element("span", bestOfMatch(kind) ? t("option.bestOf.value", { count: bestOf }) : target === 0 ? t("option.target.0") : t("cards.matchTarget", { points: target }), "card-match-target"));
+    line.append(score, goal);
     matchHeader.prepend(line);
   }
   body.append(matchHeader);
   // The deck as it lies on a real table: in briscola the trump card face up and
   // sideways under the stock, until it is drawn as the last card.
-  const deckInfo = element("div", "", `card-deck-info card-deck-${kind}`);
+  // Games that deal every card have no stock, and so no place for one.
+  const stockless = kind === "scopone" || kind === "traversone" || (kind === "tressette" && players.length === 4);
+  const deckInfo = element("div", "", `card-deck-info card-deck-${kind}${stockless ? " card-deck-none" : ""}`);
   const pile = element("div", "", "card-pile");
   pile.setAttribute("aria-hidden", "true");
   // Once drawn, the trump card is in a hand and no longer on the deck: the empty spot

@@ -165,7 +165,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   }
   const controls = element("div", "", "mill-controls");
   controls.append(instructions, reserve);
-  return [status, board, controls];
+  // Nothing left to choose nor to count once the match is over.
+  return winner === null ? [status, board, controls] : [status, board];
 }
 
 export function seatCounter(state, seat, { starter }) {

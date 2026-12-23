@@ -8,6 +8,8 @@
   align-items: center;
   gap: 1rem;
 }
+/* Every card dealt: no stock, and nothing in its place. */
+.card-deck-none > .card-pile { visibility: hidden; }
 .card-deck-text { display: grid; gap: .15rem; min-width: 0; }
 .card-deck-text p { margin: 0; }
 .card-deck-info .card-deck-text { flex: 1 1 7rem; }
@@ -79,6 +81,9 @@
   /* The same height in every game, so the table starts at the same place. */
   .card-table-content > .card-deck-info,
   .card-table-content > .card-deck-info.card-deck-tressette { min-height: 3.6rem; max-height: none; }
+  /* Traversone has nothing to show in the row: no stock, no declarations, no sweeps. */
+  .card-table-content > .card-deck-traversone { min-height: 0; }
+  .card-deck-traversone > :is(.card-pile, .card-deck-text) { display: none; }
   .card-pile { width: 4.9rem; height: 3.4rem; }
   .card-pile .card-back, .card-pile .card-pile-trump, .card-pile-empty, .card-pile .card-pile-count { width: 2.05rem; }
   .card-pile-count { font-size: .66rem; }

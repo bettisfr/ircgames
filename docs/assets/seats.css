@@ -36,7 +36,8 @@
 .seat-list > li.seat-taker.game-won { background: var(--win-bg); border-color: var(--win-border); }
 .seat-list > li.seat-taker.game-lost { background: var(--loss-bg); border-color: var(--loss-border); }
 .seat-mark { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; }
-.seat-mark > * { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+/* (Stronger than the sizes the pieces take on their boards, which would squash them.) */
+.seat-list .seat-mark > * { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
 /* A black piece on the dark panel needs an edge of light. */
 :root:not([data-theme="light"]) .seat-mark:not(.seat-mark-letter) > *, :root:not([data-theme="light"]) .mill-reserve-item > :first-child { filter: drop-shadow(0 0 .5px #fff) drop-shadow(0 0 1px #fffc); }
 .seat-mark-letter { width: auto; height: auto; color: var(--team); font-size: .72rem; font-weight: 800; }

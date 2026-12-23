@@ -84,8 +84,10 @@ export function render(kind, board, { seat, canPlay, players, hostSeat }, play, 
       score.append(element("span", String(view.scores[0]), "card-match-total"), " – ", element("span", String(view.scores[1]), "card-match-total"));
       line.append(name(0), element("span", "–", "card-match-dash"), name(1), score);
     }
-    line.append(element("span", t("cards.deal", { number: view.number }), "card-match-deal"),
+    const target = element("span", "", "card-match-goal");
+    target.append(element("span", t("cards.deal", { number: view.number }), "card-match-deal"),
       element("span", t("cards.matchTarget", { points: goal }), "card-match-target"));
+    line.append(target);
     return line;
   }
 
@@ -321,7 +323,7 @@ export function render(kind, board, { seat, canPlay, players, hostSeat }, play, 
     if (view.champion !== null) colorResult(status, seat < 0 ? -1 : ownSide, view.champion);
     const surface = element("section", "", "card-surface");
     const table = element("table", "", "card-deal-table");
-    const caption = element("caption", t("cards.deal", { number: view.number }));
+    const caption = element("caption", t("cards.dealScore"));
     const head = element("tr");
     head.append(element("th"));
     view.scores.forEach((_, side) => {
@@ -367,7 +369,7 @@ export function render(kind, board, { seat, canPlay, players, hostSeat }, play, 
     if (hands.some(cards => cards.length)) nodes.push(left);
     if (view.champion === null) {
       if (seat === hostSeat) {
-        const next = controlButton(t("french.nextHand"), "play", () => play("deal"), { disabled: !canPlay, primary: true });
+        const next = controlButton(t("french.nextHand"), "again", () => play("deal"), { disabled: !canPlay, primary: true });
         next.classList.add("rummy-next");
         nodes.push(next);
       } else nodes.push(element("p", t("french.waitHand"), "muted rummy-wait"));

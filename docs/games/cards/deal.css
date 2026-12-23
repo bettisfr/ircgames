@@ -79,3 +79,23 @@
   /* Phones: room under the points, so the chat button never covers the totals. */
   #screen:has(.card-deal-table) { padding-bottom: 4.2rem; }
 }
+@media (width < 70rem) {
+  .card-deal-results .card-deal-table th:first-child { width: 36%; }
+  /* Four players: narrow columns, the count over its points and names on one line. */
+  .card-deal-results .card-deal-players th:first-child { width: 24%; }
+  .card-deal-results .card-deal-players th[scope="col"] {
+    padding-inline: .1rem; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem;
+  }
+  .card-deal-results .card-deal-players td { width: auto; padding-inline: .1rem; text-align: center; }
+  .card-deal-results .card-deal-players .card-deal-count { display: block; margin: 0 0 .1rem; }
+  .card-deal-players .card-deal-count:not(:empty)::after { content: none; }
+  .card-deal-results .card-deal-players td strong { width: auto; min-width: 1rem; }
+  .card-deal-players .card-points-button { gap: .15rem; padding-inline: .4rem .35rem; }
+}
+@media (width < 23rem) {
+  /* The smallest phones: the counts keep clear of the points beside them. */
+  .card-deal-results .card-deal-count:not(:empty)::after { content: none; }
+  .card-deal-results .card-deal-table .card-points-button { gap: .15rem; padding-inline: .4rem .35rem; }
+  .card-deal-results .card-deal-table td strong { width: 1.2rem; min-width: 1.2rem; }
+  .card-deal-results .card-deal-players td strong { width: auto; min-width: 1rem; }
+}

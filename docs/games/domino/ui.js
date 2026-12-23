@@ -92,6 +92,8 @@ export function render(view, { seat, canPlay, players }, play, element) {
     : view.turn === seat ? t("cards.yourTurn") : t("cards.theirTurn", { name: players[view.turn] });
   const status = element("p", message, `game-status domino-status${outcome === null ? view.turn === seat ? " your-turn" : " waiting-turn" : ""}`);
   status.setAttribute("role", "status");
+  // The lit player says whose turn it is: the line is for screen readers.
+  if (outcome === null) status.classList.add("game-status-quiet");
   colorResult(status, seat, typeof outcome === "number" ? outcome : null);
 
   const table = element("section", "", "domino-table");
@@ -187,7 +189,7 @@ export function render(view, { seat, canPlay, players }, play, element) {
     tiles.append(control);
   }
   hand.append(tiles, hint);
-  const nodes = [strip, status, table];
+  const nodes = outcome === null ? [strip, status, table] : [strip, table, status]; // The end shows under the table, which stays where it was.
   if (view.hand.length) nodes.push(hand);
   if (outcome !== null) {
     const score = element("p", players.map((name, index) => t("domino.remaining", { name, points: view.points[index] })).join(" · "), "domino-score muted");

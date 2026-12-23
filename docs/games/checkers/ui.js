@@ -171,7 +171,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     if (state.offer === undefined) controls.append(actionButton(t("checkers.offerDraw"), "draw", "offer", play));
     else if (state.offer !== state.color) controls.append(actionButton(t("checkers.acceptDraw"), "save", "accept", play));
   }
-  return [status, board, rules, controls];
+  // The line for the instructions is kept while playing only.
+  return finished(state) ? [status, board, controls] : [status, board, rules, controls];
 }
 
 export function seatCounter(state, seat, { starter, board }) {

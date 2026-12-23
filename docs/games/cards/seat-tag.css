@@ -75,10 +75,10 @@
     --tag-flag: .5rem;
     --tag-gap: .15rem;
     --tag-pad: .08rem .18rem;
-    --tag-font: .64rem;
+    --tag-font: .7rem;
     --tag-count-width: .95rem;
     --tag-count-height: 1.2rem;
-    --tag-count-font: .62rem;
+    --tag-count-font: .7rem;
     border-width: 3px 0 0;
     border-radius: .4rem;
     line-height: 1.2;

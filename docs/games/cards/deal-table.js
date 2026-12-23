@@ -29,7 +29,7 @@ export function dealTable(kind, { breakdown, tally, won, sweepCards, declared, l
         ? [thirds(tally[side][1]), points - tally[side][2]] : ["", points]) },
         ...(tally ? [{ item: "lastTrick", cells: tally.map(([, , last]) => ["", last]) }] : []),
         ...(breakdown[0].length === 2 ? [{ item: "accusi", cells: breakdown.map(([, declared]) => ["", declared]) }] : [])];
-  const grid = element("table", "", "card-deal-table");
+  const grid = element("table", "", `card-deal-table${breakdown.length > 2 ? " card-deal-players" : ""}`);
   grid.append(element("caption", t("cards.dealScore")));
   const head = element("tr");
   head.append(element("th", ""), ...breakdown.map((_, side) => {

@@ -73,7 +73,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
     if reload_and_leave:
         spectator = browser.new_page()
         open_game(spectator)
-        expect(spectator.get_by_text("No open table with these rules: open one below.")).to_be_visible()
+        expect(spectator.get_by_text("No open table with these rules: open a new one.")).to_be_visible()
         spectator.close()
 
     for turn, index in enumerate(moves):
