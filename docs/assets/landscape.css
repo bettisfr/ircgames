@@ -1,0 +1,148 @@
+/* A match on a phone held sideways (js/ui/layout.js sets .landscape-match on the page):
+   the game takes the screen's whole height at the left, the page's buttons and the chat
+   stand in a column at the right. A screen too low for a game still scrolls. */
+main.landscape-match {
+  --side: clamp(10.5rem, 25vw, 16rem);
+  --edge: .35rem;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) var(--side);
+  gap: var(--edge);
+  width: 100%;
+  min-height: 100svh;
+  padding: var(--edge);
+}
+.landscape-match > .masthead { display: none; }
+.landscape-match > #notice { grid-column: 1 / -1; grid-row: 1; margin: 0; }
+.landscape-match > .page-heading { grid-column: 2; grid-row: 2; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; min-height: 0; margin: 0; }
+/* The title and the mode on one line, the buttons under them. */
+.landscape-match > .page-heading h1 { flex: 1 0 calc(100% - 6rem); overflow: hidden; font-size: 1.05rem; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.landscape-match > .page-heading .waiting-count { max-width: 5.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.landscape-match > .page-heading :is(.match-leave, .match-fullscreen, .catalog-link) { flex: 1 0 auto; justify-content: center; min-height: 2.1rem; padding: .2rem .5rem; }
+.landscape-match > .table-layout, .landscape-match > .table-layout:has(.chat:not([hidden])) { display: contents; }
+.landscape-match #screen { grid-column: 1; grid-row: 2 / span 2; min-width: 0; padding: .4rem; border-radius: .7rem; }
+.landscape-match .chat {
+  grid-column: 2; grid-row: 3; position: sticky; top: var(--edge); display: flex; flex-direction: column; min-width: 0;
+  /* The messages scroll inside: they never make the page taller. */
+  height: 0; min-height: 100%; padding: .4rem; border-radius: .7rem;
+}
+.landscape-match .chat.chat-collapsed { height: auto; min-height: 0; align-self: start; padding-block: .3rem; }
+.landscape-match .chat[hidden] { display: none; }
+.landscape-match .chat-heading { gap: .3rem; margin-bottom: .3rem; }
+.landscape-match .chat-collapsed .chat-heading { margin: 0; }
+.landscape-match .chat-heading h2 { overflow: hidden; font-size: .85rem; text-overflow: ellipsis; }
+.landscape-match .chat-toggle { min-height: 2rem; padding: .1rem .5rem; font-size: .78rem; }
+.landscape-match .chat:not(.chat-collapsed) .chat-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.landscape-match .chat ol { flex: 1; min-height: 0; max-height: none; margin-block: 0 .3rem; font-size: .85rem; }
+.landscape-match .chat form { gap: .3rem; }
+/* Under 16px a phone zooms the page in when the field is touched. */
+.landscape-match .chat form input { min-width: 0; min-height: 2.3rem; padding: .2rem .5rem; font-size: 1rem; }
+.landscape-match .chat form button { min-height: 2.3rem; padding: .2rem .5rem; }
+
+/* The boards: as tall as the screen, everything else in a column at their left. */
+.landscape-match #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) {
+  --board: min(100svh - 2rem, 100vw - var(--side) - 11rem);
+  display: grid; grid-template: repeat(11, auto) minmax(0, 1fr) / minmax(0, 1fr) auto; column-gap: .6rem; align-content: start;
+}
+.landscape-match #screen:has(> .connect-four-board) { --board: min((100svh - 2rem) * 7 / 6, 100vw - var(--side) - 11rem); }
+.landscape-match.landscape-match #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) > * {
+  grid-column: 1; width: auto; min-width: 0; margin-inline: 0;
+}
+.landscape-match.landscape-match #screen:has(> *) > :is(.board, .connect-four-board, .othello-board, .checkers-board, .go-board, .mill-game-board),
+.landscape-match #screen > .chess-layout > .chess-board {
+  grid-column: 2; grid-row: 1 / span 12; align-self: center; width: var(--board); margin: 0;
+}
+.landscape-match #screen > .chess-layout { display: contents; }
+.landscape-match .chess-captures { grid-column: 1; grid-template-columns: minmax(0, 1fr); width: auto; margin-top: .5rem; }
+.landscape-match #screen .chess-captures-title { display: none; }
+.landscape-match .chess-captures-row { grid-column: 1; }
+.landscape-match .chess-captures-side { min-width: 0; }
+.landscape-match .board-seat-strip:not(.naval-seats, :has(~ .domino-table)) .seat-list { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+.landscape-match .board-seat-strip:not(.naval-seats, :has(~ .domino-table)) .seat-round-arrow { display: none; }
+.landscape-match #screen > .actions, .landscape-match #screen > :is(.checkers-controls, .chess-controls, .mill-controls):not(:empty) { display: flex; flex-wrap: wrap; gap: .4rem; width: auto; margin: .5rem 0 0; }
+
+.landscape-match #screen:has(> .card-table-content .card-cross) { --cross-tags: 1.2rem; }
+/* The card tables: the score and the stock at the left of the felt, the hand under
+   both. What the tags and the gaps leave of the height goes in like parts to the felt
+   (two cards high) and to the hand. */
+.landscape-match #screen:has(> .card-table-content) { --free: max(9rem, 100svh - 7.1rem - var(--cross-tags, 0rem)); --table-card: min(var(--free) * .15, 7rem); }
+.landscape-match .card-table-content { grid-template: auto minmax(0, 1fr) / 8.5rem minmax(0, 1fr); gap: .35rem .5rem; min-height: calc(100svh - 2rem); }
+.landscape-match .card-table-content > * { grid-column: 1 / -1; }
+.landscape-match .card-table-content:has(> .card-deck-info) > .card-match-header { grid-column: 1; grid-row: 1; }
+.landscape-match .card-table-content > .card-deck-info { grid-column: 1; grid-row: 2; flex-flow: row wrap; align-content: start; gap: .4rem; min-height: 0; }
+.landscape-match .card-table-content > .card-deck-info ~ .card-surface { grid-column: 2; grid-row: 1 / span 2; }
+.landscape-match .card-deck-info .card-deck-text { flex: 1 1 100%; }
+.landscape-match .card-deck-info > .card-accusi-row { margin-inline-start: 0; }
+.landscape-match .card-accusi-row[open] > .card-accusi-panel { right: auto; left: 0; }
+.landscape-match .card-deck-info > .card-deck-text:empty { display: none; }
+.landscape-match .card-deck-info > .card-steal-piles { margin-inline-start: 0; }
+.landscape-match .card-deck-info > .card-deck-text { order: 1; }
+.landscape-match .card-table-content:has(> .card-deck-info) .card-match-goal { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; gap: .1rem .45rem; margin-inline-start: 0; }
+.landscape-match .card-cross:not(.rummy-board) { row-gap: .15rem; --tag-row: 1.5rem; }
+.landscape-match .card-surface:is(.card-duel, .card-team-table:has(> .card-cross)):not(.rummy-felt) { min-height: calc(var(--table-card) * 126 / 38 + 4.1rem); padding-block: .3rem; }
+.landscape-match .card-surface.card-duel { padding-block: 0; }
+.landscape-match .card-hand { padding: .35rem; }
+.landscape-match .card-hand-grid {
+  --hand-card: min(var(--free) * .28, 8rem);
+  grid-template-columns: repeat(var(--hand-count, 5),
+    min(var(--hand-card), calc((100% - (var(--hand-full, 5) - 1) * var(--hand-gap)) / var(--hand-full, 5))));
+}
+/* A hand of nine or ten is held back by the width: the felt's cards take the height left. */
+.landscape-match #screen:has(.card-hand-grid:is([style*="--hand-full: 9"], [style*="--hand-full: 10"])):not(:has(.card-call-picker)) { --table-card: min(var(--free) * .185, 7rem); }
+/* Tressette's calls: heard, under the score; to make one, a row under the hand. */
+.landscape-match .card-table-content > .card-notes:not(:has(.card-call-picker)) { grid-column: 1; grid-row: 2; align-self: start; margin: 0; padding: .3rem; }
+.landscape-match .card-notes:not(:has(.card-call-picker)) .card-calls { flex-wrap: wrap; row-gap: .1rem; }
+.landscape-match .card-notes:not(:has(.card-call-picker)) .card-calls-meaning { flex: 1 1 100%; font-size: .76rem; }
+.landscape-match .card-table-content:has(> .card-notes) { grid-template-rows: auto auto minmax(0, 1fr); }
+.landscape-match .card-table-content:has(> .card-notes) > .card-deck-info { grid-row: 3; }
+.landscape-match .card-table-content:has(> .card-notes) > .card-deck-info ~ .card-surface { grid-row: 1 / span 3; }
+.landscape-match .card-table-content > .card-notes:has(.card-call-picker) { grid-column: 1 / -1; grid-row: 5; margin: 0; }
+/* No chat button on the felt. */
+.landscape-match .turn-way-bottom-right { right: var(--way-edge); }
+
+/* The rummy games: each side's melds beside the piles, the hand on one line of tools
+   and one of cards. */
+.landscape-match .rummy-table > .card-match-score { font-size: .8rem; }
+.landscape-match .rummy-table { grid-template-rows: none; }
+.landscape-match .card-cross.rummy-board {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  min-height: max(9rem, 100svh - 14.6rem); padding-block: calc(var(--tag-row) + .15rem);
+}
+/* Two players at a side: one above the other, across the side's whole width. */
+.landscape-match .rummy-felt-four:not(.rummy-felt-teams) .rummy-side { grid-auto-flow: row; grid-auto-columns: auto; gap: .2rem; }
+.landscape-match .rummy-felt-four .rummy-zone { gap: .1rem; min-height: 0; }
+.landscape-match .card-team-table.rummy-felt { --french-meld-card: 1.85rem; --rummy-pile: 2.9rem; }
+.landscape-match .card-team-table.rummy-felt-roomy:not(.rummy-felt-four) { --french-meld-card: 2.6rem; --rummy-pile: 3.3rem; }
+.landscape-match .rummy-felt .rummy-zone-many { --french-meld-card: 1.75rem; }
+.landscape-match .card-hand.french-hand { --french-card: clamp(2.6rem, 14svh, 4rem); gap: .1rem; }
+.landscape-match .french-hand-tools { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 2.1rem; }
+.landscape-match .french-hand-tools > :is(.french-sort, .french-hint, .french-actions) { grid-area: auto; min-height: 0; }
+.landscape-match .french-hand-tools > .french-sort { grid-column: 1; grid-row: 1; }
+.landscape-match .french-hand-tools > .french-hint { grid-column: 2; grid-row: 1; font-size: .8rem; }
+.landscape-match .french-hand-tools > .french-actions { grid-column: 3; grid-row: 1; }
+.landscape-match .french-action { min-height: 2rem; }
+
+/* Battleship: both seas side by side. */
+.landscape-match .naval-seats, .landscape-match .naval-seats:has(+ .naval-placing) { width: 100%; margin-bottom: .2rem; }
+.landscape-match .naval-grids:not(.naval-placing) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; width: min(100%, (100svh - 5.6rem) * 2 + .5rem); }
+.landscape-match .naval-grids:not(.naval-placing) .naval-own { width: 100%; }
+/* Placing the ships: the sea at the right, what to do at its left, as for the boards. */
+.landscape-match #screen:has(> .naval-placing) { --sea: min(100svh - 2rem, 100vw - var(--side) - 13rem); display: grid; grid-template: repeat(11, auto) minmax(0, 1fr) / minmax(0, 1fr) var(--sea); column-gap: .6rem; }
+.landscape-match #screen:has(> .naval-placing) > * { grid-column: 1; }
+.landscape-match #screen > .naval-grids.naval-placing { grid-column: 2; grid-row: 1 / span 12; align-self: center; width: 100%; }
+.landscape-match .naval-placing h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.landscape-match #screen:has(> .naval-placing) .seat-list { grid-template-columns: minmax(0, 1fr); }
+.landscape-match #screen:has(> .naval-placing) .seat-round-arrow { display: none; }
+.landscape-match .naval-tools { gap: .35rem; margin-block: .5rem; }
+.landscape-match .naval-tools > button { flex: 1 1 auto; min-height: 2.3rem; padding: .25rem .6rem; font-size: .88rem; }
+.landscape-match .naval-grid-wrap h2 { margin: 0 0 .1rem; font-size: .85rem; line-height: 1.3; }
+
+/* Domino: the other's tiles are counted by the name above; the hand is one low row. */
+.landscape-match .domino-table { gap: .2rem; padding: .3rem .6rem; }
+.landscape-match .domino-rival { display: none; }
+.landscape-match .domino-chain { --domino-half: clamp(1.3rem, 7svh, 2rem); min-height: max(6rem, 100svh - 15.8rem); padding-block: .2rem; }
+.landscape-match .domino-hand { margin-top: .35rem; padding: .35rem .5rem; }
+.landscape-match .domino-hand h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.landscape-match .domino-hand-tile .domino-tile { width: clamp(1.8rem, 10svh, 2.6rem); }
+.landscape-match .domino-hint { margin-top: .1rem; font-size: .8rem; }
+/* The hint is about the mouse. */
+.landscape-match .naval-tools ~ .naval-hint { display: none; }

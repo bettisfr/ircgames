@@ -28,7 +28,8 @@ function writeLog(log) {
   }
 }
 
-// On wide screens the chat is a column beside the game, which the player can fold
+// On wide screens, and in a match on a phone held sideways, the chat is a column beside
+// the game, which the player can fold
 // (the choice is remembered). On narrow screens it slides up over the game from a
 // floating button, and starts closed.
 function startsCollapsed() {
@@ -57,7 +58,7 @@ export function tableChat(nick, peers, send) {
   let unread = 0;
   let peekTimer;
   let log = { room: "", messages: [] };
-  const beside = () => wide.matches;
+  const beside = () => wide.matches || Boolean(panel.closest(".landscape-match"));
   const folded = () => beside() ? collapsed : !sheetOpen;
 
   function show() {

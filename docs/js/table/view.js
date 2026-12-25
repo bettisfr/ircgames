@@ -467,6 +467,14 @@ export function renderTable(screen, heading, context) {
       const size = optionsLabel ? ` · ${optionsLabel}` : "";
       heading.append(element("span", modeLabel(game.modes[state.mode]) + size, "waiting-count"));
     }
+    if (state?.board != null && commands.fullscreen) {
+      const label = t(context.fullscreen ? "table.exitFullscreen" : "table.fullscreen");
+      const full = button("", context.fullscreen ? "shrink" : "expand", commands.fullscreen);
+      full.classList.add("match-fullscreen");
+      full.title = label;
+      full.setAttribute("aria-label", label);
+      heading.append(full);
+    }
     const leave = button(t("table.leaveShort"), "exit", commands.leave);
     leave.classList.add("match-leave");
     leave.title = t("table.leave");

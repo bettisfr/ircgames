@@ -16,6 +16,8 @@ const paths = {
   draw: "M5 8h14M5 16h14",
   cancel: "m6 6 12 12M6 18 18 6",
   chat: "M4 5h16v11H9l-5 4Z",
+  expand: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  shrink: "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5",
   link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1m2 5a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
 };
 

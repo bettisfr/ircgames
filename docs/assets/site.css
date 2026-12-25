@@ -864,6 +864,11 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
   .match-leave + .catalog-link .catalog-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   main:has(.match-heading) #screen .actions { margin-top: .6rem; }
 }
+/* With the full screen button, a phone held upright has no room for the mode. */
+@media (width < 30rem) {
+  .page-heading:has(.match-fullscreen) .waiting-count { display: none; }
+  .page-heading .match-fullscreen { flex: none; min-height: 2.3rem; padding: .3rem .6rem; }
+}
 /* The narrowest phones have no room for the mode there; the waiting room says it too. */
 @media (width < 22.5rem) {
   .page-heading:has(.match-leave) .waiting-count { display: none; }

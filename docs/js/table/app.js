@@ -7,7 +7,7 @@ import { tableChat } from "./chat.js";
 import { myTurn, renderTable, seatArrivalMs } from "./view.js";
 import { configuredEndpoint, customEndpoint, tabNick } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
-import { desktopViewport as wide } from "../ui/layout.js";
+import { desktopViewport as wide, landscapePhone } from "../ui/layout.js";
 import { createTable } from "./core.js";
 import { onLanguageChange, t } from "../i18n.js";
 import { readableName } from "../names.js";
@@ -15,11 +15,13 @@ import { TABLE_PREFIX, validRoom } from "../protocol/messages.js";
 
 const screen = document.querySelector("#screen");
 const heading = document.querySelector("#game-heading");
+const page = document.querySelector("main");
 const connection = document.querySelector("#connection");
 const connectionText = connection.querySelector(".connection-text");
 const notice = document.querySelector("#notice");
 const identity = document.querySelector("#identity");
 const leaveConfirmation = document.querySelector("#leave-confirmation");
+const screenOrientation = window.screen.orientation;
 let noticeCode = "";
 let connectionCode = { code: "connecting", state: "pending" };
 
@@ -99,6 +101,8 @@ const commands = {
   ...table.commands,
   leave: () => confirmLeave(table.commands.leave),
   invite: copyInvite,
+  // Only where the browser can: Safari on iPhone has no full screen for a page.
+  fullscreen: document.fullscreenEnabled && matchMedia("(pointer: coarse)").matches ? toggleFullscreen : null,
   nameTable(value) { tableName = value; },
   optionTable(id, value) {
     tableOptions = { ...tableOptions, [id]: value };
@@ -113,6 +117,19 @@ const commands = {
     render();
   },
 };
+
+// Full screen, sideways where the browser lets a page turn the screen (Android).
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else {
+      await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      await screenOrientation?.lock?.("landscape");
+    }
+  } catch {
+    // Refused: the player can still turn the phone.
+  }
+}
 
 function inviteUrl() {
   const url = new URL(location.pathname, location.origin);
@@ -191,12 +208,13 @@ function render() {
   else removeEventListener("beforeunload", confirmPageExit);
   const view = table.view();
   if (view.page !== "room" || view.state?.board !== null) invite = { status: "" };
+  page.classList.toggle("landscape-match", landscapePhone.matches && view.page === "room" && view.state?.board != null);
   chat.update(Boolean(view.state?.players.includes(nick)));
   showTitle(view);
   // Redrawing replaces the name field: keep the typing position if it had the focus.
   const typing = document.activeElement?.id === "table-name"
     ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-  renderTable(screen, heading, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, tableMode, showOthers, now: Date.now() });
+  renderTable(screen, heading, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, tableMode, showOthers, fullscreen: Boolean(document.fullscreenElement), now: Date.now() });
   if (typing) {
     const field = screen.querySelector("#table-name");
     field?.focus();
@@ -265,6 +283,8 @@ addEventListener("resize", () => {
 });
 // Some controls move between the compact and desktop layouts.
 wide.addEventListener("change", render);
+landscapePhone.addEventListener("change", render);
+document.addEventListener("fullscreenchange", render);
 
 render();
 onLanguageChange(() => {
