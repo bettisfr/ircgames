@@ -1,9 +1,9 @@
 import { t } from "../../js/i18n.js";
 import { colorResult, winText } from "../../js/ui/result.js";
-import { button } from "../../js/ui/controls.js";
+import { button, labelWithIcon } from "../../js/ui/controls.js";
 import { seatRound } from "../../js/ui/seats.js";
 import { fleet, fleetShip, navalMarker } from "./piece.js";
-import { flipLast, lastShip, placement, randomFleet, revealedFleet, shipMarks } from "./rules.js";
+import { lastShip, placement, randomFleet, revealedFleet, shipMarks, turnShip } from "./rules.js";
 
 const shipName = mark => t(`naval.${fleet[shipMarks.indexOf(mark.toUpperCase())].id}`);
 const shipCells = (grid, mark) => [...grid].flatMap((value, i) => value.toUpperCase() === mark ? [i] : []);
@@ -114,18 +114,22 @@ export function render(view, { seat, canPlay, players }, play, element) {
     const rotate = element("button", "", "naval-rotate");
     rotate.type = "button";
     rotate.disabled = !canPlay || !ship;
-    const last = lastShip(view.own);
+    // The last ship placed can be turned; once the fleet is complete, any of them.
+    const turnable = ship ? lastShip(view.own) : [...view.own].flatMap((value, i) => value === "." ? [] : [i]);
+    const turned = i => turnShip(view.own, view.own[i]);
     // The preferred orientation first, the other one when the ship does not fit that way.
     const orientation = start => [vertical, !vertical].find(v => placement(view.own, start, v) !== null);
     function updatePlacement() {
-      rotate.textContent = t(vertical ? "naval.vertical" : "naval.horizontal");
+      labelWithIcon(rotate, t(vertical ? "naval.vertical" : "naval.horizontal"), "again");
+      rotate.title = t("naval.rotate");
       rotate.setAttribute("aria-pressed", String(vertical));
       own.controls.forEach((control, i) => {
-        const flip = last.includes(i);
+        const flip = turnable.includes(i);
         const v = orientation(i);
-        control.disabled = !canPlay || (flip ? flipLast(view.own) === null : !ship || v === undefined);
+        control.disabled = !canPlay || (flip ? turned(i) === null : !ship || v === undefined);
         control.onclick = () => {
-          if (flip) { vertical = last[1] - last[0] !== 10; play("flip"); }
+          if (flip && ship) { const [first, second] = turnable; vertical = second - first !== 10; play("flip"); }
+          else if (flip) play(["fleet", turned(i)]);
           else { vertical = orientation(i) ?? vertical; play([i, vertical]); }
         };
         if (flip) control.title = t("naval.flip");
@@ -137,9 +141,9 @@ export function render(view, { seat, canPlay, players }, play, element) {
       hovered = start;
       own.controls.forEach(control => control.classList.remove("naval-preview", "naval-preview-invalid"));
       if (start === null || !canPlay) return;
-      if (last.includes(start)) {
-        const flipped = flipLast(view.own);
-        if (flipped) mark(lastShip(flipped), "naval-preview");
+      if (turnable.includes(start)) {
+        const flipped = turned(start);
+        if (flipped) mark(shipCells(flipped, view.own[start]), "naval-preview");
         return;
       }
       if (!ship) return;
@@ -152,13 +156,34 @@ export function render(view, { seat, canPlay, players }, play, element) {
       }
       mark(cells, v === undefined ? "naval-preview-invalid" : "naval-preview");
     }
-    own.board.addEventListener("pointermove", event => {
+    const cellAt = event => {
       const box = own.board.getBoundingClientRect();
       const column = Math.floor((event.clientX - box.left) / box.width * 10);
       const row = Math.floor((event.clientY - box.top) / box.height * 10);
-      const start = column >= 0 && column < 10 && row >= 0 && row < 10 ? row * 10 + column : null;
+      return column >= 0 && column < 10 && row >= 0 && row < 10 ? row * 10 + column : null;
+    };
+    own.board.addEventListener("pointermove", event => {
+      const start = cellAt(event);
       if (start !== hovered) preview(start);
     });
+    // A finger shows the ship under it, drags it about and leaves it where it is lifted.
+    let pressed = null;
+    let dragged = false;
+    own.board.addEventListener("pointerdown", event => {
+      dragged = false;
+      pressed = event.pointerType === "mouse" ? null : cellAt(event);
+      if (pressed !== null) preview(pressed);
+    });
+    own.board.addEventListener("pointerup", event => {
+      if (pressed === null) return;
+      const end = cellAt(event);
+      dragged = end !== pressed;
+      pressed = null;
+      if (dragged && end !== null && !turnable.includes(end) && !own.controls[end].disabled) own.controls[end].onclick();
+    });
+    own.board.addEventListener("pointercancel", () => { pressed = null; preview(null); });
+    // The click that follows a drag belongs to the cell where it began.
+    own.board.addEventListener("click", event => { if (dragged) { dragged = false; event.stopPropagation(); event.preventDefault(); } }, true);
     own.board.addEventListener("pointerleave", () => preview(null));
     own.board.addEventListener("focusin", event => preview(Number(event.target.dataset.cell)));
     own.board.addEventListener("focusout", () => preview(null));
@@ -178,7 +203,9 @@ export function render(view, { seat, canPlay, players }, play, element) {
     confirm.classList.add("naval-confirm");
     tools.append(rotate, random, undo, confirm);
     nodes.push(tools);
-    nodes.push(element("p", t(!ship ? "naval.flipLastHint" : placed ? "naval.flipHint" : "naval.turnHint"), "naval-hint"));
+    const touch = matchMedia("(pointer: coarse)").matches;
+    nodes.push(element("p", t(!ship ? touch ? "naval.touchTurnAny" : "naval.turnAnyHint"
+      : touch ? placed ? "naval.touchTurn" : "naval.touchPlace" : placed ? "naval.flipHint" : "naval.turnHint"), "naval-hint"));
   }
   return nodes;
 }

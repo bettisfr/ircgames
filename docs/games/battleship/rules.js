@@ -18,21 +18,24 @@ export function placement(grid, start, vertical) {
   return cells.reduce((next, i) => set(next, i, shipMarks[ship]), grid);
 }
 
-// Turns the last ship placed around its first cell, sliding it back along the new direction
-// when it would cross the edge or another ship; null when no position covering that cell fits.
-export function flipLast(grid) {
-  const placed = count(grid);
-  if (!placed) return null;
-  const cells = indices(grid, shipMarks[placed - 1]);
+// Turns a ship around its first cell, sliding it back along the new direction when it
+// would cross the edge or another ship; null when no position covering that cell fits.
+export function turnShip(grid, mark) {
+  const cells = indices(grid, mark);
+  if (!cells.length) return null;
   const vertical = cells[1] - cells[0] !== 10;
-  const rest = grid.replaceAll(shipMarks[placed - 1], ".");
+  const step = vertical ? 10 : 1;
+  const rest = grid.replaceAll(mark, ".");
   const along = vertical ? Math.floor(cells[0] / 10) : cells[0] % 10;
   for (let back = 0; back < cells.length && back <= along; back++) {
-    const turned = placement(rest, cells[0] - back * (vertical ? 10 : 1), vertical);
-    if (turned) return turned;
+    const start = cells[0] - back * step;
+    if ((vertical ? Math.floor(start / 10) : start % 10) + cells.length > 10) continue;
+    const turned = cells.map((_, i) => start + i * step);
+    if (turned.every(i => rest[i] === ".")) return turned.reduce((next, i) => set(next, i, mark), rest);
   }
   return null;
 }
+export const flipLast = grid => turnShip(grid, shipMarks[count(grid) - 1]);
 
 export function lastShip(grid) {
   const placed = count(grid);

@@ -11,7 +11,11 @@
 .naval-grid { grid-area: 2 / 2 / 12 / 12; display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); background: #294e72; border: 1px solid #7294b1; isolation: isolate; }
 .naval-cell { position: relative; display: grid; place-items: center; padding: 0; min-width: 0; min-height: 0; background: transparent; border: solid #7294b1; border-width: 0 1px 1px 0; border-radius: 0; }
 .naval-cell:disabled { opacity: 1; }
-.naval-cell:not(:disabled):hover, .naval-cell:focus-visible { background: #5584a3; outline: 2px solid #ffe3b0; outline-offset: -2px; z-index: 3; }
+.naval-placing .naval-own .naval-grid { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.naval-cell:hover { border-color: #7294b1; }
+.naval-cell:focus-visible { background: #5584a3; outline: 2px solid #ffe3b0; outline-offset: -2px; z-index: 3; }
+@media (hover: hover) { .naval-cell:not(:disabled):hover { background: #5584a3; outline: 2px solid #ffe3b0; outline-offset: -2px; z-index: 3; } }
+@media (hover: none) { .naval-cell:not(:disabled, .naval-preview, .naval-preview-invalid, :focus-visible):hover { background: transparent; } }
 .naval-placing .naval-cell:not(.naval-preview, .naval-preview-invalid):hover { background: transparent; outline: none; }
 .naval-cell.naval-preview { background: #8fc0e080; box-shadow: inset 0 0 0 2px #ffe3b0; z-index: 3; }
 .naval-cell.naval-preview-invalid { background: #c0405099; box-shadow: inset 0 0 0 2px #f0a0a8; z-index: 3; }

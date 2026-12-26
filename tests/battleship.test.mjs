@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { battleship } from "../docs/games/battleship/index.js";
-import { action, initial, placement, empty, randomFleet, privateView, revealedFleet, validState, validView } from "../docs/games/battleship/rules.js";
+import { action, initial, placement, empty, randomFleet, turnShip, privateView, revealedFleet, validState, validView } from "../docs/games/battleship/rules.js";
 import { exposure, hiddenFleet } from "../docs/games/battleship/expert.js";
 import { format } from "../docs/js/protocol/messages.js";
 import { actionFrom } from "../docs/js/transport/wire.js";
@@ -144,4 +144,19 @@ test("the battleship expert hides its fleet, in ever different places", () => {
   const move = battleship.botLevels.expert({ view, moves: battleship.botMoves(view), pick });
   assert.equal(move[0], "fleet");
   assert.ok(action(board, 0, move));
+});
+
+test("any ship of a complete fleet turns where it stands", () => {
+  let grid = empty;
+  for (const row of [0, 2, 4, 6, 8]) grid = placement(grid, row * 10, false);
+  assert.equal(turnShip(grid, "A"), null);
+  const turned = turnShip(grid.replaceAll("B", "."), "A");
+  assert.equal(turned, null);
+  let free = empty;
+  for (const start of [0, 25, 45, 65, 85]) free = placement(free, start, false);
+  const next = turnShip(free, "A");
+  assert.deepEqual([...next].flatMap((value, i) => value === "A" ? [i] : []), [0, 10, 20, 30, 40]);
+  assert.equal([...next].filter(value => value !== ".").length, 17);
+  const board = { ...initial(0), fleets: [free, empty] };
+  assert.equal(action(board, 0, ["fleet", next]).fleets[0], next);
 });

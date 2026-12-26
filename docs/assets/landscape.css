@@ -172,6 +172,15 @@ main.landscape-match {
 .landscape-match .naval-seats, .landscape-match .naval-seats:has(+ .naval-placing) { width: 100%; margin-bottom: .2rem; }
 .landscape-match .naval-grids:not(.naval-placing) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; width: min(100%, (100svh - 5.6rem) * 2 + .5rem); }
 .landscape-match .naval-grids:not(.naval-placing) .naval-own { width: 100%; }
+/* At the end the result and the rematch share a line, so that both seas stay in sight. */
+.landscape-match #screen:has(> .naval-grids):has(> .rematch-actions) { display: grid; grid-template: auto auto auto / repeat(2, minmax(0, 1fr)); gap: .35rem .5rem; }
+.landscape-match #screen:has(> .rematch-actions) > .naval-seats { display: contents; }
+.landscape-match #screen:has(> .rematch-actions) > .naval-seats > * { grid-column: 1 / -1; min-width: 0; }
+.landscape-match #screen:has(> .rematch-actions) > .naval-seats > .game-status { grid-column: 1; grid-row: 2; width: auto; min-height: 2.4rem; margin: 0; }
+.landscape-match #screen:has(> .naval-grids) > .rematch-actions { grid-column: 2; grid-row: 2; display: flex; flex-flow: row; align-items: center; gap: .5rem; width: auto; margin: 0; padding: 0; }
+.landscape-match #screen:has(> .naval-grids) > .rematch-actions > p { flex: 1 1 0; margin: 0; font-size: .75rem; line-height: 1.2; }
+.landscape-match #screen:has(> .naval-grids) > .rematch-actions > button { flex: 1 1 0; width: auto; min-height: 2.4rem; margin: 0; padding: .25rem .6rem; }
+.landscape-match #screen:has(> .rematch-actions) > .naval-grids:not(.naval-placing) { grid-column: 1 / -1; grid-row: 3; width: min(100%, (100svh - 8.4rem) * 2 + .5rem); }
 /* Placing the ships: the sea at the right, what to do at its left, as for the boards. */
 .landscape-match #screen:has(> .naval-placing) { --sea: min(100svh - 2rem, 100vw - var(--side) - 13rem); display: grid; grid-template: repeat(11, auto) minmax(0, 1fr) / minmax(0, 1fr) var(--sea); column-gap: .6rem; }
 .landscape-match #screen:has(> .naval-placing) > * { grid-column: 1; }
@@ -191,5 +200,4 @@ main.landscape-match {
 .landscape-match .domino-hand h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .landscape-match .domino-hand-tile .domino-tile { width: clamp(1.8rem, 10svh, 2.6rem); }
 .landscape-match .domino-hint { margin-top: .1rem; font-size: .8rem; }
-/* The hint is about the mouse. */
-.landscape-match .naval-tools ~ .naval-hint { display: none; }
+.landscape-match .naval-tools ~ .naval-hint { text-align: start; font-size: .82rem; line-height: 1.3; }
