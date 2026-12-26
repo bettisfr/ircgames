@@ -226,18 +226,24 @@ main.landscape-match {
 
 /* The rummy games: each side's melds beside the piles, the hand on one line of tools
    and one of cards. */
-.landscape-match .rummy-table > .card-match-score { font-size: .8rem; }
+.landscape-match .rummy-table > .card-match-score { font-size: .8rem; min-height: 0; }
+.landscape-match .rummy-table:not(.card-deal-results) > .card-match-score .card-match-points { padding-block: 0; font-size: .95rem; line-height: 1.4; }
 .landscape-match .rummy-table { grid-template-rows: none; }
 .landscape-match .card-cross.rummy-board {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-  min-height: max(9rem, 100svh - 11.7rem); padding-block: calc(var(--tag-row) + .15rem);
+  min-height: max(9rem, 100svh - 10.8rem); padding-block: calc(var(--tag-row) + .15rem);
 }
+/* Two sides: the tags lie over the piles only, so the melds have the felt's whole height. */
+.landscape-match .rummy-felt:not(.rummy-felt-four) .rummy-side { margin-block: calc(.2rem - var(--tag-row)); }
 /* Two players at a side: one above the other, across the side's whole width. */
 .landscape-match .rummy-felt-four:not(.rummy-felt-teams) .rummy-side { grid-auto-flow: row; grid-auto-columns: auto; gap: .2rem; }
 .landscape-match .rummy-felt-four .rummy-zone { gap: .1rem; min-height: 0; }
+/* Hands of ten and more: two digits clear of the box's edges. */
+.landscape-match .rummy-felt .seat-list > li .seat-count-cards { font-size: calc(var(--tag-count-font) * .86); letter-spacing: -.03em; }
+/* A long line of points never makes its side wider than its place. */
+.landscape-match .rummy-felt .rummy-zone { grid-template-columns: minmax(0, 1fr); }
 .landscape-match .card-team-table.rummy-felt { --french-meld-card: 1.9rem; --rummy-pile: 3.2rem; }
 .landscape-match .card-team-table.rummy-felt-roomy:not(.rummy-felt-four) { --french-meld-card: 2.6rem; --rummy-pile: 3.7rem; }
-.landscape-match .rummy-felt .rummy-zone-many { --french-meld-card: 1.75rem; }
 .landscape-match .card-hand.french-hand { --french-card: clamp(2.6rem, 14svh, 4rem); gap: .1rem; }
 /* The hand on one line: the two orders at its left, one above the other; what to do and
    its buttons at the right, in a column of fixed width, so the cards never move. */
@@ -270,34 +276,21 @@ main.landscape-match {
 }
 .landscape-match .rummy-left > h3 { grid-column: 1; font-size: .78rem; white-space: nowrap; }
 .landscape-match .rummy-left > .rummy-left-row { grid-row: 2; grid-template-columns: minmax(0, 1fr); gap: .1rem; font-size: .75rem; }
-/* Many melds: small and close, two beside each other where they fit. */
-.landscape-match .rummy-felt.rummy-felt-roomy:not(.rummy-felt-four) .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 2.1rem; }
-.landscape-match .rummy-felt.rummy-felt-roomy.rummy-felt-roomy .rummy-zone:has(.french-meld:nth-child(3)) { --french-meld-card: 1.9rem; }
-.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(3)) { --french-meld-card: 1.5rem; }
-.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(3)) .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
+/* The melds are as large as the felt lets them be (games/rummy/fit.js); many lie close. */
 .landscape-match .rummy-felt .rummy-zone:has(.french-meld:nth-child(3)) .french-meld-list { gap: .2rem .3rem; }
 .landscape-match .rummy-felt .rummy-zone-heading { flex-wrap: nowrap; gap: .3rem; font-size: .66rem; line-height: 1.2; white-space: nowrap; }
 .landscape-match .rummy-felt-teams .rummy-zone-name { padding-inline: .4rem; }
 .landscape-match .rummy-felt .rummy-zone-many .french-meld-list { gap: .2rem .3rem; }
-.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone-many { --french-meld-card: 1.5rem; }
-.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone-many .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
 .landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-piles { gap: .8rem; }
 @media (max-height: 22rem) {
   .landscape-match .card-cross.rummy-board { min-height: max(8.4rem, 100svh - 10.4rem); gap: .3rem; }
   .landscape-match .rummy-felt-four .card-cross.rummy-board { padding-inline: calc(var(--tag-side) + .1rem); }
   .landscape-match .card-team-table.rummy-felt.rummy-felt { --rummy-pile: 2.4rem; --french-meld-card: 1.6rem; }
   .landscape-match .card-team-table.rummy-felt-roomy:not(.rummy-felt-four) { --rummy-pile: 2.8rem; --french-meld-card: 2rem; }
-  .landscape-match .rummy-felt.rummy-felt .rummy-zone-many { --french-meld-card: 1.35rem; }
   .landscape-match .rummy-felt .rummy-piles { gap: .8rem; }
   .landscape-match .rummy-table { gap: .2rem .5rem; }
-  .landscape-match .rummy-felt.rummy-felt-roomy.rummy-felt-roomy:not(.rummy-felt-four) .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 1.75rem; }
-  .landscape-match .rummy-felt.rummy-felt-roomy.rummy-felt-roomy:not(.rummy-felt-four) .rummy-zone:has(.french-meld:nth-child(3)) { --french-meld-card: 1.6rem; }
-  .landscape-match .rummy-felt-roomy.rummy-felt-four.rummy-felt-four .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 1.3rem; }
-  .landscape-match .rummy-felt-roomy.rummy-felt-four .rummy-zone:has(.french-meld:nth-child(2)) .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
   .landscape-match .rummy-felt-roomy.rummy-felt-four .rummy-side { gap: .1rem; }
   .landscape-match .rummy-felt-roomy.rummy-felt-four .rummy-zone { gap: 0; }
-  .landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 1.35rem; }
-  .landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(2)) .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
   .landscape-match .rummy-table.card-deal-results .card-deal-table :is(th, td) { padding-block: 0; line-height: 1.2; }
   .landscape-match .rummy-left > h3 { position: absolute; top: .3rem; right: .5rem; font-weight: 400; color: var(--muted); }
   .landscape-match .rummy-left:has(> .rummy-left-row + .rummy-left-row) > h3 { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

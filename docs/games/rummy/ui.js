@@ -15,6 +15,7 @@ import { droppedCards, frenchCardFace, frenchCardLabel, frenchHand } from "../fr
 import { meldItem, shortCard } from "../french/melds-ui.js";
 import { attachToMeld, meldPoints, meldReadings, substituteWild } from "../french/melds.js";
 import { burracoBonus, isBurraco, isBurracoMeld, isCleanMeld, kindRules, mayTakeDiscard, meldOwner } from "./rules.js";
+import { fitMelds } from "./fit.js";
 import { flyCards, hideFlying, leaveFrom } from "./motion.js";
 import { asView } from "./views.js";
 
@@ -267,6 +268,7 @@ export function render(kind, board, { seat, canPlay, players, hostSeat }, play, 
       bottom.append(...zones.slice(half));
       layout.append(seatTags(), top, pileRow({ discarding: mayDiscard, returning: playing && mustUse, onDiscard: card => mustUse && card === undefined ? send("back") : discard(card) }), bottom);
       felt.replaceChildren(layout);
+      fitMelds(layout);
 
       const actions = [];
       if (playing && runs.length > 1) {

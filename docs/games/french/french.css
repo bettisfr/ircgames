@@ -38,7 +38,7 @@
 .french-meld-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem .8rem; margin: 0; padding: 0; list-style: none; }
 .french-meld { position: relative; display: flex; align-items: center; gap: .25rem; min-width: 0; max-width: 100%; border-radius: .5rem; }
 .french-meld-cards { position: relative; display: flex; min-width: 0; }
-.french-meld-card { position: relative; flex: 0 1 calc(var(--french-meld-card) * .46); min-width: 0; }
+.french-meld-card { position: relative; flex: 0 1 calc(var(--french-meld-card) * var(--meld-step, .46)); min-width: 0; }
 .french-meld-card:has(+ .french-meld-badge), .french-meld-card:last-child { flex: 0 0 var(--french-meld-card); }
 .french-meld-card > .french-face { width: var(--french-meld-card); max-width: none; border-radius: .3rem; }
 .french-wild-tag {
