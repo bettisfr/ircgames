@@ -171,6 +171,11 @@ main.landscape-match {
   .landscape-match .card-notes:not(:has(.card-call-picker)) .card-calls-meaning { font-size: .7rem; line-height: 1.15; }
   .landscape-match .card-table-content:has(> .card-notes) > .card-deck-info { gap: 0; zoom: .85; }
 }
+/* With the browser's bar on screen. */
+@media (max-height: 20rem) {
+  .landscape-match .card-table-content:has(> .card-notes) > .card-deck-info { zoom: .7; }
+  .landscape-match .card-table-content > .card-notes:not(:has(.card-call-picker)) { padding-block: .05rem; }
+}
 .landscape-match .card-hand { padding: .35rem; }
 .landscape-match .card-hand-grid {
   --hand-card: min(var(--free) * var(--hand-share, .28), 8rem);
@@ -179,6 +184,8 @@ main.landscape-match {
 }
 /* A hand of nine or ten is held back by the width: the felt's cards take the height left. */
 .landscape-match #screen:has(.card-hand-grid:is([style*="--hand-full: 9"], [style*="--hand-full: 10"])) { --table-card: min(var(--free) * .185, (var(--free) - 3.5rem) * .235, 7rem); }
+/* For four, on a wide phone, it would grow past the height: held back by that too. */
+.landscape-match #screen:has(.card-cross):has(.card-hand-grid:is([style*="--hand-full: 9"], [style*="--hand-full: 10"])) { --hand-share: .205; }
 /* Tressette's calls: heard, under the score; to make one, a row under the hand. */
 .landscape-match .card-table-content > .card-notes:not(:has(.card-call-picker)) { grid-column: 1; grid-row: 2; align-self: start; margin: 0; padding: .3rem; }
 .landscape-match .card-notes:not(:has(.card-call-picker)) .card-calls { flex-wrap: wrap; row-gap: .1rem; }
