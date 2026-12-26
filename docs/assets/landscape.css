@@ -161,8 +161,12 @@ main.landscape-match {
 /* For four, the sides' names on one line. */
 .landscape-match .card-table-content:has(.card-cross) .card-match-score > .card-match-name { font-size: .64rem; }
 .landscape-match .card-table-content:has(.card-cross) .card-match-score { column-gap: .15rem; }
-/* Scopa for two: its two rows of places leave room for the name tags. */
-.landscape-match .card-duel > .card-table-slots { gap: .3rem; grid-template-columns: repeat(5, calc(var(--table-card) * .92)); }
+/* Scopa for two: the table's two rows as tall as the felt lets them be, cards and empty
+   places alike; the hand, of three cards, gives them some of its height. */
+.landscape-match #screen:has(.card-duel > .card-table-slots) { --hand-share: .245; }
+.landscape-match .card-duel > .card-fan.card-table-slots { gap: .3rem; grid-template-columns: repeat(5, calc(var(--free) * .175 - .1rem)); }
+.landscape-match .card-duel > .card-fan.card-table-slots > *, .landscape-match .card-duel > .card-fan.card-table-slots .card-face { width: 100%; }
+.landscape-match .card-duel > .card-fan.card-table-slots .card-table-slot-taken > .card-face { width: auto; }
 @media (max-height: 22rem) {
   .landscape-match .card-table-content > .card-notes:not(:has(.card-call-picker)) { padding: .15rem .3rem; }
   .landscape-match .card-notes .card-calls-chip.card-calls-now { min-height: 1.4rem; padding: 0 .35rem; font-size: .72rem; }
