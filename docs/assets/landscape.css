@@ -66,6 +66,13 @@ main.landscape-match {
 .landscape-match #screen > .chess-layout { display: contents; }
 /* Go: passing at the foot of the column, away from the turn; the count in little room. */
 .landscape-match.landscape-match #screen:has(> .go-board) > .actions:not(.rematch-actions) { grid-row: 12; align-self: end; }
+/* The color goes on a line of its own, so the box keeps its height from turn to turn. */
+.landscape-match.landscape-match.landscape-match #screen:not(:has(> .chess-layout)) > .game-status { white-space: pre-line; }
+/* The hourglass at the right: the words start at the same place at every turn. */
+.landscape-match #screen > .game-status > .hourglass { order: 1; margin-inline: auto 0; }
+/* Nine Men's Morris: the pieces to place stay still, and the hint comes and goes below them. */
+.landscape-match #screen > .mill-controls:not(:empty) > .mill-game-reserve { margin-inline: 0; justify-content: start; }
+.landscape-match #screen > .mill-controls:not(:empty) > .mill-instructions { order: 1; flex: 1 0 100%; display: block; min-height: 2.7em; line-height: 1.35; }
 /* The line about a pass is already said beside the turn. */
 .landscape-match #screen:has(> .go-board) > .actions:not(.rematch-actions) > p { display: none; }
 .landscape-match.landscape-match #screen > .go-breakdown { gap: .2rem; margin-top: .4rem; font-size: .78rem; line-height: 1.25; }

@@ -8,8 +8,21 @@ export const millPoints = [22, 66, 110].flatMap(inset => {
 export function millPiece(white = false) {
   const piece = svg("svg", { viewBox: "0 0 40 40", class: `mill-piece${white ? " mill-white" : ""}`, role: "img",
     "aria-label": `Pedina ${white ? "bianca" : "nera"}` });
-  svg("circle", { cx: 20, cy: 20, r: 17, class: "mill-disc" }, piece);
-  svg("circle", { cx: 20, cy: 20, r: 12, class: "mill-ring" }, piece);
+  // Turned like the checkers pieces: a rim below, two grooves with a lit edge, light from the top left.
+  const light = `mill-light-${white ? "white" : "black"}`;
+  const gradient = svg("linearGradient", { id: light, x1: .2, y1: .1, x2: .8, y2: .9 }, piece);
+  svg("stop", { offset: 0, class: "mill-shine" }, gradient);
+  svg("stop", { offset: .45, "stop-color": "#fff", "stop-opacity": 0 }, gradient);
+  svg("stop", { offset: .46, "stop-color": "#000", "stop-opacity": 0 }, gradient);
+  svg("stop", { offset: 1, class: "mill-shade" }, gradient);
+  svg("circle", { cx: 20, cy: 22.2, r: 17.4, class: "mill-shadow" }, piece);
+  svg("circle", { cx: 20, cy: 20.4, r: 17.4, class: "mill-rim" }, piece);
+  svg("circle", { cx: 20, cy: 19, r: 17, class: "mill-disc" }, piece);
+  for (const r of [8.8, 13.5]) {
+    svg("circle", { cx: 20, cy: 19, r, class: "mill-groove" }, piece);
+    svg("circle", { cx: 20, cy: 19, r: r + 1.1, class: "mill-lip" }, piece);
+  }
+  svg("circle", { cx: 20, cy: 19, r: 17, fill: `url(#${light})` }, piece);
   return piece;
 }
 

@@ -1,8 +1,18 @@
-.mill-piece { display: block; width: 2rem; aspect-ratio: 1; --mill-fill: #1d2332; --mill-edge: #70768b; }
-.mill-white { --mill-fill: #fff2da; --mill-edge: #9c8058; }
-.mill-disc { fill: var(--mill-fill); stroke: var(--mill-edge); stroke-width: 1.5; }
-.mill-ring { fill: none; stroke: var(--mill-edge); stroke-width: .8; }
+.mill-piece {
+  display: block; width: 2rem; aspect-ratio: 1;
+  --mill-face: #2c2e3a; --mill-lip: #5b5f72; --mill-groove: #0c0d13; --mill-rim: #07080c; --mill-shine: #ffffff2e; --mill-shade: #00000059;
+}
+.mill-white { --mill-face: #f5e4c5; --mill-lip: #fffaf0; --mill-groove: #c49f72; --mill-rim: #a37d53; --mill-shine: #ffffff80; --mill-shade: #8a5a2a40; }
+.mill-shadow { fill: #1a0f0a; opacity: .3; }
+.mill-rim { fill: var(--mill-rim); }
+.mill-disc { fill: var(--mill-face); stroke: var(--mill-rim); stroke-width: .6; }
+.mill-groove, .mill-lip { fill: none; stroke: var(--mill-groove); stroke-width: 1.1; }
+.mill-lip { stroke: var(--mill-lip); stroke-width: .8; }
+.mill-shine { stop-color: var(--mill-shine); }
+.mill-shade { stop-color: var(--mill-shade); }
 .mill-board { display: block; width: 100%; max-width: 25rem; aspect-ratio: 1; }
 .mill-wood { fill: #e2c399; stroke: #b89469; stroke-width: 2; }
 .mill-lines { fill: none; stroke: #71553d; stroke-width: 2.5; }
+.mill-closed { fill: none; stroke: #b8780f; stroke-width: 4; stroke-linecap: round; }
+.mill-closed-glow { stroke: #fff0c4; stroke-width: 10; }
 .mill-point { fill: #71553d; }

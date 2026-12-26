@@ -35,7 +35,7 @@ test("every key used in the interface exists, and every game has a title", () =>
 test("texts fill in parameters, plurals and agreement", () => {
   const previous = language();
   setLanguage("it", { store: false });
-  assert.equal(t("play.theirTurn", { name: "anna", mark: t("color.white") }), "Tocca ad anna (Bianco)");
+  assert.equal(t("play.theirTurn", { name: "anna", mark: t("color.white") }), "Tocca ad anna\n(Bianco)");
   assert.equal(t("table.seatsOpen", { count: 1 }), "1 posto libero");
   assert.equal(t("cards.card", { rank: t("cards.rank", { rank: 1 }), suit: "Denari" }), "Asso di denari");
   assert.equal(t("chess.square", { square: "d1", white: true, piece: t("chess.piece.q"), type: "q" }), "d1, donna bianca");

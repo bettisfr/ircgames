@@ -1,7 +1,8 @@
 import { t } from "../../js/i18n.js";
 import { colorResult, winText } from "../../js/ui/result.js";
+import { svgElement as svg } from "../../js/ui/svg.js";
 import { millBoard, millPiece, millPoints } from "./piece.js";
-import { count, colors, finished, legalMoves, markForSeat, relocate, result, seatForColor, sameMove, turn,
+import { count, colors, finished, legalMoves, markForSeat, mills, relocate, result, seatForColor, sameMove, turn,
   drawLimit, slideAnimationMs, placementAnimationMs, captureAnimationMs, captureMoveAnimationMs, moveAnimationMs } from "./rules.js";
 
 const colorName = color => t(color === 0 ? "color.white" : "color.black");
@@ -77,6 +78,8 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
   const background = millBoard();
   background.setAttribute("aria-hidden", "true");
   board.append(background);
+  const closed = svg("g", { class: "mill-closed" });
+  background.querySelector(".mill-lines").after(closed);
   const enabled = canPlay && active === seat && !finished(state);
   const moves = enabled ? legalMoves(state) : [];
   const placing = state.reserve[state.color] > 0;
@@ -89,6 +92,14 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
     const matches = moves.filter(move => path.every((value, i) => value === move[i]));
     const capturing = path.length === 2;
     const preview = capturing ? relocate(state, path) : state.squares;
+    // The mill just closed: while its player chooses the capture, then until the next move.
+    const closing = capturing ? path[1] : lastMove?.[2] !== undefined ? lastMove[1] : null;
+    closed.replaceChildren();
+    for (const line of mills.filter(line => line.includes(closing) && line.every(i => preview[i] === preview[closing]))) {
+      const d = `M${line.map(i => millPoints[i].join(" ")).join("L")}`;
+      svg("path", { d, class: "mill-closed-glow" }, closed);
+      svg("path", { d }, closed);
+    }
     for (const [point, button] of buttons) {
       const option = matches.some(move => move[path.length] === point);
       const formsMill = path.length === 1 && matches.some(move => move[1] === point && move.length === 3);
