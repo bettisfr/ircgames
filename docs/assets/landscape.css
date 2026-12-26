@@ -127,6 +127,15 @@ main.landscape-match {
 .landscape-match .card-deck-info > .card-deck-text { order: 1; }
 .landscape-match .card-table-content:has(> .card-deck-info) .card-match-goal { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; gap: .1rem .45rem; margin-inline-start: 0; }
 .landscape-match .card-cross:not(.rummy-board) { row-gap: .15rem; --tag-row: 1.5rem; }
+/* Four players' tricks: the cards as tall as the felt lets two of them be; in briscola
+   the hand, of three cards, gives them some of its height. */
+.landscape-match #screen:has(.card-deck-briscola):has(.card-cross) { --hand-share: .245; --trick-more: calc(var(--free) * .017); }
+.landscape-match .card-cross:not(.rummy-board, .card-cross-fishing) {
+  --trick-card: calc(var(--table-card) + .42rem + var(--trick-more, 0rem));
+  grid-template-columns: minmax(0, 1fr) repeat(3, min(19%, var(--trick-card))) minmax(0, 1fr);
+  grid-template-rows: var(--tag-row) repeat(4, calc(var(--trick-card) * 126 / 152)) var(--tag-row);
+}
+.landscape-match .card-cross:not(.rummy-board, .card-cross-fishing) .card-played :is(.card-face, .card-trick-empty) { width: min(100%, var(--trick-card)); }
 .landscape-match .card-surface:is(.card-duel, .card-team-table:has(> .card-cross)):not(.rummy-felt) { min-height: calc(var(--table-card) * 126 / 38 + 4.1rem); padding-block: .3rem; }
 .landscape-match .card-surface.card-surface.card-duel { min-height: calc(var(--table-card) * 126 / 38 + 3.9rem); padding-block: 0; }
 /* Two players' tricks: the cards side by side, theirs at the left,
@@ -164,7 +173,7 @@ main.landscape-match {
 }
 .landscape-match .card-hand { padding: .35rem; }
 .landscape-match .card-hand-grid {
-  --hand-card: min(var(--free) * .28, 8rem);
+  --hand-card: min(var(--free) * var(--hand-share, .28), 8rem);
   grid-template-columns: repeat(var(--hand-count, 5),
     min(var(--hand-card), calc((100% - (var(--hand-full, 5) - 1) * var(--hand-gap)) / var(--hand-full, 5))));
 }
