@@ -280,6 +280,7 @@ const en = {
   "checkers.requestCount": "Request move count",
   "checkers.offerDraw": "Offer draw",
   "checkers.acceptDraw": "Accept draw",
+  "checkers.drawOffered": "Draw offered",
 
   "domino.tile": "Tile {a}–{b}",
   "domino.chain": "Domino chain",
@@ -802,6 +803,7 @@ const it = {
   "checkers.requestCount": "Chiedi il conteggio",
   "checkers.offerDraw": "Proponi la patta",
   "checkers.acceptDraw": "Accetta la patta",
+  "checkers.drawOffered": "Patta proposta",
 
   "domino.tile": "Tessera {a}–{b}",
   "domino.chain": "Catena del domino",

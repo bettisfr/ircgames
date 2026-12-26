@@ -166,10 +166,18 @@ export function render(state, { seat, starter, canPlay, players, lastMove, trans
 
   const controls = element("div", "", "checkers-controls");
   if (state.counter !== undefined) controls.append(element("p", t("checkers.moveCount", { count: state.quiet }), "muted"));
+  // The player who offered a draw sees that it stands until the opponent answers or moves.
+  if (seat >= 0 && !finished(state) && state.offer === markForSeat(seat, starter)) {
+    controls.append(element("p", t("checkers.drawOffered"), "muted checkers-draw-offered"));
+  }
   if (enabled) {
     if (canRequestCount(state)) controls.append(actionButton(t("checkers.requestCount"), "wait", "count", play));
     if (state.offer === undefined) controls.append(actionButton(t("checkers.offerDraw"), "draw", "offer", play));
-    else if (state.offer !== state.color) controls.append(actionButton(t("checkers.acceptDraw"), "save", "accept", play));
+    else if (state.offer !== state.color) {
+      const accept = actionButton(t("checkers.acceptDraw"), "save", "accept", play);
+      accept.classList.add("primary");
+      controls.append(accept);
+    }
   }
   // The line for the instructions is kept while playing only.
   return finished(state) ? [status, board, controls] : [status, board, rules, controls];

@@ -39,17 +39,19 @@
 /* The ring in the color of the disc that would be placed there. */
 .othello-legal-black::after { border: 3px solid #202338; }
 .othello-legal-white::after { border: 3px solid #fff3dc; }
-.othello-board .othello-legal:hover { background: #859bc7; }
+@media (hover: hover) { .othello-board .othello-legal:hover { background: #859bc7; } }
 .othello-disc {
   display: block;
   width: 77%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--disc-color);
-  box-shadow: inset 0 0 0 1px #ffffff45, 0 2px 3px #15213a8f;
+  /* A polished disc with two faces: white shows the black underneath at its edge;
+     on black the opposite would draw a bright crescent, so its edge is only a little lighter. */
+  background: radial-gradient(circle at 34% 26%, var(--disc-light), var(--disc-color) 42%, var(--disc-dark) 100%);
+  box-shadow: inset 0 0 0 1px var(--disc-edge), 0 2px 0 var(--disc-under), 0 4px 5px #0f182c99;
 }
-.othello-black { --disc-color: #202338; }
-.othello-white { --disc-color: #fff3dc; }
+.othello-black { --disc-color: #262a40; --disc-light: #666c8c; --disc-dark: #141623; --disc-edge: #ffffff24; --disc-under: #3d4056; }
+.othello-white { --disc-color: #fdf0d8; --disc-light: #ffffff; --disc-dark: #dfcba4; --disc-edge: #ffffffa0; --disc-under: #1c1f31; }
 .othello-flip {
   display: grid;
   width: 77%;

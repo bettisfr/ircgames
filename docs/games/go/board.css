@@ -5,7 +5,10 @@
   padding: clamp(.15rem, .8vw, .5rem);
   border-radius: .65rem;
   border: 1px solid #ac8f6e;
-  background: #e4c69f;
+  /* Plain wood with a faint straight grain. */
+  background:
+    repeating-linear-gradient(91deg, #a8743a1f 0 1px, transparent 1px 7px, #a8743a14 7px 9px, transparent 9px 17px),
+    linear-gradient(135deg, #ecd0a5, #dcb988);
 }
 .go-intersections {
   position: relative;
@@ -46,16 +49,23 @@
   aspect-ratio: 1;
   border-radius: 50%;
   flex: none;
-  border: 1px solid #63565b;
+  /* Lens-shaped, so it rests on the wood with a soft shadow at the lower right. */
+  box-shadow: .5px 1px 1px #2a180880, 1.5px 2.5px 3.5px #2a180859;
 }
 .go-point .go-stone { width: 85%; }
-.go-black { background: radial-gradient(circle at 30% 27%, #57535c, #191821 70%); }
-.go-white { background: radial-gradient(circle at 35% 30%, #fff8f1, #d4cdc8 78%); }
+/* Slate, almost matte; and polished shell, with its fine lines and a darker rim. */
+.go-black { background: radial-gradient(circle at 34% 28%, #7d7c88 0, #46454f 22%, #25242c 55%, #131218 100%); }
+.go-white {
+  background:
+    radial-gradient(circle at 34% 28%, #fff 0 14%, #fff0 45%),
+    repeating-linear-gradient(98deg, #a58f741a 0 4%, transparent 4% 13%),
+    radial-gradient(circle at 42% 38%, #fffdf8 40%, #ebe3d8 72%, #bdb1a4 100%);
+}
 .go-last .go-stone::after {
   content: "";
   position: absolute;
   inset: 30%;
-  border: 2px solid #ffa876;
+  border: 2px solid #ffb184;
   border-radius: 50%;
 }
 .go-last .go-white::after { border-color: #884525; }

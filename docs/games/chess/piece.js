@@ -22,7 +22,8 @@ const shapes = {
   },
   k: {
     body: "M24 15c3.7-5.3 13-4.5 14 1.5.8 4.6-4.5 8-7.4 14.5H36l2.5 5v4h-29v-4l2.5-5h5.4C14.5 24.5 9.2 21.1 10 16.5c1-6 10.3-6.8 14-1.5Z",
-    detail: "M24 4v11M19.5 8.5h9M17.5 31h13M11 36h26",
+    detail: "M17.5 31h13M11 36h26",
+    cross: "M24 3.5v11M19.5 7.5h9",
   },
 };
 
@@ -34,6 +35,13 @@ export function chessPiece(type, color) {
   svg.setAttribute("class", `chess-piece chess-piece-${color}`);
   svg.setAttribute("viewBox", "0 0 48 45");
   svg.setAttribute("aria-hidden", "true");
+  // The king's cross: its outline first, then the piece's own color.
+  for (const part of shape.cross ? ["piece-cross-edge", "piece-cross"] : []) {
+    const cross = document.createElementNS(namespace, "path");
+    cross.setAttribute("class", part);
+    cross.setAttribute("d", shape.cross);
+    svg.append(cross);
+  }
   const body = document.createElementNS(namespace, "path");
   body.setAttribute("class", "piece-body");
   body.setAttribute("d", shape.body);

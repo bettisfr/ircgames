@@ -37,13 +37,15 @@ main.landscape-match {
 /* Under 16px a phone zooms the page in when the field is touched. */
 .landscape-match .chat form input { min-width: 0; min-height: 2.3rem; padding: .2rem .5rem; font-size: 1rem; }
 .landscape-match .chat form button { min-height: 2.3rem; padding: .2rem .5rem; }
-/* The keyboard leaves a strip of the screen: the messages at the left, the field at the right. */
+/* The keyboard leaves a strip of the screen: the messages at the left, the field at the
+   right. In full screen Android may report some 24px more than it leaves, so the field
+   stands at the top of the strip and the strip stays low. */
 .landscape-match .chat.chat-typing {
   position: fixed; z-index: 30; inset: calc(var(--visible-bottom) - var(--visible-height)) 0 auto;
-  height: var(--visible-height); min-height: 0; padding: .3rem; border-radius: 0;
+  height: min(var(--visible-height), 7rem); min-height: 0; padding: .3rem; border-radius: 0;
 }
 .landscape-match .chat-typing .chat-heading { display: none; }
-.landscape-match .chat.chat-typing .chat-body { flex-direction: row; align-items: end; gap: .4rem; }
+.landscape-match .chat.chat-typing .chat-body { flex-direction: row; align-items: start; gap: .4rem; }
 .landscape-match .chat.chat-typing ol { align-self: stretch; margin: 0; padding-block: .25rem; }
 .landscape-match .chat-typing form { flex: 0 0 45%; }
 
@@ -54,7 +56,7 @@ main.landscape-match {
   display: grid; grid-template: repeat(11, auto) minmax(0, 1fr) / minmax(9rem, 11.5rem) minmax(var(--board), 1fr); column-gap: .6rem; align-content: start;
 }
 .landscape-match #screen:has(> .connect-four-board) { --board: min((100svh - 2.2rem) * 7 / 6, 100vw - var(--side) - 11.6rem); }
-.landscape-match.landscape-match #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) > * {
+.landscape-match.landscape-match #screen:has(> :is(.board, .connect-four-board, .othello-board, .checkers-board, .chess-layout, .go-board, .mill-game-board)) > :where(:not(dialog)) {
   grid-column: 1; width: auto; min-width: 0; margin-inline: 0;
 }
 .landscape-match.landscape-match #screen:has(> *) > :is(.board, .connect-four-board, .othello-board, .checkers-board, .go-board, .mill-game-board),
@@ -62,10 +64,30 @@ main.landscape-match {
   grid-column: 2; grid-row: 1 / span 12; place-self: center; width: var(--board); margin: 0;
 }
 .landscape-match #screen > .chess-layout { display: contents; }
-.landscape-match .chess-captures { grid-column: 1; grid-template-columns: minmax(0, 1fr); width: auto; margin-top: .5rem; }
+/* Go: passing at the foot of the column, away from the turn; the count in little room. */
+.landscape-match.landscape-match #screen:has(> .go-board) > .actions:not(.rematch-actions) { grid-row: 12; align-self: end; }
+/* The line about a pass is already said beside the turn. */
+.landscape-match #screen:has(> .go-board) > .actions:not(.rematch-actions) > p { display: none; }
+.landscape-match.landscape-match #screen > .go-breakdown { gap: .2rem; margin-top: .4rem; font-size: .78rem; line-height: 1.25; }
+.landscape-match .go-breakdown li { padding: .25rem .5rem; }
+.landscape-match.landscape-match #screen:has(> .go-breakdown) > .game-status { min-height: 0; margin-top: .4rem; padding: .3rem .5rem; font-size: .88rem; line-height: 1.25; }
+/* Chess: the turn right under the names, then the pieces taken, eight to a line, so that
+   the panel never grows. The king tells the side; its lead stands under it. */
+.landscape-match .chess-captures { grid-column: 1; order: 1; grid-template-columns: minmax(0, 1fr); gap: .3rem; width: auto; margin-top: .5rem; padding: .35rem; }
+.landscape-match #screen:has(> .chess-layout) > .actions { order: 2; }
+/* Its endings are the longest to tell. */
+.landscape-match.landscape-match #screen:has(> .chess-layout) > .game-status { min-height: 0; margin-top: .4rem; padding: .35rem .55rem; font-size: .88rem; line-height: 1.25; }
+@media (max-height: 22rem) {
+  .landscape-match.landscape-match #screen:has(> .chess-layout) > .game-status { padding: .25rem .45rem; font-size: .78rem; }
+  .landscape-match #screen:has(> .chess-layout) > .actions { margin-top: .35rem; }
+}
 .landscape-match #screen .chess-captures-title { display: none; }
-.landscape-match .chess-captures-row { grid-column: 1; }
-.landscape-match .chess-captures-side { min-width: 0; }
+.landscape-match .chess-captures-row { grid-column: 1; grid-template: auto minmax(0, 1fr) / 1.6rem minmax(0, 1fr); gap: 0 .3rem; }
+.landscape-match .chess-captures-side { min-width: 0; justify-content: center; }
+.landscape-match .chess-captures-side > span:last-child, .landscape-match .chess-captures-count { display: none; }
+.landscape-match .chess-captures-summary { grid-column: 1; grid-row: 2; justify-content: center; }
+.landscape-match .chess-captures-pieces { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-content: center; min-height: 2.15rem; }
+.landscape-match .chess-captures-pieces .chess-piece { width: 100%; }
 .landscape-match .board-seat-strip:not(.naval-seats, :has(~ .domino-table)) .seat-list { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
 .landscape-match .board-seat-strip:not(.naval-seats, :has(~ .domino-table)) .seat-round-arrow { display: none; }
 /* There is room to say whose turn it is, which elsewhere only the seats show. */
@@ -74,6 +96,9 @@ main.landscape-match {
   overflow: visible; clip-path: none; font-size: .95rem; white-space: normal;
 }
 .landscape-match #screen > .actions, .landscape-match #screen > :is(.checkers-controls, .chess-controls, .mill-controls):not(:empty) { display: flex; flex-wrap: wrap; gap: .4rem; width: auto; margin: .5rem 0 0; }
+/* Asking for a draw: apart from the turn, at the foot of the column, and quieter. */
+.landscape-match.landscape-match #screen:has(> *) > :is(.checkers-controls, .chess-controls):not(:empty) { grid-row: 12; align-self: end; }
+.landscape-match #screen > :is(.checkers-controls, .chess-controls) .icon-control:not(.primary) { min-height: 2.1rem; padding: .25rem .6rem; background: none; color: var(--muted); font-size: .85rem; }
 
 .landscape-match #screen:has(> .card-table-content .card-cross) { --cross-tags: 1.2rem; }
 /* The card tables: the score and the stock at the left of the felt, the hand under

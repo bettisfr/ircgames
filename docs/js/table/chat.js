@@ -13,6 +13,7 @@ const logLimit = 50;
 // What tells a keyboard from the browser's own bars, in pixels.
 const keyboardMin = 100;
 const lowScreen = 200;
+const tapMs = 700;
 
 // The table's messages, kept for this tab so a reload does not lose them.
 function readLog() {
@@ -144,6 +145,24 @@ export function tableChat(nick, peers, send) {
   }
   // Touching the button leaves the field focused, so the keyboard stays up between messages.
   submit.onmousedown = event => event.preventDefault();
+  // In full screen Android hides its bar at the first touch, and the page moves under the
+  // finger: the click then lands beside what was touched. What the finger came down on counts.
+  let touched = null;
+  document.addEventListener("pointerdown", event => {
+    const control = [input, submit].find(node => node.contains(event.target));
+    touched = control && event.pointerType === "touch" ? { control, at: performance.now() } : null;
+  }, true);
+  document.addEventListener("click", event => {
+    const { control, at } = touched ?? {};
+    touched = null;
+    if (!control || control.contains(event.target) || performance.now() - at > tapMs || control.disabled) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (control === submit) return form.requestSubmit();
+    // A field that kept the focus would not call the keyboard back.
+    input.blur();
+    input.focus({ preventScroll: true });
+  }, true);
 
   // A glimpse of a message that arrives while the chat is folded on a phone.
   function glimpse(sender, text) {

@@ -70,32 +70,42 @@
 }
 .checkers-square.checkers-selected.checkers-last-to { box-shadow: inset 0 0 0 3px #f7e5a5; }
 
+/* A turned piece: two grooves, each a dark line with a lit edge, light from the top left
+   and a rim that gives it some thickness. */
 .checkers-piece {
   aspect-ratio: 1;
-  background: var(--checkers-disc);
-  border: 1px solid var(--checkers-ring);
+  background:
+    linear-gradient(145deg, var(--checkers-shine), transparent 45%, var(--checkers-shade)),
+    radial-gradient(circle closest-side,
+      var(--checkers-face) 46%, var(--checkers-groove) 50% 53%, var(--checkers-lip) 57% 59%,
+      var(--checkers-face) 64% 74%, var(--checkers-groove) 78% 81%, var(--checkers-lip) 85% 88%, var(--checkers-face) 93%);
+  border: 1px solid var(--checkers-rim);
   border-radius: 50%;
-  box-shadow: 0 2px 3px #25162b7a;
+  box-shadow: 0 2px 0 var(--checkers-rim), 0 4px 5px #1a0f0a8c;
   display: inline-block;
   position: relative;
-  width: 72%;
+  width: 74%;
 }
-
-.checkers-piece::before {
-  border: 1px solid var(--checkers-ring);
-  border-radius: 50%;
-  content: "";
-  inset: 14%;
-  position: absolute;
+.checkers-piece-white {
+  --checkers-face: #f5e4c5; --checkers-lip: #fffaf0; --checkers-groove: #c49f72; --checkers-rim: #a37d53;
+  --checkers-shine: #ffffff80; --checkers-shade: #8a5a2a40; --checkers-crown: #8a4f1d;
 }
-
-.checkers-piece-white { --checkers-disc: #fff2dd; --checkers-ring: #967458; }
-.checkers-piece-black { --checkers-disc: #10121a; --checkers-ring: #a6acc0; }
+.checkers-piece-black {
+  --checkers-face: #2c2e3a; --checkers-lip: #5b5f72; --checkers-groove: #0c0d13; --checkers-rim: #07080c;
+  --checkers-shine: #ffffff2e; --checkers-shade: #00000059; --checkers-crown: #f0c258;
+}
+/* A king wears a crown on a smooth face. */
+.checkers-king {
+  background:
+    linear-gradient(145deg, var(--checkers-shine), transparent 45%, var(--checkers-shade)),
+    radial-gradient(circle closest-side,
+      var(--checkers-face) 74%, var(--checkers-groove) 78% 81%, var(--checkers-lip) 85% 88%, var(--checkers-face) 93%);
+}
 .checkers-king::after {
-  background: var(--checkers-ring);
-  border-radius: 50%;
+  background: var(--checkers-crown);
+  clip-path: polygon(0 18%, 27% 48%, 50% 4%, 73% 48%, 100% 18%, 88% 78%, 12% 78%, 12% 84%, 88% 84%, 88% 96%, 12% 96%, 12% 78%);
   content: "";
-  inset: 32%;
+  inset: 25% 23% 27%;
   position: absolute;
 }
 
@@ -112,3 +122,4 @@
   #screen > .checkers-controls:not(:empty) + .actions { padding-inline-end: 0; }
   #screen > .checkers-controls .icon-control, #screen > .checkers-controls:not(:empty) + .actions .icon-control { padding: .5rem .6rem; font-size: .9rem; gap: .35rem; }
 }
+.checkers-draw-offered { margin: 0; }
