@@ -176,12 +176,12 @@ main.landscape-match {
 }
 .landscape-match #screen:has(.card-cross-fishing):has(.card-hand-grid[style*="--hand-full: 3"]) { --hand-share: .245; --trick-more: calc(var(--free) * .017); }
 .landscape-match .card-fishing-center > .card-fan.card-table-slots {
-  padding: .1rem .4rem; grid-template-columns: repeat(5, min(calc((100cqw - 2.2rem) / 5), calc((100cqh - .6rem) / 2 * 76 / 126)));
+  padding: .1rem .4rem; grid-template-columns: repeat(var(--slots, 5), min(calc((100cqw - .8rem - (var(--slots, 5) - 1) * .35rem) / var(--slots, 5)), calc((100cqh - .6rem) / 2 * 76 / 126)));
 }
 /* Scopa for two: the table's two rows as tall as the felt lets them be, cards and empty
    places alike; the hand, of three cards, gives them some of its height. */
 .landscape-match #screen:has(.card-duel > .card-table-slots) { --hand-share: .245; }
-.landscape-match .card-duel > .card-fan.card-table-slots { gap: .3rem; grid-template-columns: repeat(5, calc(var(--free) * .175 - .1rem)); }
+.landscape-match .card-duel > .card-fan.card-table-slots { gap: .3rem; grid-template-columns: repeat(var(--slots, 5), min(calc(var(--free) * .175 - .1rem), calc((100% - (var(--slots, 5) - 1) * .3rem) / var(--slots, 5)))); }
 .landscape-match .card-duel > .card-fan.card-table-slots > *, .landscape-match .card-duel > .card-fan.card-table-slots .card-face { width: 100%; }
 .landscape-match .card-duel > .card-fan.card-table-slots .card-table-slot-taken > .card-face { width: auto; }
 @media (max-height: 22rem) {

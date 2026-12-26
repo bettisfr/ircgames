@@ -296,6 +296,15 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     const item = labeledCard(face, players[ownerSeat], element, ownerSeat === lead, teamsMode ? ownerSeat % 2 : undefined);
     return item;
   }
+  // Two rows of five places; of seven from ten cards on, so that the card played has a
+  // place too (thirteen cards at most can lie there: four equal ones dealt, then one of
+  // each other value).
+  function tablePlaces(count) {
+    const wide = count >= 10;
+    tableCards.classList.add("card-table-slots");
+    tableCards.classList.toggle("card-table-slots-wide", wide);
+    return wide ? 14 : 10;
+  }
   function showTable() {
     tableCards.replaceChildren();
     if (lead !== null) {
@@ -303,10 +312,9 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       for (const owner of places) tableCards.append(playedCard(table[(owner - lead + players.length) % players.length], owner));
       return;
     }
-    // Scopa for two: ten places on the table, five by two (more than ten cards never
-    // lie there in practice; an eleventh would start a third row), the empty ones dashed.
+    // The fishing games: the table's places, the empty ones dashed.
     const slots = isFishing;
-    if (slots) tableCards.classList.add("card-table-slots");
+    const placeCount = slots ? tablePlaces(table.length) : 0;
     // An empty table (after a scopa) keeps one card's height: the table never shrinks.
     if (!table.length && !slots) {
       const spacer = cardFace(0);
@@ -339,9 +347,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       tableCards.append(control);
     }
     if (slots) {
-      const columns = 5;
-      const minimum = 10;
-      for (let index = table.length; index < Math.max(minimum, Math.ceil(table.length / columns) * columns); index += 1) {
+      for (let index = table.length; index < placeCount; index += 1) {
         const slot = element("span", "", "card-table-slot");
         slot.setAttribute("aria-hidden", "true");
         tableCards.append(slot);
@@ -428,8 +434,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       place.append(face);
       return place;
     }));
-    tableCards.classList.add("card-table-slots");
-    for (let index = before.length; index < Math.max(10, Math.ceil((before.length + 1) / 5) * 5); index += 1) {
+    const placeCount = tablePlaces(before.length);
+    for (let index = before.length; index < placeCount; index += 1) {
       const slot = element("span", "", "card-table-slot");
       slot.setAttribute("aria-hidden", "true");
       tableCards.append(slot);
@@ -438,8 +444,8 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     playedFace.classList.add("card-taken");
     const playedCardItem = element("div", "", "card-capture-card");
     playedCardItem.append(playedFace);
-    playedCardItem.style.gridColumn = "5";
-    playedCardItem.style.gridRow = String(Math.max(2, Math.ceil((before.length + 1) / 5)));
+    playedCardItem.style.gridColumn = String(placeCount / 2);
+    playedCardItem.style.gridRow = "2";
     const free = tableCards.querySelector(".card-table-slot:last-child");
     if (free) free.replaceWith(playedCardItem);
     else tableCards.append(playedCardItem);

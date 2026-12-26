@@ -10,7 +10,7 @@
 .card-steal-stack > .card-face { position: absolute; left: 0; top: 0; width: 100%; }
 .card-steal-stack > .card-back { translate: .2rem .2rem; }
 .card-steal-stack > .card-face { box-shadow: 0 .15rem .4rem #10122255; }
-.card-steal-empty { position: absolute; inset: 0; border: 2px dashed var(--border); border-radius: .4rem; }
+.card-steal-empty { position: absolute; inset: 0; border: 2px dashed var(--team, var(--border)); border-radius: .4rem; }
 .card-steal-count {
   position: absolute; z-index: 3; right: -.45rem; bottom: -.35rem; display: grid; place-items: center;
   min-width: 1.35rem; height: 1.35rem; padding-inline: .2rem; box-sizing: border-box; border-radius: 1rem;
@@ -30,7 +30,8 @@
 @keyframes card-steal-ready { 50% { box-shadow: 0 0 1.4rem #ffc533; } }
 @media (width < 70rem) {
   .card-steal-piles { gap: .8rem; }
-  .card-steal-stack { width: 2.05rem; box-shadow: 0 0 0 2px var(--team); }
+  .card-steal-stack { width: 2.05rem; }
+  .card-steal-stack:not(:has(> .card-steal-empty)) { box-shadow: 0 0 0 2px var(--team); }
   .card-steal-count { min-width: 1.15rem; height: 1.15rem; font-size: .62rem; }
   .card-steal-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

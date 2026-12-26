@@ -1,9 +1,13 @@
-/* Scopa and scopone: the table's ten places, five by two, each a card's size, empty
+/* Scopa and scopone: the table's ten places, five by two (seven by two when it is full), each a card's size, empty
    ones dashed; the card played sits in a free place, its player's name under it, and
    the cards it takes are ringed in gold (the hand card chosen too), then fly off. */
 .card-fan.card-table-slots {
-  display: grid; grid-template-columns: repeat(5, min(var(--table-card, 4rem), calc((100% - 1.6rem) / 5))); justify-content: center; gap: .4rem;
+  display: grid; grid-template-columns: repeat(var(--slots, 5), min(var(--table-card, 4rem), calc((100% - (var(--slots, 5) - 1) * .4rem) / var(--slots, 5)))); justify-content: center; gap: .4rem;
 }
+.card-table-slots-wide { --slots: 7; }
+/* Seven in a row: each card as wide as its place, narrower than the table's cards. */
+#screen .card-table-slots-wide > :is(.card-face, .card-action, .card-capture-card),
+#screen .card-table-slots-wide > :is(.card-action, .card-capture-card) > .card-face { width: 100%; }
 .card-table-slots > * { width: 100%; min-width: 0; margin: 0; }
 .card-table-slots .card-face { width: 100%; }
 .card-table-slot { aspect-ratio: 76 / 126; border: 2px dashed #ffffff73; border-radius: .45rem; }
@@ -38,7 +42,7 @@
 .card-cross-fishing .card-fishing-center { display: block; min-height: 0; overflow: visible; align-content: stretch; container-type: size; }
 .card-fishing-center > .card-fan.card-table-slots {
   display: grid; height: 100%; min-height: 0; box-sizing: border-box; padding: .4rem;
-  grid-template-columns: repeat(5, min(calc((100cqw - 2.2rem) / 5), calc((100cqh - 1.2rem) / 2 * 76 / 126)));
+  grid-template-columns: repeat(var(--slots, 5), min(calc((100cqw - .8rem - (var(--slots, 5) - 1) * .35rem) / var(--slots, 5)), calc((100cqh - 1.2rem) / 2 * 76 / 126)));
   justify-content: center; gap: .35rem;
   align-content: center; align-items: start; overflow: visible;
 }
