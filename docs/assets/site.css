@@ -688,6 +688,13 @@ a.game-card:hover { border-color: var(--o); transform: translateY(-3px); }
 .chat-float.chat-sheet-open { transform: none; visibility: visible; transition: transform .22s ease; }
 .chat-float .chat-body { display: flex; flex-direction: column; min-height: 0; }
 .chat-float ol { flex: 1; min-height: 8rem; max-height: none; }
+/* With the phone's keyboard open the chat keeps to the part of the screen left (js/table/chat.js). */
+.chat.chat-float.chat-typing {
+  --typing-height: min(var(--visible-height), 28rem);
+  inset: calc(var(--visible-bottom) - var(--typing-height)) 0 auto; height: var(--typing-height); max-height: none;
+}
+.chat-float.chat-typing ol { min-height: 0; }
+.chat-float.chat-typing .chat-body { flex: 1; }
 .chat-fab:not([hidden]) {
   position: fixed;
   right: 1rem;

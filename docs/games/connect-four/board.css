@@ -30,7 +30,11 @@
   border-radius: 50%;
   background: #19264e;
 }
-.connect-four-column:is(:hover, :focus-visible) .connect-four-landing { background: #405991; }
+/* Where the piece would land. A touch leaves the column "hovered", so only with a mouse. */
+@media (hover: hover) {
+  .connect-four-column:hover .connect-four-landing { background: #405991; }
+}
+.connect-four-column:focus-visible .connect-four-landing { background: #405991; }
 .connect-four-column:focus-visible .connect-four-landing { outline: 2px solid #ffd798; outline-offset: -2px; }
 .connect-four-board .connect-four-disc { position: relative; z-index: 1; width: 83%; }
 .connect-four-slot.connect-four-last-move { box-shadow: inset 0 0 0 2px #ffd098; }

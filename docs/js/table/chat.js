@@ -10,6 +10,9 @@ const storageKey = "ircgames-chat";
 const peekMs = 4000;
 const logKey = "ircgames-chat-log";
 const logLimit = 50;
+// What tells a keyboard from the browser's own bars, in pixels.
+const keyboardMin = 100;
+const lowScreen = 200;
 
 // The table's messages, kept for this tab so a reload does not lose them.
 function readLog() {
@@ -120,6 +123,27 @@ export function tableChat(nick, peers, send) {
   });
   // A click elsewhere leaves it open: the player closes it.
   wide.addEventListener("change", show);
+
+  // A phone's keyboard covers the page without resizing it, and in full screen the browser
+  // may not even scroll to the field. While it is up, the chat moves to the part of the
+  // screen still visible, so the player sees what they write and the answers.
+  const visible = window.visualViewport;
+  function besideKeyboard() {
+    const open = !wide.matches && !folded() && form.contains(document.activeElement) && visible.scale < 1.1
+      && (innerHeight - visible.height > keyboardMin || visible.height < lowScreen);
+    const moved = open !== panel.classList.contains("chat-typing");
+    panel.classList.toggle("chat-typing", open);
+    if (!open) return;
+    panel.style.setProperty("--visible-bottom", `${visible.offsetTop + visible.height}px`);
+    panel.style.setProperty("--visible-height", `${visible.height}px`);
+    if (moved) messages.scrollTop = messages.scrollHeight;
+  }
+  if (visible) {
+    for (const event of ["resize", "scroll"]) visible.addEventListener(event, besideKeyboard);
+    for (const event of ["focusin", "focusout"]) form.addEventListener(event, () => setTimeout(besideKeyboard));
+  }
+  // Touching the button leaves the field focused, so the keyboard stays up between messages.
+  submit.onmousedown = event => event.preventDefault();
 
   // A glimpse of a message that arrives while the chat is folded on a phone.
   function glimpse(sender, text) {
