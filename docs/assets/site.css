@@ -10,6 +10,7 @@
   color-scheme: dark;
   font: 1rem/1.5 "Segoe UI", system-ui, sans-serif;
   color: #f7f3e8;
+  --text: #f7f3e8;
   background: #121326;
   --panel: #202138;
   --surface: #2a2b47;
@@ -42,6 +43,7 @@
   --loss-border: #d78a94;
   color-scheme: light;
   color: #242239;
+  --text: #242239;
   background: #f5f3fb;
   --panel: #fff;
   --surface: #eeebf7;

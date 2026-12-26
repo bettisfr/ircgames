@@ -17,6 +17,12 @@
 .card-action { padding: 0; border: 0; border-radius: .45rem; background: transparent; }
 .card-hand-grid .card-action { width: 100%; min-width: 0; }
 .card-action .card-face { pointer-events: none; }
+/* The card just drawn: a green dot, as in rummy. */
+.card-just-drawn { position: relative; }
+.card-just-drawn::after {
+  content: ""; position: absolute; left: .3rem; bottom: .35rem; width: .8rem; height: .8rem;
+  border: 2px solid #fffdf8; border-radius: 50%; background: #2fbd7e; box-shadow: 0 1px 3px #0006; pointer-events: none;
+}
 .card-action:not(:disabled):hover, .card-action[aria-pressed="true"] { outline: 2px solid var(--o); outline-offset: 2px; }
 .card-action:disabled .card-face { opacity: .9; }
 /* Scopa: the selected hand card rises, and the table cards it takes are marked. */

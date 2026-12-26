@@ -24,11 +24,24 @@ import { playerScores } from "./players.js";
 
 // Whether the player keeps the last trick open, across redraws.
 let lastTrickOpen = false;
+// On phones, whether the menu of the calls is open, and for which trick (its key).
+let callMenuOpen = "";
 // Tressette in pairs: the call the player chose for the trick it leads, across redraws,
 // until it plays ({ key, suit, call }; key tells the deal and the trick).
 let pendingCall = null;
 // The drawn cards last flipped face up (tressette for two): a redraw does not flip them again.
 let flippedDraws = "";
+// The own hand as last shown, and the card just drawn into it: it keeps its dot until the
+// next play. A whole hand dealt anew (a deal, scopa's three cards) has none.
+let lastHand = { key: "", hand: [], drawn: null };
+function justDrawn(key, hand) {
+  if (lastHand.key !== key) lastHand = { key, hand, drawn: null };
+  else {
+    const added = hand.filter(card => !lastHand.hand.includes(card));
+    if (added.length || hand.length !== lastHand.hand.length) lastHand = { key, hand, drawn: added.length === 1 && hand.length > 1 ? added[0] : null };
+  }
+  return lastHand.drawn;
+}
 // Tressette in pairs: the call of the trick on the table, in the row under it, with
 // who said it and what it means; it goes with its trick.
 function currentCall([speaker, call], card, { seat, players }, element) {
@@ -496,6 +509,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
     handCards.style.setProperty("--hand-full", fullHand);
     handCards.style.setProperty("--hand-full-half", fullHand > 5 ? Math.ceil(fullHand / 2) : fullHand);
     const legal = playableCards(kind, shownHand, table);
+    const drawnCard = isFishing ? null : justDrawn(`${kind}|${players.join()}|${seat}|${number}`, shownHand);
     // Tressette in pairs: leading a trick, the player may first choose a call from those
     // true of its hand; then only the cards of that suit can be played.
     const speaking = active && kind === "tressette" && extra?.parlate === true && !table.length && !taking && seat >= 0;
@@ -527,6 +541,10 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       controls.push([card, control]);
       control.dataset.card = card;
       if (isFishing) handControls.set(card, control);
+      if (card === drawnCard) {
+        control.classList.add("card-just-drawn");
+        control.setAttribute("aria-description", t("cards.justDrawn"));
+      }
       handCards.append(control);
     }
     // An empty hand: an unseen card keeps the panel as tall as with cards in it.
@@ -547,13 +565,16 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
       picker.setAttribute("role", "group");
       picker.setAttribute("aria-label", t("cards.speak"));
       const meaning = element("p", "", "card-call-chosen muted");
+      const menu = desktopViewport.matches ? null : element("details", "", "card-call-menu");
       const chips = [];
+      const current = element("strong", "", "card-call-current");
       const choose = chosen => {
         pendingCall = chosen;
         for (const [value, chip] of chips) chip.setAttribute("aria-pressed", String(value === chosen?.call && chip.dataset.suit === String(chosen?.suit)));
         chips[0][1].setAttribute("aria-pressed", String(!chosen));
         meaning.replaceChildren(...chosen ? [meaningText(chosen.call, element, `${suits[chosen.suit].name}: `)] : []);
         for (const [card, control] of controls) control.disabled = !allowed(card);
+        current.replaceChildren(...chosen ? [createSuitIcon(suits[chosen.suit].id), callName(chosen.call)] : [t("cards.mute")]);
       };
       const chip = (label, value, cardSuit) => {
         const node = element("button", "", "card-call-chip");
@@ -564,8 +585,11 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
           node.append(createSuitIcon(suits[cardSuit].id));
         }
         node.append(label);
-        node.onclick = () => choose(value === null || (pendingCall?.call === value && pendingCall.suit === cardSuit)
-          ? null : { key: callKey, suit: cardSuit, call: value });
+        node.onclick = () => {
+          choose(value === null || (pendingCall?.call === value && pendingCall.suit === cardSuit)
+            ? null : { key: callKey, suit: cardSuit, call: value });
+          if (menu) menu.open = false;
+        };
         chips.push([value, node]);
         return node;
       };
@@ -583,11 +607,16 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
         groups.append(group);
       }
       picker.append(groups);
-      // On a phone what the chosen call means goes in the calls' box above the table:
-      // a line under the chips would push the page past the screen.
-      if (callNotes && !desktopViewport.matches) {
-        callControls.append(picker);
-        callNotes.append(meaning);
+      // On a phone the calls open from a button in the middle of the felt, empty while the
+      // player leads; the button tells the choice, and the calls' box what it means.
+      if (menu) {
+        const head = element("summary", "", "card-call-open");
+        head.append(element("span", t("cards.speak")), current);
+        menu.open = callMenuOpen === callKey;
+        menu.addEventListener("toggle", () => { callMenuOpen = menu.open ? callKey : ""; });
+        menu.append(head, picker);
+        surface.append(menu);
+        callNotes?.append(meaning);
       } else callControls.append(picker, meaning);
       choose(pendingCall);
     }

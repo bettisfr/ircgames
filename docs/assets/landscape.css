@@ -85,6 +85,8 @@ main.landscape-match {
 /* Its endings are the longest to tell. */
 .landscape-match.landscape-match #screen:has(> .chess-layout) > .game-status { min-height: 0; margin-top: .4rem; padding: .35rem .55rem; font-size: .88rem; line-height: 1.25; }
 @media (max-height: 22rem) {
+  .landscape-match .card-call-menu > .card-call-picker { max-width: 21.5rem; gap: .3rem; padding: .5rem; }
+  .landscape-match .card-call-menu .card-call-chip { min-height: 1.9rem; font-size: .8rem; }
   .landscape-match.landscape-match #screen:has(> .chess-layout) > .game-status { padding: .25rem .45rem; font-size: .78rem; }
   .landscape-match #screen:has(> .chess-layout) > .actions { margin-top: .35rem; }
 }
@@ -111,7 +113,7 @@ main.landscape-match {
 /* The card tables: the score and the stock at the left of the felt, the hand under
    both. What the tags and the gaps leave of the height goes in like parts to the felt
    (two cards high) and to the hand. */
-.landscape-match #screen:has(> .card-table-content) { --free: max(9rem, 100svh - 7.1rem - var(--cross-tags, 0rem)); --table-card: min(var(--free) * .15, 7rem); }
+.landscape-match #screen:has(> .card-table-content) { --free: max(9rem, 100svh - 7.3rem - var(--cross-tags, 0rem)); --table-card: min(var(--free) * .15, 7rem); }
 .landscape-match .card-table-content { grid-template: auto minmax(0, 1fr) / 8.5rem minmax(0, 1fr); gap: .35rem .5rem; min-height: calc(100svh - 2rem); }
 .landscape-match .card-table-content > * { grid-column: 1 / -1; }
 .landscape-match .card-table-content:has(> .card-deck-info) > .card-match-header { grid-column: 1; grid-row: 1; }
@@ -126,7 +128,40 @@ main.landscape-match {
 .landscape-match .card-table-content:has(> .card-deck-info) .card-match-goal { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; gap: .1rem .45rem; margin-inline-start: 0; }
 .landscape-match .card-cross:not(.rummy-board) { row-gap: .15rem; --tag-row: 1.5rem; }
 .landscape-match .card-surface:is(.card-duel, .card-team-table:has(> .card-cross)):not(.rummy-felt) { min-height: calc(var(--table-card) * 126 / 38 + 4.1rem); padding-block: .3rem; }
-.landscape-match .card-surface.card-duel { padding-block: 0; }
+.landscape-match .card-surface.card-surface.card-duel { min-height: calc(var(--table-card) * 126 / 38 + 3.9rem); padding-block: 0; }
+/* Two players' tricks: the cards side by side, theirs at the left,
+   mine at the right, so that each takes nearly the height of the felt. */
+.landscape-match .card-duel > .card-trick-grid { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 1.1rem; }
+.landscape-match .card-duel > .card-trick-grid > .card-played { grid-row: 1; grid-column: 2; }
+.landscape-match .card-duel > .card-trick-grid > .card-played:last-child { grid-column: 1; }
+.landscape-match .card-duel > .card-trick-grid > .card-played :is(.card-face, .card-trick-empty) { width: calc(var(--table-card) * 1.75); }
+/* Briscola: the trump's name beside the stock. */
+.landscape-match .card-deck-briscola { flex-wrap: nowrap; }
+.landscape-match .card-deck-briscola .card-deck-text { flex: 1 1 0; }
+.landscape-match .card-deck-briscola .card-trump-line { display: grid; gap: 0; font-size: .75rem; line-height: 1.25; }
+.landscape-match .card-deck-briscola .card-trump-line strong { font-size: .95rem; }
+/* A deal's points take the whole height, in low rows; the next deal's button stands at
+   the foot of the column. */
+.landscape-match .card-table-content.card-deal-results > .card-surface { grid-column: 2; grid-row: 1 / span 2; align-content: start; padding: .4rem .6rem; }
+.landscape-match .card-deal-results > .card-match-header { grid-column: 1; grid-row: 1; }
+.landscape-match .card-deal-results > :is(button, p.muted) { grid-column: 1; grid-row: 2; align-self: end; }
+.landscape-match .card-deal-results > button { padding-inline: .3rem; font-size: .85rem; }
+.landscape-match .card-deal-results .card-deal-table caption { padding-bottom: .1rem; font-size: .9rem; }
+.landscape-match .card-deal-results .card-deal-table :is(th, td) { padding-block: clamp(.08rem, .55svh, .25rem); line-height: 1.25; }
+.landscape-match .card-deal-table .card-points-button { min-height: 1.55rem; padding-block: 0; }
+/* For four, the sides' names on one line. */
+.landscape-match .card-table-content:has(.card-cross) .card-match-score > .card-match-name { font-size: .64rem; }
+.landscape-match .card-table-content:has(.card-cross) .card-match-score { column-gap: .15rem; }
+/* Scopa for two: its two rows of places leave room for the name tags. */
+.landscape-match .card-duel > .card-table-slots { gap: .3rem; grid-template-columns: repeat(5, calc(var(--table-card) * .92)); }
+@media (max-height: 22rem) {
+  .landscape-match .card-table-content > .card-notes:not(:has(.card-call-picker)) { padding: .15rem .3rem; }
+  .landscape-match .card-notes .card-calls-chip.card-calls-now { min-height: 1.4rem; padding: 0 .35rem; font-size: .72rem; }
+  .landscape-match .card-notes .card-calls-name { font-size: .72rem; }
+  .landscape-match .card-table-content { gap: .25rem .5rem; }
+  .landscape-match .card-notes:not(:has(.card-call-picker)) .card-calls-meaning { font-size: .7rem; line-height: 1.15; }
+  .landscape-match .card-table-content:has(> .card-notes) > .card-deck-info { gap: 0; zoom: .85; }
+}
 .landscape-match .card-hand { padding: .35rem; }
 .landscape-match .card-hand-grid {
   --hand-card: min(var(--free) * .28, 8rem);
@@ -134,7 +169,7 @@ main.landscape-match {
     min(var(--hand-card), calc((100% - (var(--hand-full, 5) - 1) * var(--hand-gap)) / var(--hand-full, 5))));
 }
 /* A hand of nine or ten is held back by the width: the felt's cards take the height left. */
-.landscape-match #screen:has(.card-hand-grid:is([style*="--hand-full: 9"], [style*="--hand-full: 10"])):not(:has(.card-call-picker)) { --table-card: min(var(--free) * .185, 7rem); }
+.landscape-match #screen:has(.card-hand-grid:is([style*="--hand-full: 9"], [style*="--hand-full: 10"])) { --table-card: min(var(--free) * .185, (var(--free) - 3.5rem) * .235, 7rem); }
 /* Tressette's calls: heard, under the score; to make one, a row under the hand. */
 .landscape-match .card-table-content > .card-notes:not(:has(.card-call-picker)) { grid-column: 1; grid-row: 2; align-self: start; margin: 0; padding: .3rem; }
 .landscape-match .card-notes:not(:has(.card-call-picker)) .card-calls { flex-wrap: wrap; row-gap: .1rem; }
@@ -152,21 +187,89 @@ main.landscape-match {
 .landscape-match .rummy-table { grid-template-rows: none; }
 .landscape-match .card-cross.rummy-board {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-  min-height: max(9rem, 100svh - 14.6rem); padding-block: calc(var(--tag-row) + .15rem);
+  min-height: max(9rem, 100svh - 11.7rem); padding-block: calc(var(--tag-row) + .15rem);
 }
 /* Two players at a side: one above the other, across the side's whole width. */
 .landscape-match .rummy-felt-four:not(.rummy-felt-teams) .rummy-side { grid-auto-flow: row; grid-auto-columns: auto; gap: .2rem; }
 .landscape-match .rummy-felt-four .rummy-zone { gap: .1rem; min-height: 0; }
-.landscape-match .card-team-table.rummy-felt { --french-meld-card: 1.85rem; --rummy-pile: 2.9rem; }
-.landscape-match .card-team-table.rummy-felt-roomy:not(.rummy-felt-four) { --french-meld-card: 2.6rem; --rummy-pile: 3.3rem; }
+.landscape-match .card-team-table.rummy-felt { --french-meld-card: 1.9rem; --rummy-pile: 3.2rem; }
+.landscape-match .card-team-table.rummy-felt-roomy:not(.rummy-felt-four) { --french-meld-card: 2.6rem; --rummy-pile: 3.7rem; }
 .landscape-match .rummy-felt .rummy-zone-many { --french-meld-card: 1.75rem; }
 .landscape-match .card-hand.french-hand { --french-card: clamp(2.6rem, 14svh, 4rem); gap: .1rem; }
-.landscape-match .french-hand-tools { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 2.1rem; }
-.landscape-match .french-hand-tools > :is(.french-sort, .french-hint, .french-actions) { grid-area: auto; min-height: 0; }
-.landscape-match .french-hand-tools > .french-sort { grid-column: 1; grid-row: 1; }
-.landscape-match .french-hand-tools > .french-hint { grid-column: 2; grid-row: 1; font-size: .8rem; }
-.landscape-match .french-hand-tools > .french-actions { grid-column: 3; grid-row: 1; }
-.landscape-match .french-action { min-height: 2rem; }
+/* The hand on one line: the two orders at its left, one above the other; what to do and
+   its buttons at the right, in a column of fixed width, so the cards never move. */
+.landscape-match .card-hand.french-hand { display: grid; grid-template-columns: auto minmax(0, 1fr) 8.4rem; align-items: center; gap: 0 .5rem; padding-block: .2rem; }
+.landscape-match .french-hand-tools { display: contents; }
+.landscape-match .french-hand-tools > .french-sort { grid-column: 1; grid-row: 1 / span 2; display: grid; border-radius: .8rem; }
+.landscape-match .french-sort > .french-sort-option { min-height: 1.9rem; padding: .1rem .6rem; font-size: .74rem; }
+.landscape-match .french-hand-tools .french-sort > .french-sort-option + .french-sort-option { border-inline-start: 0; border-block-start: 1px solid var(--border); }
+.landscape-match .french-hand > .french-hand-cards { grid-column: 2; grid-row: 1 / span 2; }
+.landscape-match .french-hand-tools > .french-hint { grid-column: 3; grid-row: 1; align-self: end; margin: 0; font-size: .74rem; line-height: 1.2; text-align: center; }
+.landscape-match .french-hand-tools > .french-hint:has(+ .french-actions:empty) { grid-row: 1 / span 2; align-self: center; font-size: .8rem; }
+.landscape-match .french-hand-tools > .french-actions { grid-column: 3; grid-row: 2; align-self: start; gap: .2rem; min-height: 0; margin-top: .2rem; }
+.landscape-match .french-hand-tools > .french-actions:empty { display: none; }
+.landscape-match .french-action { min-height: 1.8rem; padding: .1rem .55rem; font-size: .76rem; }
+/* The end of a hand: the score, who closed and the next deal at the left; the points
+   and, under them, the cards left, each hand beside the other. */
+.landscape-match .rummy-table.card-deal-results { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.landscape-match .rummy-table.card-deal-results > .card-surface { grid-column: 2; grid-row: 1 / span 3; }
+.landscape-match .rummy-table.card-deal-results > .card-match-score { grid-column: 1; grid-row: 1; flex-wrap: wrap; justify-content: start; min-width: 0; }
+.landscape-match .rummy-table.card-deal-results > .rummy-outcome { grid-column: 1; grid-row: 2; margin: 0; padding: .35rem .5rem; font-size: .9rem; }
+.landscape-match .rummy-table.card-deal-results > :is(button, p.muted) { grid-column: 1; grid-row: 3 / span 2; }
+.landscape-match .rummy-table.card-deal-results .card-match-goal { flex: 1 1 100%; margin-inline-start: 0; }
+.landscape-match .rummy-table.card-deal-results .card-deal-table th:first-child { width: 46%; white-space: nowrap; }
+/* Four players' names need the width more than the row's title does. */
+.landscape-match .rummy-table.card-deal-results .card-deal-table:has(th:nth-child(5)) th:first-child { width: 30%; white-space: normal; }
+.landscape-match .rummy-table.card-deal-results .card-deal-table:has(th:nth-child(5)) th[scope="col"] { overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; white-space: nowrap; }
+.landscape-match .rummy-table.card-deal-results > .rummy-left {
+  --french-meld-card: 1.9rem; grid-column: 2; grid-row: 4;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .1rem .6rem; padding: .3rem .5rem; position: relative;
+}
+.landscape-match .rummy-left > h3 { grid-column: 1; font-size: .78rem; white-space: nowrap; }
+.landscape-match .rummy-left > .rummy-left-row { grid-row: 2; grid-template-columns: minmax(0, 1fr); gap: .1rem; font-size: .75rem; }
+/* Many melds: small and close, two beside each other where they fit. */
+.landscape-match .rummy-felt.rummy-felt-roomy:not(.rummy-felt-four) .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 2.1rem; }
+.landscape-match .rummy-felt.rummy-felt-roomy.rummy-felt-roomy .rummy-zone:has(.french-meld:nth-child(3)) { --french-meld-card: 1.9rem; }
+.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(3)) { --french-meld-card: 1.5rem; }
+.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(3)) .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
+.landscape-match .rummy-felt .rummy-zone:has(.french-meld:nth-child(3)) .french-meld-list { gap: .2rem .3rem; }
+.landscape-match .rummy-felt .rummy-zone-heading { flex-wrap: nowrap; gap: .3rem; font-size: .66rem; line-height: 1.2; white-space: nowrap; }
+.landscape-match .rummy-felt-teams .rummy-zone-name { padding-inline: .4rem; }
+.landscape-match .rummy-felt .rummy-zone-many .french-meld-list { gap: .2rem .3rem; }
+.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone-many { --french-meld-card: 1.5rem; }
+.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone-many .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
+.landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-piles { gap: .8rem; }
+@media (max-height: 22rem) {
+  .landscape-match .card-cross.rummy-board { min-height: max(8.4rem, 100svh - 10.4rem); gap: .3rem; }
+  .landscape-match .rummy-felt-four .card-cross.rummy-board { padding-inline: calc(var(--tag-side) + .1rem); }
+  .landscape-match .card-team-table.rummy-felt.rummy-felt { --rummy-pile: 2.4rem; --french-meld-card: 1.6rem; }
+  .landscape-match .card-team-table.rummy-felt-roomy:not(.rummy-felt-four) { --rummy-pile: 2.8rem; --french-meld-card: 2rem; }
+  .landscape-match .rummy-felt.rummy-felt .rummy-zone-many { --french-meld-card: 1.35rem; }
+  .landscape-match .rummy-felt .rummy-piles { gap: .8rem; }
+  .landscape-match .rummy-table { gap: .2rem .5rem; }
+  .landscape-match .rummy-felt.rummy-felt-roomy.rummy-felt-roomy:not(.rummy-felt-four) .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 1.75rem; }
+  .landscape-match .rummy-felt.rummy-felt-roomy.rummy-felt-roomy:not(.rummy-felt-four) .rummy-zone:has(.french-meld:nth-child(3)) { --french-meld-card: 1.6rem; }
+  .landscape-match .rummy-felt-roomy.rummy-felt-four.rummy-felt-four .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 1.3rem; }
+  .landscape-match .rummy-felt-roomy.rummy-felt-four .rummy-zone:has(.french-meld:nth-child(2)) .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
+  .landscape-match .rummy-felt-roomy.rummy-felt-four .rummy-side { gap: .1rem; }
+  .landscape-match .rummy-felt-roomy.rummy-felt-four .rummy-zone { gap: 0; }
+  .landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(2)) { --french-meld-card: 1.35rem; }
+  .landscape-match .rummy-felt:not(.rummy-felt-roomy) .rummy-zone:has(.french-meld:nth-child(2)) .french-meld-card:not(:has(+ .french-meld-badge), :last-child) { flex-basis: calc(var(--french-meld-card) * .38); }
+  .landscape-match .rummy-table.card-deal-results .card-deal-table :is(th, td) { padding-block: 0; line-height: 1.2; }
+  .landscape-match .rummy-left > h3 { position: absolute; top: .3rem; right: .5rem; font-weight: 400; color: var(--muted); }
+  .landscape-match .rummy-left:has(> .rummy-left-row + .rummy-left-row) > h3 { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .landscape-match .rummy-left > .rummy-left-row { grid-row: 1; }
+  /* Two pairs at burraco: the points in the side's color stand for its name. */
+  .landscape-match .rummy-felt-teams .rummy-zone-name { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .landscape-match .rummy-felt-teams .rummy-zone.card-team-a .rummy-zone-heading { color: #a9cdff; }
+  .landscape-match .rummy-felt-teams .rummy-zone.card-team-b .rummy-zone-heading { color: #ffd08a; }
+  .landscape-match .rummy-felt-teams .rummy-discard-cards { max-width: 4rem; }
+  .landscape-match .rummy-table:not(.card-deal-results) > .card-match-score { font-size: .7rem; min-height: 0; }
+  .landscape-match .card-hand.french-hand { --french-card: 2.6rem; grid-template-columns: auto minmax(0, 1fr) 6.6rem; gap: 0 .3rem; padding: .1rem .3rem; }
+  .landscape-match .french-hand .french-hand-cards { padding-top: .45rem; min-height: 0; }
+  .landscape-match .rummy-felt .french-meld-list { gap: .2rem .3rem; }
+  .landscape-match .rummy-felt .rummy-pozzetti:has(.french-card + .french-card) { margin-inline: .3rem; }
+}
 
 /* Battleship: both seas side by side. */
 .landscape-match .naval-seats, .landscape-match .naval-seats:has(+ .naval-placing) { width: 100%; margin-bottom: .2rem; }

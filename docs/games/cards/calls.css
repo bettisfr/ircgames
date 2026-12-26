@@ -43,16 +43,26 @@
   .card-call-picker { gap: .4rem; }
   .card-call-group { padding-inline-start: 0; border-inline-start: 0; }
   .card-call-chip { min-height: 1.8rem; padding-block: .15rem; padding-inline: .5rem; }
-  /* One row, scrolled sideways, with what the chosen call means under it: three rows of
-     chips would push the page past the screen. The row takes the room kept under the
-     hand. */
-  .card-call-picker { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: .3rem .4rem; }
-  .card-call-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .card-call-groups::-webkit-scrollbar { display: none; }
-  .card-call-group { flex-wrap: nowrap; flex: none; }
+  /* The menu of the calls: a button in the middle of the felt, and over the felt, when
+     open, the calls by suit. */
+  .card-call-menu { position: absolute; inset: 50% auto auto 50%; z-index: 22; translate: -50% -50%; margin: 0; padding: 0; border: 0; background: none; }
+  .card-call-menu > .card-call-open {
+    display: flex; align-items: center; gap: .4rem; min-height: 2.4rem; padding: .3rem .9rem; border: 2px solid #ffc533; border-radius: 999px;
+    background: var(--panel); color: var(--text); box-shadow: 0 .3rem 1rem #0007; font-size: .88rem; list-style: none; white-space: nowrap; cursor: pointer;
+  }
+  .card-call-menu > .card-call-open::-webkit-details-marker { display: none; }
+  .card-call-menu > .card-call-open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .card-call-current { display: inline-flex; align-items: center; gap: .3rem; }
+  .card-call-current > .suit-icon { width: 1.05rem; height: 1.05rem; }
+  .card-call-menu[open] > .card-call-open { display: none; }
+  .card-call-menu > .card-call-picker {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; width: max-content; max-width: min(24rem, 84vw); padding: .7rem;
+    border: 1px solid var(--border); border-radius: .9rem; background: var(--panel); box-shadow: 0 .6rem 2rem #0008;
+  }
+  .card-call-menu .card-call-groups { flex-wrap: wrap; justify-content: center; }
+  .card-call-menu .card-call-chip { min-height: 2.2rem; }
   .card-notes .card-call-chosen { font-size: .84rem; line-height: 1.3; }
   .card-notes:has(.card-call-chosen:not(:empty)) > .card-calls.muted { display: none; }
-  main.table-page:has(.card-call-picker) { --corner-room: 0rem; }
   .card-notes { grid-template-columns: minmax(0, 1fr); }
   :is(.card-team-table, .card-duel) .card-notes { padding-inline: .45rem; }
   .card-notes .card-calls { display: flex; align-items: center; gap: .3rem; }
