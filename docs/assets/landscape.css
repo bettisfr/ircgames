@@ -161,11 +161,12 @@ main.landscape-match {
 /* For four, the sides' names on one line. */
 .landscape-match .card-table-content:has(.card-cross) .card-match-score > .card-match-name { font-size: .64rem; }
 .landscape-match .card-table-content:has(.card-cross) .card-match-score { column-gap: .15rem; }
-/* Each for oneself (traversone): the names at the left, the points in columns at the right. */
-.landscape-match .card-match-score .card-match-players { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .1rem .3rem; flex: 1 1 100%; box-sizing: border-box; }
-.landscape-match .card-match-player { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-.landscape-match .card-match-player .card-match-name { max-width: none; }
-.landscape-match .card-match-player > :is(.card-match-total, .card-match-captured) { text-align: end; }
+/* Each for oneself (traversone): the names at the left, the points in columns at
+   the right. The rummy games keep theirs on one line, above the felt. */
+.landscape-match .card-table-content:not(.rummy-table) .card-match-score .card-match-players { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .1rem .3rem; flex: 1 1 100%; box-sizing: border-box; }
+.landscape-match .card-table-content:not(.rummy-table) .card-match-player { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.landscape-match .card-table-content:not(.rummy-table) .card-match-player .card-match-name { max-width: none; }
+.landscape-match .card-table-content:not(.rummy-table) .card-match-player > :is(.card-match-total, .card-match-captured) { text-align: end; }
 /* Rubamazzo: the piles, whose top cards are what one plays for, fill the column under the
    score; the stock goes up beside it. */
 .landscape-match .card-deck-info.card-deck-rubamazzo { position: relative; }
