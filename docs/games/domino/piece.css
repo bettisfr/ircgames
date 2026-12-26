@@ -1,9 +1,14 @@
-.domino-tile { display: block; width: 3rem; aspect-ratio: 1 / 2; filter: drop-shadow(0 2px 2px #10132159); }
-.domino-body { fill: #e9dcbc; stroke: #8f7b55; stroke-width: 1.5; }
-.domino-face { fill: #fff8e6; }
+.domino-tile { display: block; width: 3rem; aspect-ratio: 1 / 2; filter: drop-shadow(0 1px 0 #a8946a) drop-shadow(0 2px 2px #10132166); }
+/* Ivory: a darker edge, a lit bevel and pips sunk into the face. */
+.domino-body { fill: #d9c59a; stroke: #8f7b55; stroke-width: 1; }
+.domino-bevel { fill: #fffdf5; }
+.domino-face { fill: #fbf3df; }
+.domino-dimple { fill: #d8c8a2; }
 .domino-dot { fill: #1d2131; }
-.domino-divider { fill: none; stroke: #9c875f; stroke-width: 2; stroke-linecap: round; }
-.domino-pin { fill: #b08a45; stroke: #7d6230; stroke-width: .6; }
-.domino-back .domino-body { fill: #2e3244; stroke: #171a26; }
+.domino-divider { fill: none; stroke: #b7a075; stroke-width: 1.6; stroke-linecap: round; }
+.domino-pin { fill: #c79a45; stroke: #7d6230; stroke-width: .6; }
+.domino-back { filter: drop-shadow(0 1px 0 #171a26) drop-shadow(0 2px 2px #10132166); }
+.domino-back .domino-body { fill: #232638; stroke: #171a26; }
+.domino-back .domino-bevel { fill: #565d7c; }
 .domino-back .domino-face { fill: #3a3f55; }
 .domino-back-rim { fill: none; stroke: #6a7190; stroke-width: 1.2; }

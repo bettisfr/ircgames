@@ -23,7 +23,10 @@
 .domino-empty { margin: 0; color: #fff3d9cc; font-style: italic; }
 .domino-canvas { position: relative; }
 .domino-chain-tile, .domino-slot { position: absolute; }
+/* The shadow falls the same way however the tile lies. */
+.domino-chain-tile { filter: drop-shadow(0 1px 0 #a8946a) drop-shadow(0 2px 2px #10132180); }
 .domino-chain-tile .domino-tile {
+  filter: none;
   position: absolute;
   top: 50%; left: 50%;
   width: var(--domino-half);
@@ -85,9 +88,11 @@
 .domino-hand {
   margin-top: .8rem;
   padding: .55rem .8rem .7rem;
+  border: 1px solid #1d3d2e;
   border-radius: .8rem;
-  background: linear-gradient(#7a5536, #5c3e27);
-  box-shadow: inset 0 2px 0 #ffffff26, 0 .25rem .6rem #0000003d;
+  /* The tiles stand on a wooden ledge, on the same felt as the table. */
+  background: linear-gradient(#8a6340, #5c3e27) bottom / 100% .7rem no-repeat, linear-gradient(#2f6049, #234a37);
+  box-shadow: 0 .2rem .5rem #0000002e;
   color: #fff3d9;
 }
 .domino-hand h2 { font-size: .9rem; text-align: center; margin: 0 0 .45rem; color: #fff3d9; }
@@ -106,10 +111,10 @@
 }
 .domino-hand-tile .domino-tile { width: clamp(2.1rem, 7vw, 2.9rem); }
 .domino-hand-tile:disabled { opacity: 1; cursor: default; }
-.domino-hand-active .domino-hand-tile:disabled { opacity: .5; }
+.domino-hand-active .domino-hand-tile:disabled .domino-tile { filter: brightness(.68) saturate(.8); }
 .domino-hand-tile:not(:disabled) { transform: translateY(-.3rem); cursor: pointer; }
 .domino-hand-tile:not(:disabled):hover { transform: translateY(-.5rem); }
-.domino-hand-tile:not(:disabled) .domino-tile { filter: drop-shadow(0 0 .35rem #ffd27acc); }
+.domino-hand-tile:not(:disabled) .domino-tile { filter: drop-shadow(0 1px 0 #a8946a) drop-shadow(0 0 .25rem #ffd27ab3); }
 .domino-hand-tile[aria-pressed="true"] { border-color: #ffd27a; transform: translateY(-.6rem); }
 .domino-hint { margin: .45rem 0 0; min-height: 1lh; text-align: center; font-size: .85rem; color: #ffe3a8; }
 .domino-score { text-align: center; }

@@ -58,7 +58,13 @@ export function chainLayout(chain, width) {
 
 let chainObserver;
 
+const chainRows = layout => {
+  const all = [...layout.boxes, layout.start, layout.end];
+  return Math.max(...all.map(box => box.y + box.h)) - Math.min(...all.map(box => box.y));
+};
+
 function positionChain(canvas, unit, layout) {
+  canvas.style.setProperty("--domino-half", `${unit}px`);
   const all = [...layout.boxes, layout.start, layout.end];
   const minX = Math.min(...all.map(box => box.x)), minY = Math.min(...all.map(box => box.y));
   const maxX = Math.max(...all.map(box => box.x + box.w)), maxY = Math.max(...all.map(box => box.y + box.h));
@@ -128,14 +134,24 @@ export function render(view, { seat, canPlay, players }, play, element) {
     const unit = element("span", "", "domino-unit");
     chain.append(unit);
     chainObserver?.disconnect();
-    let lastWidth = -1;
+    let last = "";
     chainObserver = new ResizeObserver(([entry], observer) => {
       if (!chain.isConnected) return observer.disconnect();
-      const half = unit.getBoundingClientRect().width;
-      const width = Math.max(6, Math.floor(entry.contentRect.width / half));
-      if (width === lastWidth && canvas.style.width) return;
-      lastWidth = width;
-      positionChain(canvas, half, chainLayout(view.chain, width));
+      const { width, height } = entry.contentRect;
+      const size = `${width} ${height}`;
+      if (size === last) return;
+      last = size;
+      const least = unit.getBoundingClientRect().width;
+      const layoutAt = half => chainLayout(view.chain, Math.max(6, Math.floor(width / half)));
+      // Where the felt has a height of its own, the tiles grow as long as the chain fits it.
+      let half = least;
+      const most = parseFloat(getComputedStyle(unit).maxWidth);
+      if (most > least) {
+        half = Math.floor(most);
+        while (half > least && chainRows(layoutAt(half)) * half > height) half--;
+        half = Math.max(half, least);
+      }
+      positionChain(canvas, half, layoutAt(half));
     });
     chainObserver.observe(chain);
   }
@@ -192,7 +208,7 @@ export function render(view, { seat, canPlay, players }, play, element) {
   const nodes = outcome === null ? [strip, status, table] : [strip, table, status]; // The end shows under the table, which stays where it was.
   if (view.hand.length) nodes.push(hand);
   if (outcome !== null) {
-    const score = element("p", players.map((name, index) => t("domino.remaining", { name, points: view.points[index] })).join(" · "), "domino-score muted");
+    const score = element("p", players.map((name, index) => t("domino.remaining", { name: index === seat ? t("chat.you") : name, points: view.points[index] })).join(" · "), "domino-score muted");
     nodes.push(score);
   }
   return nodes;
