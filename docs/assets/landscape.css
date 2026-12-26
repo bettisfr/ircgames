@@ -15,7 +15,7 @@ main.landscape-match {
 .landscape-match > #notice { grid-column: 1 / -1; grid-row: 1; margin: 0; }
 .landscape-match > .page-heading { grid-column: 2; grid-row: 2; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; min-height: 0; margin: 0; }
 /* The title and the mode on one line, the buttons under them. */
-.landscape-match > .page-heading h1 { flex: 1 0 calc(100% - 6rem); overflow: hidden; font-size: 1.05rem; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.landscape-match > .page-heading h1 { flex: 1 0 calc(100% - 6rem); overflow: hidden; font-size: .93rem; line-height: 1.1; white-space: normal; }
 .landscape-match > .page-heading .waiting-count { max-width: 5.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .landscape-match > .page-heading :is(.match-leave, .match-fullscreen, .catalog-link) { flex: 1 0 auto; justify-content: center; min-height: 2.1rem; padding: .2rem .5rem; }
 .landscape-match > .table-layout, .landscape-match > .table-layout:has(.chat:not([hidden])) { display: contents; }
@@ -161,6 +161,16 @@ main.landscape-match {
 /* For four, the sides' names on one line. */
 .landscape-match .card-table-content:has(.card-cross) .card-match-score > .card-match-name { font-size: .64rem; }
 .landscape-match .card-table-content:has(.card-cross) .card-match-score { column-gap: .15rem; }
+/* Scopone and the others for four: the middle takes the height left, and its two rows
+   fill it; a hand of three gives them some of its own. */
+.landscape-match .card-cross.card-cross-fishing {
+  --trick-card: calc(var(--table-card) + .42rem + var(--trick-more, 0rem));
+  grid-template-rows: var(--tag-row) repeat(4, calc(var(--trick-card) * 126 / 152)) var(--tag-row);
+}
+.landscape-match #screen:has(.card-cross-fishing):has(.card-hand-grid[style*="--hand-full: 3"]) { --hand-share: .245; --trick-more: calc(var(--free) * .017); }
+.landscape-match .card-fishing-center > .card-fan.card-table-slots {
+  padding: .1rem .4rem; grid-template-columns: repeat(5, min(calc((100cqw - 2.2rem) / 5), calc((100cqh - .6rem) / 2 * 76 / 126)));
+}
 /* Scopa for two: the table's two rows as tall as the felt lets them be, cards and empty
    places alike; the hand, of three cards, gives them some of its height. */
 .landscape-match #screen:has(.card-duel > .card-table-slots) { --hand-share: .245; }
