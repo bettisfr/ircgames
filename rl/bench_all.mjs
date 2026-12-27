@@ -1,6 +1,6 @@
 // Every game's bots, each level against the one below: node rl/bench_all.mjs out.jsonl [games… or game:level,level…]
 // BENCH_WORKERS processes (16), at most BENCH_PAIRS pairs a match (300) and BENCH_SECONDS
-// of play (900) a match. The bots are asked as the site asks them (js/table/bots.js), with
+// of play (900) a match; BENCH_SEATS: only the matches of so many seats. The bots are asked as the site asks them (js/table/bots.js), with
 // their own time limits, so do not run more workers than cores.
 // A pair is one deal, or one random opening, played twice with the sides swapped, so luck
 // evens out; the first line's level scores 1 for a win and half for a tie. Card games are
@@ -38,7 +38,7 @@ function matches(only) {
   const chosen = new Map(only.map(name => name.split(":")).map(([id, list]) => [id, list?.split(",")]));
   return Object.entries(games).filter(([id]) => !chosen.size || chosen.has(id)).flatMap(([id, game]) => {
     const levels = botLevels(game).sort((x, y) => strength.indexOf(x) - strength.indexOf(y));
-    return (seatCounts[id] ?? [2]).flatMap(seats => levels.slice(1).map((a, index) => ({ game: id, seats, a, b: levels[index] }))
+    return (seatCounts[id] ?? [2]).filter(seats => !process.env.BENCH_SEATS || seats === Number(process.env.BENCH_SEATS)).flatMap(seats => levels.slice(1).map((a, index) => ({ game: id, seats, a, b: levels[index] }))
       .filter(({ a }) => chosen.get(id)?.includes(a) ?? true));
   });
 }

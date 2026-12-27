@@ -95,6 +95,7 @@ export function validBoard(board, count, kind) {
       || !(board.accusi === undefined || declared(board.accusi, count))
       || !(board.call === undefined || spoken(board.call, count)) || !(board.lastCall === undefined || spoken(board.lastCall, count))
       || !(board.calls === undefined || spokenAll(board.calls, count))
+      || !(board.plays === undefined || (Array.isArray(board.plays) && board.plays.length === count && board.plays.every(cards)))
       || !(board.rules === undefined || (kind ? [kind] : ["briscola", "tressette", "scopa", "asso-pigliatutto"]).some(game => validRules(game, board.rules)))
       || !(board.tally === undefined || validTally(board.tally, sides))
       || !(board.sweepCards === undefined || sweepCards(board.sweepCards, sides))) return false;

@@ -1,5 +1,5 @@
 // Written by rl/bench_report.mjs: each level's score, in %, against the level below.
-export const updated = "23/12/2026, 17:40";
+export const updated = "27/12/2026, 10:27";
 export const results = [
   {"game":"briscola","seats":2,"a":"easy","b":"random","score":78.3,"games":2000,"earlier":true,"margin":1.8},
   {"game":"briscola","seats":2,"a":"medium","b":"easy","score":69.6,"games":2000,"earlier":true,"margin":2},
@@ -16,7 +16,6 @@ export const results = [
   {"game":"tressette","seats":4,"a":"easy","b":"random","score":73.2,"games":2000,"earlier":true,"margin":1.9},
   {"game":"tressette","seats":4,"a":"medium","b":"easy","score":60.8,"games":4000,"earlier":true,"margin":1.5},
   {"game":"tressette","seats":4,"a":"strong","b":"medium","score":72.3,"games":1000,"earlier":true,"margin":2.8},
-  {"game":"tressette","seats":4,"a":"expert","b":"strong","score":50.3,"games":1600,"earlier":true,"margin":2.5},
   {"game":"scopa","seats":2,"a":"easy","b":"random","score":65.7,"games":2000,"earlier":true,"margin":2.1},
   {"game":"scopa","seats":2,"a":"medium","b":"easy","score":57.5,"games":2000,"earlier":true,"margin":2.2},
   {"game":"scopa","seats":2,"a":"strong","b":"medium","score":64.2,"games":2000,"earlier":true,"margin":2.1},
@@ -24,7 +23,6 @@ export const results = [
   {"game":"scopone","seats":4,"a":"easy","b":"random","score":89.5,"games":2000,"earlier":true,"margin":1.3},
   {"game":"scopone","seats":4,"a":"medium","b":"easy","score":72.6,"games":2000,"earlier":true,"margin":2},
   {"game":"scopone","seats":4,"a":"strong","b":"medium","score":66.8,"games":2000,"earlier":true,"margin":2.1},
-  {"game":"scopone","seats":4,"a":"expert","b":"strong","score":54.9,"games":2000,"earlier":true,"margin":2.2},
   {"game":"chess","seats":2,"a":"expert","b":"strong","score":52.8,"games":340,"margin":1.6,"cut":10,"ms":2966,"max":3594},
   {"game":"chess","seats":2,"a":"strong","b":"medium","score":98.6,"games":36,"margin":2.7,"ms":939,"max":1179},
   {"game":"chess","seats":2,"a":"easy","b":"random","score":100,"games":208,"margin":2.9,"ms":16,"max":203},
@@ -89,6 +87,8 @@ export const results = [
   {"game":"chess","seats":2,"a":"medium","b":"easy","score":98.1,"games":616,"margin":1,"cut":1,"ms":309,"max":811},
   {"game":"go","seats":2,"a":"medium","b":"easy","score":99.5,"games":616,"margin":0.5,"ms":481,"max":589},
   {"game":"traversone","seats":4,"a":"expert","b":"strong","score":53.2,"games":2400,"margin":1.6,"ms":0,"max":89},
+  {"game":"tressette","seats":4,"a":"expert","b":"strong","score":56.4,"games":2000,"margin":1.6,"ms":1,"max":114},
+  {"game":"scopone","seats":4,"a":"expert","b":"strong","score":58.2,"games":2016,"margin":1.7,"ms":0,"max":68},
 ];
 // The Oracle (it sees every hand, not the stock) against Strong: a reference, no bot of the site.
 export const oracles = [

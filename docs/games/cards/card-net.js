@@ -202,7 +202,9 @@ export function quickNet(net) {
     const [first, ...rest] = net.layers;
     const inputs = first.w[0].length;
     const columns = Array.from({ length: inputs }, (_, input) => Float32Array.from(first.w, row => row[input]));
-    fast.set(net, { columns, bias: Float32Array.from(first.b), hidden: rest.slice(0, -2), policy: rest.at(-2) });
+    // The layer that scores the 40 cards; some nets have one more after it, the value.
+    const policy = rest.at(-1).b.length === 40 ? rest.length - 1 : rest.length - 2;
+    fast.set(net, { columns, bias: Float32Array.from(first.b), hidden: rest.slice(0, policy), policy: rest[policy] });
   }
   return fast.get(net);
 }

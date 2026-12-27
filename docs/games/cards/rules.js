@@ -102,15 +102,17 @@ export function startDeal(kind, seats, opening = 0, scores = [0, 0], number = 1,
   // player has played is in sight of all, and the expert bot remembers it.
   // Tressette in pairs with parlate: what the leader of the trick on the table said
   // (call), and of the last trick (lastCall), as [seat, call], or null; every call of
-  // the deal (calls), as [seat, card led, call]; the cards each seat played (plays).
+  // the deal (calls), as [seat, card led, call]. In pairs, and in scopone, the cards each
+  // seat played (plays).
   // Traversone keeps the voids too (no one draws there).
   const memory = kind === "traversone" ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []) }
     : kind === "tressette"
     ? { voids: Array(seats).fill(0), drawn: Array.from({ length: seats }, () => []),
-      ...(rules?.parlate && seats === 4 ? { call: null, lastCall: null, calls: [], plays: Array.from({ length: seats }, () => []) } : {}) }
+      ...(seats === 4 ? { plays: Array.from({ length: seats }, () => []) } : {}),
+      ...(rules?.parlate && seats === 4 ? { call: null, lastCall: null, calls: [] } : {}) }
     : kind === "briscola" ? { tricks: [] }
     // Scopa: each sweep's cards, per side, the card played first, for the deal's detail.
-    : fishing(kind) ? { sweepCards: [[], []] } : {};
+    : fishing(kind) ? { sweepCards: [[], []], ...(kind === "scopone" ? { plays: Array.from({ length: seats }, () => []) } : {}) } : {};
   return { hands, stock, table, trump, opening, turn: opening, scores, number,
     won: scores.map(() => []), sweeps: scores.map(() => 0), lastCapture: null, breakdown: null, last: null, shown: [], accusi, rules, ...memory };
 }
@@ -307,14 +309,14 @@ export function applyCardMove(kind, board, seat, move, hostSeat = 0) {
   // A player declares with the first card of the deal, from the hand as dealt.
   if (state.accusi?.[seat] === null) state.accusi[seat] = declarations(state.hands[seat]);
   state.hands[seat] = state.hands[seat].filter(other => other !== card);
+  // The cards each seat played, in order, as all have seen: the experts remember them, and
+  // what a call said of a suit's length is less what its speaker played of it since.
+  if (state.plays) state.plays = state.plays.map((cards, other) => other === seat ? [...cards, card] : cards);
   if (isFishing) fishingMove(kind, state, seat, card, taken);
   else {
     const leading = !state.table.length;
     if (leading && state.call !== undefined) state.call = calling ? [seat, move[1]] : null;
     if (calling) state.calls = [...(state.calls ?? []), [seat, card, move[1]]];
-    // With calls, the cards each seat played, in order, as all have seen: what a call
-    // said of a suit's length, less what its speaker played of it since.
-    if (state.plays) state.plays = state.plays.map((cards, other) => other === seat ? [...cards, card] : cards);
     trickMove(kind, state, seat, card);
     // The trick done, its call goes with it, to the last trick.
     if (!leading && !state.table.length && state.call !== undefined) {

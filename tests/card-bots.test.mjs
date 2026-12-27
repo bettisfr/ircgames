@@ -6,7 +6,7 @@ import { expertPolicy as scopaExpert } from "../docs/games/cards/scopa-expert.js
 
 const pick = n => Math.floor(Math.random() * n);
 // Scopa's expert thinks for a second a move; here a few milliseconds will do.
-const quickExperts = { scopa: scopaExpert("scopa", 5), scopone: scopaExpert("scopone", 5) };
+const quickExperts = { scopa: scopaExpert("scopa", 5) };
 const decide = (game, level, board, seat) => {
   const view = game.view(board, seat);
   const quick = level === "expert" && Object.entries(games).find(([, other]) => other === game)?.[0];
@@ -37,6 +37,27 @@ for (const [id, seatsList] of [["tressette", [2, 4]], ["scopa", [2]], ["scopone"
           assert.ok(next, `${level} at ${seats}: ${JSON.stringify(move)} is legal`);
           board = next;
         }
+      }
+    }
+  });
+}
+
+// The networks of the games in pairs see who played each card, whatever the table's rules;
+// a board saved before the site kept those cards still gets a legal move.
+for (const [id, options] of [["tressette", { accusi: "none", parlate: false }], ["tressette", { accusi: "always", parlate: false }], ["scopone", { reBello: false }]]) {
+  test(`${id}, ${JSON.stringify(options)}: the expert plays a whole deal`, async () => {
+    const game = games[id];
+    for (let deal = 0; deal < 40; deal++) {
+      let board = game.initial({ seats: 4, starter: deal % 4, options });
+      while (!board.breakdown) {
+        const { plays, ...old } = board, seat = board.turn;
+        assert.equal(plays.flat().length + board.hands.flat().length, 40);
+        assert.ok(game.action(old, await decide(game, "expert", old, seat), { seat, hostSeat: 0 }));
+        const move = await decide(game, "expert", board, seat);
+        // As the site checks it: one of the moves offered, to the letter.
+        assert.ok(game.botMoves(game.view(board, seat)).some(other => JSON.stringify(other) === JSON.stringify(move)));
+        board = game.action(board, move, { seat, hostSeat: 0 });
+        assert.ok(game.validState(board, 4));
       }
     }
   });

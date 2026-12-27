@@ -12,11 +12,11 @@ const earlier = [
   ["tressette", 2, "easy", "random", 72.7, 2000], ["tressette", 2, "medium", "easy", 59.2, 2000],
   ["tressette", 2, "strong", "medium", 87.4, 1000], ["tressette", 2, "expert", "strong", 79.2, 2000],
   ["tressette", 4, "easy", "random", 73.2, 2000], ["tressette", 4, "medium", "easy", 60.8, 4000, 1.5],
-  ["tressette", 4, "strong", "medium", 72.3, 1000, 2.8], ["tressette", 4, "expert", "strong", 50.3, 1600, 2.5],
+  ["tressette", 4, "strong", "medium", 72.3, 1000, 2.8],
   ["scopa", 2, "easy", "random", 65.7, 2000], ["scopa", 2, "medium", "easy", 57.5, 2000],
   ["scopa", 2, "strong", "medium", 64.2, 2000], ["scopa", 2, "expert", "strong", 52.5, 2000],
   ["scopone", 4, "easy", "random", 89.5, 2000], ["scopone", 4, "medium", "easy", 72.6, 2000],
-  ["scopone", 4, "strong", "medium", 66.8, 2000], ["scopone", 4, "expert", "strong", 54.9, 2000],
+  ["scopone", 4, "strong", "medium", 66.8, 2000],
 ];
 const round = value => Math.round(value * 10) / 10;
 const results = earlier.map(([game, seats, a, b, score, games, margin]) => ({

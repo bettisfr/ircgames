@@ -58,13 +58,13 @@ const report = [
   ["tressette", "Tressette", [2, 4], {
     easy: thumbs(slipping), medium: thumbs("Regole pratiche; in quattro ascolta le parlate del compagno."),
     strong: imagined(),
-    expert: [NET, "Rete addestrata giocando contro sé stessa, una per due e una per quattro giocatori. Risposta immediata."] }],
+    expert: [NET, "Rete addestrata giocando contro sé stessa, una per due e una per quattro giocatori. In quattro ricorda chi ha giocato ogni carta. Risposta immediata."] }],
   ["scopa", "Scopa", [2], {
     easy: thumbs(slipping), medium: thumbs("Regole pratiche su prese, scope, denari e primiera."), strong: imagined(),
     expert: [BOTH, "Come il Forte, ma le partite immaginate le gioca la rete. Fino a 1 s."] }],
   ["scopone", "Scopone scientifico", [4], {
     easy: thumbs(slipping), medium: thumbs("Le regole pratiche della Scopa."), strong: imagined(),
-    expert: [BOTH, "Come il Forte, ma le partite immaginate le gioca la rete. Fino a 4 s."] }],
+    expert: [NET, "Rete addestrata giocando contro sé stessa, che ricorda chi ha giocato ogni carta. Risposta immediata."] }],
   ["rubamazzo", "Rubamazzo", [2, 4], {
     easy: thumbs(slipping), medium: thumbs("Regole pratiche su prese e mazzi da rubare."), strong: imagined() }],
   ["asso-pigliatutto", "Asso pigliatutto", [2, 4], {

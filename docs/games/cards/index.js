@@ -16,6 +16,7 @@ import { botCall } from "./parlate.js";
 import { captureChoices } from "./captures.js";
 import { applyAsso, startAsso } from "./asso.js";
 import { applyRubamazzo, startRubamazzo } from "./rubamazzo.js";
+import { pairsPolicy } from "./pairs-net.js";
 import * as rubamazzoBots from "./rubamazzo-bot.js";
 
 const duel = { label: "1vs1", seats: 2 };
@@ -24,22 +25,23 @@ const teams = { label: "2vs2", seats: 4 };
 // Guests only ever hold a view (an array); the host holds the whole board.
 // The bots each game offers beyond the random one.
 const briscolaTeams = searchExpert("briscola", 4000);
+const tressetteDuel = cardNetPolicy("tressette"), tressetteTeams = pairsPolicy("tressette");
 const levels = {
   // The expert: for two players briscola-net.js's network; for four, strong's search
   // with card-net.js's network playing the deals out (briscola-expert.js), up to four
   // seconds a move, in a worker (experts.js).
   briscola: { easy: briscolaBots.easyPolicy, medium: briscolaBots.mediumPolicy, strong: briscolaBots.strongPolicy,
     expert: context => readView(context.view).sizes.length === 2 ? briscolaExpert(context) : briscolaTeams(context) },
-  // Tressette's experts, for two and for four, are networks (card-net.js) too.
+  // Tressette's experts are networks too: for two card-net.js's, for four pairs-net.js's.
   tressette: { easy: tressetteBots.easyPolicy, medium: tressetteBots.mediumPolicy, strong: tressetteBots.strongPolicy,
-    expert: cardNetPolicy("tressette") },
-  // Scopa's experts search as strong does, with the network playing the deals out
-  // (scopa-expert.js), in a worker (experts.js): scopa a second a move; scopone, whose
-  // deals of ten cards a hand take longer to play out, up to four.
+    expert: context => (readView(context.view).sizes.length === 2 ? tressetteDuel : tressetteTeams)(context) },
+  // Scopa's expert searches as strong does, with the network playing the deals out
+  // (scopa-expert.js), in a worker (experts.js), a second a move. Scopone's is a network
+  // alone (pairs-net.js), which answers at once and wins more than it did searching.
   scopa: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
     expert: searchExpert("scopa", 1000) },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
-    expert: searchExpert("scopone", 4000) },
+    expert: pairsPolicy("scopone") },
   // Rubamazzo and asso pigliatutto have no expert until a network is trained
   // for them: strong with more time won no more games (docs/bots.html).
   rubamazzo: { easy: rubamazzoBots.easyPolicy, medium: rubamazzoBots.mediumPolicy, strong: rubamazzoBots.strongPolicy },
@@ -85,7 +87,7 @@ function cardGame(kind, title, modes, options) {
       sweeps: [...board.sweeps], lastCapture: board.lastCapture, opening: board.opening,
       // Tressette: the suits each seat has shown it lacks, and the cards each drew face up.
       ...(board.voids ? { voids: [...board.voids], drawn: board.drawn.map(cards => [...cards]) } : {}),
-      // Tressette in pairs with calls: the cards each seat played, in order.
+      // Scopone, and tressette in pairs: the cards each seat played, in order.
       ...(board.plays ? { plays: board.plays.map(cards => [...cards]) } : {}),
       // Tressette: what each seat has declared (null until its first card).
       ...(board.accusi ? { accusi: board.accusi.map(list => list && list.map(item => [...item])) } : {}),
