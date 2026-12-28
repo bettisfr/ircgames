@@ -1,10 +1,14 @@
 # IRC Games
 
-A browser-based multiplayer game platform with IRC handling lobby and table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship. Keep the suggested nickname or choose your own, pick a game, then select **Create** in one browser and **Join** in another browser or private window, or send the link from **Copy invite link**, which seats a friend directly at the table. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
+A browser-based multiplayer game platform with IRC handling table messages. The [game catalog](https://bettisfr.github.io/ircgames/) offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship. Keep the suggested nickname or choose your own, pick a game, then select **Invite friends**: the table opens with a QR code to scan and a link to send, and either brings a friend straight to it. There is no public list of tables. Once both seats are taken, the host can select **Start**. Seated players can chat, and a rematch starts when both select **Play again**.
 
 The catalog also offers Briscola, Tressette, Rubamazzo and Asso pigliatutto in 1vs1 and 2vs2, Scopa in 1vs1, Scopone scientifico in 2vs2, and Traversone for four individual players. When joining a four-player team table, choose **Join Team A** or **Join Team B**. Seats 1 and 3 form Team A, and seats 2 and 4 form Team B. Before the game starts, any seated player can switch teams if the other side has an open seat.
 
 Scala 40 and Ramino have two- or four-player individual tables. Burraco has two-player and team tables.
+
+**Play alone**, on each game's page, starts a match at once against bots of the level you pick, without an IRC server. An unfinished match stays in the browser and can be resumed.
+
+The site can be installed as an app from the browser's menu. The installed app opens without a network, and there you can play alone against the bots.
 
 ## Public test
 
@@ -39,7 +43,9 @@ The host's browser deals the deck and validates moves. For card games, Domino an
 - `docs/` is the static GitHub Pages source. It contains the catalog, game page and [artwork preview](https://bettisfr.github.io/ircgames/artwork.html).
 - `docs/games/index.js` is the shared registry. Each game adapts its rules and metadata to the contract in `docs/games/define.js`. The catalog, artwork preview and play page use `docs/games/web.js` to attach the DOM renderers.
 - `docs/js/protocol/messages.js` defines every `ig1` message the frontend sends or accepts.
-- `docs/js/table/core.js` runs the table workflow without a page: lobby, seats, moves, rematches and reconnection. `docs/js/table/sync/` holds the two ways a table reaches its guests: public boards and private player views. `docs/js/table/app.js` connects the workflow to the page.
+- `docs/js/table/core.js` runs the table workflow without a page: seats, moves, rematches and reconnection. `docs/js/table/sync/` holds the two ways a table reaches its guests: public boards and private player views. `docs/js/table/app.js` connects the workflow to the page.
+- `docs/js/table/solo.js` runs a match against bots over `docs/js/transport/local.js`, a connection that stays on the device.
+- `docs/sw.js` is the service worker: network first, and a saved copy of the site when the network cannot be reached. New data files or workers for the bots go in its `botFiles` list.
 - `docs/js/transport/` and `docs/js/ui/` hold IRC messaging and shared controls.
 - `tests/` holds rules, protocol, table workflow and browser tests. The table tests run several players on an in-memory IRC network with a virtual clock.
 
@@ -63,9 +69,9 @@ For browser tests without a public IRC network, run `npm install`, `npx playwrig
 
 ## Prototype design
 
-Browsers join the public IRC channel `#ircgames-lobby`. Selecting **Join** asks for open tables for the chosen game. Hosts reply directly with their table details. Each table uses a temporary channel, whose topic holds seats, revision and any board state that fits. For larger states, the host sends moves as compact updates and supplies a chunked snapshot when a guest reconnects. The host's browser validates moves.
+Tables are reached only by invitation: the link, which `docs/js/ui/qr.js` also draws as a QR code, carries the table's random identifier. Each table uses a temporary channel, whose topic holds seats, revision and any board state that fits. For larger states, the host sends moves as compact updates and supplies a chunked snapshot when a guest reconnects. The host's browser validates moves.
 
-The acceptance test supports both a local IRC server and the public test setup through `IRCGAMES_TEST_URL`. On a shared network, follow the network's policies for lobby and table traffic. The prototype uses session nicknames and allows table members to write the topic so the host can reconnect. The game waits for the host to return after a disconnect.
+The acceptance test supports both a local IRC server and the public test setup through `IRCGAMES_TEST_URL`. On a shared network, follow the network's policies for table traffic. The prototype uses session nicknames and allows table members to write the topic so the host can reconnect. The game waits for the host to return after a disconnect.
 
 ## License
 

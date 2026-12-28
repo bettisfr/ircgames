@@ -144,20 +144,26 @@ async function playMove(pages, game) {
   return false;
 }
 
+async function inviteLink(host) {
+  await host.getByRole("button", { name: "Copy invite link" }).click();
+  await host.locator(".table-invite-link, .table-invite [role=status]").first().waitFor();
+  const field = host.locator(".table-invite-link");
+  return await field.count() ? field.inputValue() : host.evaluate(() => navigator.clipboard.readText());
+}
+
 async function run(game, mode, seats) {
   const label = `${game} ${seats}p`;
   const pages = [await openPlayer(game, "host")];
   const lobby = await pageShell(pages[0]);
   // The mode is a choice among the rules; one button creates.
   if (mode) await pages[0].locator(".table-pick .table-option-choice", { hasText: mode }).click();
-  await pages[0].getByRole("button", { name: mode ? `Create ${mode}` : "Create", exact: true }).click();
+  await pages[0].getByRole("button", { name: "Invite friends", exact: true }).click();
+  const link = await inviteLink(pages[0]);
   for (let seat = 1; seat < seats; seat++) {
-    const guest = await openPlayer(game, `guest${seat}`);
+    const guest = await openPlayer(game, `guest${seat}`, link);
     pages.push(guest);
-    // The rules chosen on a game's page pick the open tables it lists.
-    if (mode) await guest.locator(".table-pick .table-option-choice", { hasText: mode }).click();
     if (seats === 4 && !["traversone", "scala-40", "ramino"].includes(game)) await guest.getByRole("button", { name: `Join Team ${seat % 2 ? "B" : "A"}`, exact: false }).first().click({ timeout: 15000 });
-    else await guest.getByRole("button", { name: /^Enter table/ }).click({ timeout: 15000 });
+    await pages[0].getByText(`${seat + 1}/${seats} players`).waitFor({ timeout: 15000 });
   }
   await pages[0].getByText(`${seats}/${seats} players`).waitFor({ timeout: 15000 });
   const waiting = await pageShell(pages[0]);
@@ -200,10 +206,8 @@ async function run(game, mode, seats) {
 // and the tab title tells the opening player that it is their move.
 async function invite() {
   const host = await openPlayer("chess", "invite-host");
-  await host.getByRole("button", { name: "Create", exact: true }).click();
-  await host.getByRole("button", { name: "Copy invite link" }).click();
-  const field = host.locator(".table-invite-link");
-  const link = await field.count() ? await field.inputValue() : await host.evaluate(() => navigator.clipboard.readText());
+  await host.getByRole("button", { name: "Invite friends", exact: true }).click();
+  const link = await inviteLink(host);
   const guest = await openPlayer("chess", "invite-guest", link);
   await host.getByText("2/2 players").waitFor({ timeout: 15000 });
   await host.getByRole("button", { name: "Start" }).click();

@@ -2,6 +2,7 @@ import { seatRound } from "../ui/seats.js";
 import { botLevels } from "./bots.js";
 import { gamePreview } from "../game-art.js";
 import { button, element, labelWithIcon } from "../ui/controls.js";
+import { qrCode } from "../ui/qr.js";
 import { modeLabel, t } from "../i18n.js";
 
 export const seatArrivalMs = 1800;
@@ -38,23 +39,31 @@ function rulesSummary(gameId, game, options) {
   return rules;
 }
 
-// The invitation to a table with open seats: a link that seats a friend directly.
-function inviteBox(invite, commands) {
+// The invitation to a table with open seats: a code for who is there, and a link for who
+// is not. Either seats a friend directly.
+function inviteBox(invite, url, commands) {
   const box = element("section", "", "table-invite");
-  const copy = button(t("table.invite"), "link", commands.invite, { primary: true });
-  box.append(copy);
+  const code = qrCode(url, t("table.qrLabel"));
+  if (code) box.append(code);
+  const ways = element("div", "", "table-invite-ways");
+  ways.append(element("h2", t("table.inviteTitle")), element("p", t("table.inviteHint"), "muted"));
+  const buttons = element("div", "", "actions");
+  if (commands.share) buttons.append(button(t("table.share"), "send", commands.share, { primary: true }));
+  buttons.append(button(t("table.invite"), "link", commands.invite, { primary: !commands.share }));
+  ways.append(buttons);
   if (invite.status === "manual") {
     const field = element("input", "", "table-invite-link");
     field.readOnly = true;
     field.value = invite.url;
     field.setAttribute("aria-label", t("table.inviteManual"));
     field.onfocus = () => field.select();
-    box.append(element("p", t("table.inviteManual"), "muted"), field);
-  } else {
-    const hint = element("p", t(invite.status === "copied" ? "table.inviteCopied" : "table.inviteHint"), "muted");
-    hint.setAttribute("role", "status");
-    box.append(hint);
+    ways.append(element("p", t("table.inviteManual"), "muted"), field);
+  } else if (invite.status === "copied") {
+    const done = element("p", t("table.inviteCopied"), "muted");
+    done.setAttribute("role", "status");
+    ways.append(done);
   }
+  box.append(ways);
   return box;
 }
 
@@ -65,13 +74,6 @@ export function myTurn({ page, state, nick, game }) {
   if (seat < 0) return false;
   const view = game.view(state.board, seat);
   return !game.finished(view) && game.turn(view, state.starter ?? 0) === seat;
-}
-
-// How long ago a table was opened, from its creation time in seconds.
-function openedAgo(created, now) {
-  const minutes = Math.max(0, Math.floor((now / 1000 - created) / 60));
-  if (minutes < 1) return t("table.openedNow");
-  return minutes < 60 ? t("table.openedMinutes", { count: minutes }) : t("table.openedHours", { count: Math.floor(minutes / 60) });
 }
 
 // A game option's value in words, from the dictionary when it has them (a number
@@ -119,91 +121,45 @@ function optionPicker(game, chosen, choose, mode) {
   return box;
 }
 
-// A table's rule for an option: what it chose, or the option's default.
-const ruleOf = (options, option) => options?.[option.id] ?? option.default;
-// The options that count in a mode (tressette's calls only in pairs).
-const modeOptions = (game, mode) => game.options.filter(option => !option.modes || option.modes.includes(mode));
-
-// One open table: its name, its facts as badges (the open seats, how long ago it
-// opened; for a table with other rules, its mode and the rules that differ from the
-// chosen ones), and its way in: a button, or one a team.
-function tableRow(channel, candidate, context, chosen) {
-  const { game, ready, commands, now } = context;
-  const vacancies = candidate.players.filter(player => !player).length;
-  const row = element("li");
-  const details = element("div", "", "room-details");
-  details.append(element("strong", candidate.name ?? candidate.host));
-  // The host is named unless the table's name already says it, as the default one does.
-  if (candidate.name && !candidate.name.includes(candidate.host)) details.append(element("span", t("table.hostedBy", { host: candidate.host }), "muted"));
-  const badges = element("div", "", "room-badges");
-  const badge = (text, kind = "") => badges.append(element("span", text, `room-badge${kind ? ` room-badge-${kind}` : ""}`));
-  if (chosen && candidate.mode !== chosen.mode) badge(modeLabel(game.modes[candidate.mode]), "mode");
-  badge(t("table.seatsOpen", { count: vacancies }), "seats");
-  if (candidate.created) badge(openedAgo(candidate.created, now));
-  if (chosen) for (const option of modeOptions(game, candidate.mode)) {
-    const value = ruleOf(candidate.options, option);
-    if (value !== ruleOf(chosen.options, option)) badge(`${t(`option.${option.id}`)}: ${optionValue(option.id, value)}`, "rule");
+// A match against bots only, with the rules chosen above: it needs no server, so it can
+// start at once. One left unfinished can be taken up again.
+function soloBox({ game, commands, tableOptions, soloLevel, soloSaved }, mode) {
+  const box = element("section", "", "table-solo");
+  box.append(element("h2", t("solo.title")), element("p", t("solo.hint"), "muted"));
+  const levels = botLevels(game);
+  const level = levels.includes(soloLevel) ? soloLevel : ["medium", "easy", "random"].find(id => levels.includes(id));
+  if (levels.length > 1) {
+    const picker = element("div", "", "table-options");
+    picker.append(choiceRow(t("solo.level"), levels, level, id => t(`bot.level.${id}`), commands.levelSolo));
+    box.append(picker);
   }
-  details.append(badges);
-  row.append(details);
-  if (candidate.teamChoice) {
-    // One small button a team, with its open seats.
-    const teams = element("div", "", "room-teams");
-    for (const team of [0, 1]) {
-      const open = openTeamSeats(candidate.players, team);
-      const join = button(`${teamName(team)} · ${open}`, "enter", () => commands.enter(channel, team),
-        { disabled: !ready || !open, primary: true });
-      join.setAttribute("aria-label", `${t("table.joinTeamAt", { team: teamName(team), host: candidate.host })}, ${t("table.seatsOpen", { count: open })}`);
-      join.title = candidate.players.filter((player, seat) => player && seat % 2 === team).join(", ") || t("table.noPlayersYet");
-      teams.append(join);
-    }
-    row.append(teams);
-  } else {
-    const enter = button(t("table.enter"), "enter", () => commands.enter(channel), { disabled: !ready, primary: true });
-    enter.setAttribute("aria-label", t("table.enterHostedBy", { host: candidate.host }));
-    row.append(enter);
-  }
-  return row;
+  const go = element("div", "", "actions");
+  if (soloSaved) go.append(button(t("solo.resume"), "play", commands.resumeSolo, { primary: true }));
+  go.append(button(t(soloSaved ? "solo.new" : "solo.play"), soloSaved ? "again" : "play",
+    () => commands.playSolo(mode, tableOptions, level), { primary: !soloSaved }));
+  box.append(go);
+  return box;
 }
 
-// The open tables of this game: those with the rules chosen above first, the others
-// behind a button (each says how its rules differ).
-function openTables(context, mode) {
-  const { game, gameId, listed, rooms, commands, tableOptions, showOthers } = context;
-  const chosen = { mode, options: tableOptions };
-  const same = [], others = [];
-  for (const [channel, candidate] of rooms) {
-    if (candidate.game !== gameId || candidate.board !== null || candidate.players.every(Boolean)) continue;
-    const fits = candidate.mode === mode
-      && modeOptions(game, mode).every(option => ruleOf(candidate.options, option) === ruleOf(tableOptions, option));
-    (fits ? same : others).push([channel, candidate]);
+// A table for friends: it opens at once, and shows how to invite them.
+function friendsBox({ ready, nicknameRejected, commands, tableOptions }, mode) {
+  const box = element("section", "", "table-friends");
+  box.append(element("h2", t("friends.title")), element("p", t(ready || nicknameRejected ? "friends.hint" : "friends.offline"), "muted"));
+  const go = element("div", "", "actions");
+  go.append(button(t("friends.invite"), "people", () => commands.create(mode, tableOptions), { disabled: !ready, primary: true }));
+  box.append(go);
+  if (nicknameRejected) {
+    const change = element("a", t("table.chooseNickname"), "text-link");
+    change.href = "./#nickname";
+    box.append(change);
   }
-  const section = element("section", "", "table-open");
-  section.append(element("h2", t("table.matchingTables", { count: same.length })));
-  if (same.length) {
-    const list = element("ul", "", "rooms");
-    for (const [channel, candidate] of same) list.append(tableRow(channel, candidate, context, null));
-    section.append(list);
-  } else section.append(element("p", t(listed ? "table.noMatching" : "table.finding"), "muted"));
-  if (others.length) {
-    const toggle = button(t(showOthers ? "table.hideOthers" : "table.showOthers", { count: others.length }), "people", commands.showOthers);
-    toggle.classList.add("table-others-toggle");
-    toggle.setAttribute("aria-expanded", String(Boolean(showOthers)));
-    section.append(toggle);
-    if (showOthers) {
-      const list = element("ul", "", "rooms rooms-others");
-      for (const [channel, candidate] of others) list.append(tableRow(channel, candidate, context, chosen));
-      section.append(list);
-    }
-  }
-  return section;
+  return box;
 }
 
-// A game's page: the rules first (the mode, where there are two, and the options),
-// which also pick the open tables shown under them, to sit at one in a tap; then a
-// new table with those rules, its name and one button to open it.
-function lobbyView(screen, actions, context) {
-  const { game, gameId, ready, nicknameRejected, commands, nick, tableName, tableOptions, tableMode } = context;
+// A game's page: the rules (the mode, where there are two, and the options), then the two
+// ways to play by them, alone or with friends.
+function lobbyView(screen, context) {
+  const { game, gameId, commands, tableOptions, tableMode } = context;
   const artwork = gamePreview(gameId, game);
   artwork.classList.add("game-entry-art");
   const modes = Object.entries(game.modes);
@@ -218,40 +174,14 @@ function lobbyView(screen, actions, context) {
   if (game.options.length) rules.append(optionPicker(game, tableOptions, commands.optionTable, mode));
   screen.append(artwork);
   if (modes.length > 1 || game.options.length) screen.append(rules);
-  screen.append(openTables(context, mode));
-  const create = element("section", "", "table-create");
-  create.append(element("h2", t("table.newTable")));
-  // The new table's name, prefilled with a default the player can keep.
-  const label = element("label", t("table.name"), "table-name-label");
-  label.htmlFor = "table-name";
-  const field = element("input", "", "table-name-field");
-  field.id = "table-name";
-  field.maxLength = 32;
-  field.autocomplete = "off";
-  field.value = tableName ?? t("table.defaultName", { name: nick });
-  field.oninput = () => commands.nameTable(field.value);
-  const naming = element("div", "", "table-name");
-  naming.append(label, field);
-  create.append(naming);
-  const chosenName = () => field.value.trim() || t("table.defaultName", { name: nick });
-  const go = element("div", "", "actions table-create-actions");
-  go.append(button(modes.length === 1 ? t("table.create") : t("table.createMode", { mode: modeLabel(game.modes[mode]) }), "create",
-    () => commands.create(mode, chosenName(), tableOptions), { disabled: !ready, primary: true }));
-  create.append(go);
-  if (nicknameRejected) {
-    const change = element("a", t("table.chooseNickname"), "text-link");
-    change.href = "./#nickname";
-    create.append(change);
-  }
-  screen.append(create, rulesSummary(gameId, game, tableOptions));
+  screen.append(soloBox(context, mode), friendsBox(context, mode), rulesSummary(gameId, game, tableOptions));
 }
 
 function waitingRoom(screen, actions, context, seat, hosting) {
-  const { game, gameId, state, nick, ready, joined, commands, seatArrivals, requestedTeam, invite } = context;
+  const { game, gameId, state, nick, ready, joined, commands, seatArrivals, requestedTeam, invite, inviteUrl } = context;
   const summary = element("div", "", "waiting-summary");
   const heading = element("div", "", "waiting-summary-heading");
   const playerCount = state.players.filter(Boolean).length;
-  if (state.name) heading.append(element("h2", state.name));
   const rulesLine = optionsSummary(game, state.options, state.mode);
   if (rulesLine) heading.append(element("p", rulesLine, "waiting-options"));
   heading.append(element("p",
@@ -260,6 +190,7 @@ function waitingRoom(screen, actions, context, seat, hosting) {
   artwork.classList.add("waiting-art");
   summary.append(heading, artwork);
   screen.append(summary);
+  if (seat >= 0 && playerCount < state.players.length && inviteUrl) screen.append(inviteBox(invite, inviteUrl, commands));
   screen.append(element("h2", t("table.waitingRoom")));
   const starter = state.starter ?? 0;
   // Two teams (four seats): each team in a box of its own, its two seats inside; a
@@ -325,7 +256,6 @@ function waitingRoom(screen, actions, context, seat, hosting) {
   const status = element("p", message, "waiting-status muted");
   status.setAttribute("role", "status");
   screen.append(status);
-  if (seat >= 0 && !full && invite) screen.append(inviteBox(invite, commands));
   screen.append(rulesSummary(gameId, game, state.options));
   if (hosting) {
     actions.append(button(t("table.start"), "play", commands.start, {
@@ -460,7 +390,7 @@ export function renderTable(screen, heading, context) {
   screen.replaceChildren();
   const actions = element("div", "", "actions");
   if (page !== "room") {
-    lobbyView(screen, actions, context);
+    lobbyView(screen, context);
   } else {
     if (state) {
       const optionsLabel = game.optionsLabel?.(state.options);

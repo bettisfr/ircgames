@@ -285,26 +285,20 @@ test("Table options are checked and default when missing", () => {
   assert.ok(!scopa.finished({ ...toTwentyOne, scores: [12, 3], breakdown: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], turn: null }));
 });
 
-test("A full waiting room travels whole in the topic, even with long names and options", () => {
+test("A full waiting room travels whole in the topic, even with long nicknames and options", () => {
   const nick = "x".repeat(16);
   const waiting = {
-    v: 1, game: "tressette", mode: "teams", host: nick, name: "é".repeat(16) + "x".repeat(16), options: { target: 41, accusi: "initial" },
-    created: 1765000000, players: [nick, `${nick.slice(1)}a`, `${nick.slice(1)}b`, `${nick.slice(1)}c`],
+    v: 1, game: "tressette", mode: "teams", host: nick, options: { target: 41, accusi: "initial" },
+    players: [nick, `${nick.slice(1)}a`, `${nick.slice(1)}b`, `${nick.slice(1)}c`],
     rev: 9999, round: 9, starter: 3, rematch: 7, board: null, teamChoice: true, teamMove: true,
   };
   assert.equal(topicFor(waiting, true), JSON.stringify(waiting));
   assert.ok(new TextEncoder().encode(topicFor(waiting, true)).length <= 370);
-  // During the game only the metadata travels, without the lobby's decorations.
+  // During the game only the metadata travels.
   const playing = JSON.parse(topicFor({ ...waiting, board: { hands: [] }, lastMove: [1, 2] }, true));
   assert.equal(playing.remote, true);
-  assert.equal(playing.name, undefined);
   assert.equal(playing.options, undefined);
   assert.equal(playing.board, undefined);
-  // A room that cannot fit keeps its seats and loses its name.
-  const crowded = JSON.parse(topicFor({ ...waiting, name: "y".repeat(200) }, true));
-  assert.deepEqual(crowded.players, waiting.players);
-  assert.equal(crowded.board, null);
-  assert.equal(crowded.name, undefined);
 });
 
 test("Briscola best of 3 deals on until a side wins two deals, and a tied deal counts for nobody", () => {

@@ -6,23 +6,15 @@ export const MAX_SNAPSHOT_CHUNKS = 512;
 
 // The largest topic. Ergo allows 390 bytes; relayed with the sender's prefix (up to
 // about 100 bytes) and the channel, the line must also fit IRC's 512. A waiting room
-// with four 16-byte nicks, a 48-byte table name, options and a rematch round takes
-// about 350.
+// with four 16-byte nicks, options and a rematch round fits well within it.
 export const TOPIC_LIMIT = 370;
 const fits = json => encoder.encode(json).length <= TOPIC_LIMIT;
 
 export function topicFor(state, privateHands = false) {
-  if (!privateHands || state.board === null) {
-    const json = JSON.stringify(state);
-    if (fits(json)) return json;
-  }
-  // A waiting room keeps its seats and drops what only decorates the lobby.
-  if (state.board === null) {
-    const { name, created, ...room } = state;
-    return JSON.stringify(room);
-  }
-  // During a game the table's name, opening time and options are no longer needed.
-  const { board, lastMove, name, created, options, ...metadata } = state;
+  const json = JSON.stringify(state);
+  if (state.board === null || (!privateHands && fits(json))) return json;
+  // During a game the options are no longer needed.
+  const { board, lastMove, options, ...metadata } = state;
   return JSON.stringify({ ...metadata, remote: true });
 }
 

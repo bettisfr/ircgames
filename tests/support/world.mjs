@@ -136,9 +136,6 @@ export function createWorld() {
     time = Math.max(time, until);
   }
 
-  // Wall-clock time for when tables open: a fixed day plus the virtual clock.
-  const epoch = Date.UTC(2026, 0, 1);
-
   function player(nick, { game = "tris", saved = null, drawSeat = null } = {}) {
     const record = { nick, notices: [], chat: [], renders: 0, saved, connection: null };
     let link;
@@ -156,7 +153,7 @@ export function createWorld() {
         chat: (sender, text) => { record.chat.push([sender, text]); },
         chatCleared: () => { record.chat.length = 0; },
       },
-      timers, now: () => time, clock: () => epoch + time,
+      timers, now: () => time,
       // The first game's opener is drawn in play; tests keep the host's seat.
       drawSeat,
     });
@@ -186,13 +183,10 @@ export function createWorld() {
 export function seat(world, [host, ...guests], { mode, teams, options } = {}) {
   world.run(100);
   const game = host.view.game;
-  host.table.commands.create(mode ?? Object.keys(game.modes)[0], undefined, options);
+  host.table.commands.create(mode ?? Object.keys(game.modes)[0], options);
   world.run(100);
   guests.forEach((guest, index) => {
-    guest.table.commands.list();
-    world.run(500);
-    const [channel] = guest.view.rooms.keys();
-    guest.table.commands.enter(channel, teams?.[index]);
+    guest.table.commands.enter(host.view.room, teams?.[index]);
     world.run(500);
   });
   return host.state;

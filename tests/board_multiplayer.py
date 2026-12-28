@@ -1,5 +1,6 @@
 """Browser multiplayer checks against IRC, optionally serving assets from the checkout."""
 
+import json
 import mimetypes
 import os
 import re
@@ -48,8 +49,9 @@ def make_table(browser, title):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         pages.append(page)
     host, guest = pages
-    host.get_by_role("button", name="Create").click()
-    guest.locator(".rooms li").filter(has_text=names[0]).get_by_role("button", name="Enter").click(timeout=20000)
+    host.get_by_role("button", name="Invite friends").click()
+    room = json.loads(host.evaluate("sessionStorage.room"))["channel"].removeprefix("#ircgames-")
+    guest.goto(guest.url.replace("#", f"?table={room}#"))
     host.get_by_role("button", name="Start").click()
     # Who starts is drawn: the first player comes first, on either screen.
     expect(host.locator(".game-status.your-turn, .game-status.waiting-turn")).to_have_count(1, timeout=20000)

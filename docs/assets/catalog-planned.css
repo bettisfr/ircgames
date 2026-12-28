@@ -1,18 +1,10 @@
-.game-card-planned .game-planned {
-  padding: .15rem .55rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--field);
-  font-size: .78rem;
-  font-weight: 650;
-}
 .planned-preview { position: relative; }
-.preview-domino { background: radial-gradient(ellipse at 40% 25%, #856f57, #403647); gap: .45rem; }
-.preview-mill { background: radial-gradient(ellipse at 50% 30%, #9a7a5b, #504450); }
+.preview-domino { background: radial-gradient(ellipse at 40% 25%, #7f6e55, #463c2f); gap: .45rem; }
+.preview-mill { background: radial-gradient(ellipse at 50% 30%, #5f8073, #334a41); }
 .preview-battleship { background: radial-gradient(ellipse at 50% 25%, #526f8a, #233b57); }
-.preview-traversone { background: radial-gradient(ellipse at 45% 25%, #71618d, #3e3659); }
+.preview-traversone { background: radial-gradient(ellipse at 45% 25%, #47808a, #264a53); }
 .preview-scala-40 { background: radial-gradient(ellipse at 40% 25%, #4f7d72, #293e49); }
-.preview-ramino { background: radial-gradient(ellipse at 45% 25%, #8a607d, #49334e); }
+.preview-ramino { background: radial-gradient(ellipse at 45% 25%, #944f5c, #572c37); }
 .preview-burraco { background: radial-gradient(ellipse at 45% 25%, #538580, #2d4d5c); }
 .planned-card-fan { display: flex; align-items: center; justify-content: center; }
 .planned-preview .mini-card { width: clamp(3rem, 8vw, 4.5rem); flex: none; }
@@ -21,10 +13,4 @@
 .domino-cover { display: block; width: clamp(7rem, 19vw, 13rem); }
 .planned-preview .mill-board, .planned-preview .naval-board { width: clamp(7rem, 16vw, 9.5rem); transform: rotate(-6deg); }
 .planned-preview .naval-coord { fill: #d7e8f4; }
-@media (width < 70rem) {
-  .game-list .planned-preview .mini-card { width: clamp(2.2rem, 11vw, 3.2rem); }
-  .domino-cover { width: clamp(5rem, 26vw, 9.5rem); }
-  .planned-preview .mill-board, .planned-preview .naval-board { width: clamp(4.5rem, 26vw, 7rem); }
-}
-
 .waiting-art .domino-cover { width: clamp(4.5rem, 18vw, 7.5rem); max-width: 100%; }

@@ -20,6 +20,12 @@ if (known) sessionStorage.setItem("nick", known);
 let suggested = known ? null : readableName();
 input.value = known || suggested;
 let profileMessage = "";
+// A game's link saves the name too: the button shows only once the name is changed.
+const save = profile.querySelector("button");
+input.oninput = () => {
+  showStatus("");
+  save.hidden = false;
+};
 
 function saveNickname() {
   const name = input.value.trim().toLowerCase();
@@ -40,7 +46,10 @@ function saveNickname() {
 
 profile.onsubmit = event => {
   event.preventDefault();
-  if (saveNickname()) showStatus("profile.saved");
+  if (!saveNickname()) return;
+  save.hidden = true;
+  input.focus();
+  showStatus("profile.saved");
 };
 
 function showStatus(key) {
@@ -50,7 +59,7 @@ function showStatus(key) {
 
 function listGames() {
   if (suggested !== null && input.value === suggested) input.value = suggested = readableName();
-  labelWithIcon(profile.querySelector("button"), t("profile.save"), "save");
+  labelWithIcon(save, t("profile.save"), "save");
   showStatus(profileMessage);
   for (const list of Object.values(lists)) list.replaceChildren();
   for (const [id, game] of Object.entries(games)) addGame(id, game);
@@ -76,23 +85,8 @@ function addGame(id, game) {
   title.textContent = t(`game.${id}`);
   const modes = document.createElement("span");
   modes.className = game.planned ? "game-planned" : "game-modes";
-  if (game.planned) modes.textContent = t("catalog.comingSoon");
-  else for (const mode of Object.values(game.modes)) {
-    const badge = document.createElement("span");
-    badge.className = "game-mode";
-    badge.textContent = modeLabel(mode);
-    modes.append(badge);
-  }
-  const meta = document.createElement("div");
-  meta.className = "game-meta";
-  meta.append(modes);
-  if (!game.planned) {
-    const action = document.createElement("span");
-    action.className = "game-play";
-    labelWithIcon(action, t("catalog.play"), "play");
-    meta.append(action);
-  }
-  details.append(title, meta);
+  modes.textContent = game.planned ? t("catalog.comingSoon") : Object.values(game.modes).map(modeLabel).join(" · ");
+  details.append(title, modes);
   card.append(details);
   item.append(card);
   lists[game.category].append(item);

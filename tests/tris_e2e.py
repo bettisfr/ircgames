@@ -24,7 +24,7 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
             page.get_by_role("button", name="Save").click()
         page.get_by_role("link", name="Tic-tac-toe").click()
         assert not page.evaluate("location.search")
-        expect(page.get_by_role("button", name="Create")).to_be_visible()
+        expect(page.get_by_role("button", name="Invite friends")).to_be_visible()
         expect(page.get_by_role("button", name="Use public test server")).to_have_count(0)
 
     for page, name in zip((host, guest), names):
@@ -43,15 +43,16 @@ def exercise(browser, url, moves, result, reload_and_leave=False):
         duplicate = browser.new_page()
         open_game(duplicate, names[0])
         expect(duplicate.get_by_text("This nickname is already in use.")).to_be_visible()
-        expect(duplicate.get_by_role("button", name="Create")).to_be_disabled()
+        expect(duplicate.get_by_role("button", name="Invite friends")).to_be_disabled()
         duplicate.close()
 
-    host.get_by_role("button", name="Create", exact=True).click()
+    host.get_by_role("button", name="Invite friends").click()
     expect(host.get_by_text("1vs1 · 1/2 players")).to_be_visible()
     expect(host.get_by_role("button", name="Start")).to_be_disabled()
 
     def join():
-        guest.get_by_role("button", name=f"Enter table hosted by {names[0]}").click(timeout=15000)
+        room = json.loads(host.evaluate("sessionStorage.room"))["channel"].removeprefix("#ircgames-")
+        guest.goto(guest.url.replace("#", f"?table={room}#"))
         for page in (host, guest):
             expect(page.get_by_text("1vs1 · 2/2 players")).to_be_visible()
 

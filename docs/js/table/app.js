@@ -9,6 +9,7 @@ import { configuredEndpoint, customEndpoint, tabNick } from "../session.js";
 import { labelWithIcon } from "../ui/controls.js";
 import { desktopViewport as wide, landscapePhone } from "../ui/layout.js";
 import { createTable } from "./core.js";
+import { openSolo, playingAlone, savedMatch } from "./solo.js";
 import { onLanguageChange, t } from "../i18n.js";
 import { readableName } from "../names.js";
 import { TABLE_PREFIX, validRoom } from "../protocol/messages.js";
@@ -24,15 +25,21 @@ const leaveConfirmation = document.querySelector("#leave-confirmation");
 const screenOrientation = window.screen.orientation;
 let noticeCode = "";
 let connectionCode = { code: "connecting", state: "pending" };
+// The match played alone against bots, on a table of its own; null: the online table shows.
+let solo = null;
+let soloLevel = null; // The bots' level picked for it; null: the default.
 
 function showNotice() {
-  notice.textContent = noticeCode ? t(`notice.${noticeCode}`) : "";
-  notice.hidden = !noticeCode;
+  // Alone, what happens on the server does not matter.
+  const code = solo ? "" : noticeCode;
+  notice.textContent = code ? t(`notice.${code}`) : "";
+  notice.hidden = !code;
 }
 
 function showConnection() {
-  const label = t(`connection.${connectionCode.code}`);
-  connection.dataset.state = connectionCode.state;
+  const { code, state } = solo ? { code: "solo", state: "online" } : connectionCode;
+  const label = t(`connection.${code}`);
+  connection.dataset.state = state;
   connection.title = label;
   connectionText.textContent = label;
 }
@@ -61,11 +68,10 @@ let saved = JSON.parse(sessionStorage.getItem("room") || "null");
   }
 }
 let invite = { status: "" };
-let tableName = null; // The name typed for a new table; null keeps the default.
 let tableOptions = {}; // The rules picked for a new table, by option id.
 let tableMode = null; // The mode picked for a new table (1vs1, 2vs2); null: the first.
-let showOthers = false; // A game's page lists the tables with other rules too.
 
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const table = createTable({
   games,
   nick,
@@ -78,7 +84,7 @@ const table = createTable({
     clear: () => sessionStorage.removeItem("room"),
   },
   ui: {
-    changed: render,
+    changed() { if (!solo) render(); },
     notice(code) {
       noticeCode = code;
       showNotice();
@@ -90,7 +96,7 @@ const table = createTable({
     chat: (sender, text) => chat.add(sender, text),
     chatCleared: () => chat.clear(table?.view().room ?? ""),
   },
-  reducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  reducedMotion,
   seatArrivalMs,
 });
 
@@ -101,9 +107,10 @@ const commands = {
   ...table.commands,
   leave: () => confirmLeave(table.commands.leave),
   invite: copyInvite,
+  // Phones, and some computers, hand the link to any of their apps.
+  share: navigator.share ? shareInvite : null,
   // Only where the browser can: Safari on iPhone has no full screen for a page.
   fullscreen: document.fullscreenEnabled && matchMedia("(pointer: coarse)").matches ? toggleFullscreen : null,
-  nameTable(value) { tableName = value; },
   optionTable(id, value) {
     tableOptions = { ...tableOptions, [id]: value };
     render();
@@ -112,11 +119,52 @@ const commands = {
     tableMode = mode;
     render();
   },
-  showOthers() {
-    showOthers = !showOthers;
+  levelSolo(level) {
+    soloLevel = level;
     render();
   },
+  playSolo(mode, options, level) {
+    startSolo({ mode, options, level, label: t(`bot.level.${level}`).toLowerCase() });
+  },
+  resumeSolo: () => startSolo(null),
 };
+
+// The table on screen.
+const current = () => solo?.table ?? table;
+
+// match: see openSolo; null takes up the saved one.
+function startSolo(match) {
+  solo?.end();
+  const opened = openSolo({
+    games, gameId: table.gameId, nick, match, reducedMotion, seatArrivalMs,
+    ui: {
+      changed() { if (solo === opened) render(); },
+      notice() {}, connection() {}, chat() {}, chatCleared() {},
+    },
+  });
+  solo = opened;
+  solo?.begin();
+  showNotice();
+  showConnection();
+  render();
+}
+
+function endSolo() {
+  solo?.end();
+  solo = null;
+  showNotice();
+  showConnection();
+}
+
+const soloCommands = () => ({
+  ...commands,
+  ...solo.table.commands,
+  leave: () => confirmLeave(() => {
+    solo.table.commands.leave();
+    endSolo();
+    render();
+  }),
+});
 
 // Full screen, sideways where the browser lets a page turn the screen (Android).
 async function toggleFullscreen() {
@@ -137,6 +185,14 @@ function inviteUrl() {
   if (customEndpoint) url.searchParams.set("irc", configuredEndpoint);
   url.hash = table.gameId;
   return url.href;
+}
+
+async function shareInvite() {
+  try {
+    await navigator.share({ title: "IRC Games", text: t("table.shareText", { game: t(`game.${table.gameId}`) }), url: inviteUrl() });
+  } catch {
+    // Closed without choosing: the code and the link are still there.
+  }
 }
 
 async function copyInvite() {
@@ -163,7 +219,7 @@ function confirmPageExit(event) {
 }
 
 function confirmLeave(onLeave) {
-  if (!table.matchInProgress()) {
+  if (!current().matchInProgress()) {
     onLeave();
     return;
   }
@@ -195,6 +251,7 @@ function changeGame(event) {
   if (table.matchInProgress()) history.replaceState(history.state, "", event.oldURL);
   confirmLeave(() => {
     history.replaceState(history.state, "", event.newURL);
+    endSolo(); // Its match stays saved.
     table.switchGame(next);
   });
 }
@@ -204,22 +261,16 @@ function changeGame(event) {
 let shownPlaying = false;
 
 function render() {
+  // A match played alone is saved: only the online one asks before the page goes.
   if (table.matchInProgress()) addEventListener("beforeunload", confirmPageExit);
   else removeEventListener("beforeunload", confirmPageExit);
-  const view = table.view();
+  const view = current().view();
   if (view.page !== "room" || view.state?.board !== null) invite = { status: "" };
   page.classList.toggle("landscape-match", landscapePhone.matches && view.page === "room" && view.state?.board != null);
-  chat.update(Boolean(view.state?.players.includes(nick)));
+  chat.update(!solo && Boolean(view.state?.players.includes(nick)));
   showTitle(view);
-  // Redrawing replaces the name field: keep the typing position if it had the focus.
-  const typing = document.activeElement?.id === "table-name"
-    ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-  renderTable(screen, heading, { ...view, game: webGames[view.gameId], commands, invite, tableName, tableOptions, tableMode, showOthers, fullscreen: Boolean(document.fullscreenElement), now: Date.now() });
-  if (typing) {
-    const field = screen.querySelector("#table-name");
-    field?.focus();
-    field?.setSelectionRange(...typing);
-  }
+  renderTable(screen, heading, { ...view, game: webGames[view.gameId], commands: solo ? soloCommands() : commands, invite,
+    inviteUrl: view.page === "room" && !solo ? inviteUrl() : null, soloLevel, soloSaved: view.page === "home" && savedMatch(view.gameId) !== null, tableOptions, tableMode, fullscreen: Boolean(document.fullscreenElement) });
   fitBoard();
   const playing = view.page === "room" && view.state?.board != null;
   if (playing && !shownPlaying) scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -249,7 +300,7 @@ function fitBoard() {
     chessLayout?.classList.remove("chess-layout-side");
     return;
   }
-  const key = `${table.view().room}|${location.hash}|${innerWidth}x${innerHeight}`;
+  const key = `${current().view().room}|${location.hash}|${innerWidth}x${innerHeight}`;
   if (boardChrome?.key === key) {
     screen.style.setProperty("--board-chrome", `${boardChrome.value}px`);
     arrangeCaptures();
@@ -286,7 +337,8 @@ wide.addEventListener("change", render);
 landscapePhone.addEventListener("change", render);
 document.addEventListener("fullscreenchange", render);
 
-render();
+if (table.view().page === "home" && playingAlone(table.gameId)) startSolo(null);
+else render();
 onLanguageChange(() => {
   labelDialog();
   showNotice();
@@ -296,5 +348,13 @@ onLanguageChange(() => {
 });
 addEventListener("hashchange", changeGame);
 document.addEventListener("click", confirmLinkExit);
-addEventListener("pagehide", () => table.dispose());
+addEventListener("pagehide", () => {
+  table.dispose();
+  solo?.table.dispose();
+});
+// While a phone sends the invitation from another app, the page may lose its connection.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) table.wake(); });
+addEventListener("online", () => table.wake());
+// Back to a page the browser had set aside: its tables were closed, so open them again.
+addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 table.start();

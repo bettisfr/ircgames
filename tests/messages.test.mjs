@@ -7,8 +7,6 @@ const id = "fedcba9876543210";
 
 test("every message type survives a format and parse round trip", () => {
   const cases = [
-    [format.find(id, "chess"), { type: "find", request: id, game: "chess" }],
-    [format.table(id, room, { v: 1, rev: 0 }), { type: "table", request: id, room, state: '{"v":1,"rev":0}' }],
     [format.seat(), { type: "seat", team: undefined }],
     [format.seat(1), { type: "seat", team: "1" }],
     [format.move(7, [9, 18]), { type: "move", rev: 7, action: [9, 18] }],
@@ -26,8 +24,7 @@ test("every message type survives a format and parse round trip", () => {
 
 test("parse rejects other protocols, unknown types and malformed fields", () => {
   for (const text of [
-    undefined, "", "hello", "ig2 find " + id + " chess", "ig1 unknown", "ig1 constructor",
-    "ig1 find short chess", "ig1 table nothex " + room + " {}",
+    undefined, "", "hello", "ig2 seat", "ig1 unknown", "ig1 constructor",
     "ig1 move 03 4", "ig1 move x 4", "ig1 move 3", "ig1 move 3 not-json", `ig1 move 3 ${JSON.stringify("a".repeat(161))}`,
     "ig1 privateMove invalid 3 4", `ig1 privateMove ${room} 03 4`, `ig1 privateMove ${room} 3 not-json`,
     "ig1 again", "ig1 again x",

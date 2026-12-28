@@ -8,7 +8,7 @@ import { markForSeat as trisMark, result as trisResult } from "../docs/games/tri
 // States compared as they travel over IRC, where undefined fields disappear.
 const sameState = (actual, expected) => assert.deepEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(JSON.stringify(expected)));
 
-test("a guest finds an open table, takes the seat, and both players finish a game", () => {
+test("an invited guest joins the table, takes the seat, and both players finish a game", () => {
   const world = createWorld();
   const host = world.player("hostess");
   const guest = world.player("visitor");
@@ -39,7 +39,7 @@ test("the host rejects a move out of turn and a move against an old revision", (
 
   host.table.commands.play(0);
   world.run(100);
-  const room = [...world.channels.keys()].find(name => name !== "#ircgames-lobby");
+  const room = [...world.channels.keys()][0];
   const { rev } = host.state;
   guest.sendRaw(`PRIVMSG ${room} :ig1 move ${rev - 1} 4`);
   world.run(100);
@@ -122,9 +122,7 @@ test("only one of two guests racing for the last seat gets it", () => {
   world.run(100);
   host.table.commands.create("duel");
   world.run(100);
-  for (const guest of [first, second]) guest.table.commands.list();
-  world.run(500);
-  const [channel] = first.view.rooms.keys();
+  const channel = host.view.room;
   first.table.commands.enter(channel);
   second.table.commands.enter(channel);
   world.run(1000);
@@ -173,7 +171,7 @@ test("Go boards too large for the topic arrive as steps and as a chunked snapsho
   seat(world, [host, guest], { options: { size: 19 } });
   host.table.commands.start();
   world.run(100);
-  const topic = JSON.parse(world.channels.get([...world.channels.keys()].find(name => name !== "#ircgames-lobby")).topic);
+  const topic = JSON.parse(world.channels.get([...world.channels.keys()][0]).topic);
   assert.equal(topic.remote, true, "a 19×19 board does not fit in the topic");
   for (const point of [60, 61, 62]) playTurn(world, [host, guest], () => point);
   sameState(guest.state, host.state);
@@ -266,38 +264,72 @@ test("a dropped connection reconnects with backoff and rejoins the table", () =>
   sameState(guest.state, host.state);
 });
 
-test("a new table carries its name and opening time to the lobby list", async () => {
-  const { tableName } = await import("../docs/js/table/core.js");
+test("an invited guest who comes while the host is away is seated once the host is back", () => {
   const world = createWorld();
-  const host = world.player("hostess");
+  let host = world.player("hostess");
   const guest = world.player("visitor");
   world.run(100);
-  host.table.commands.create("duel", "  Partita\tcon   Marco  ");
-  world.run(3 * 60_000);
-  guest.table.commands.list();
-  world.run(500);
-  const [table] = guest.view.rooms.values();
-  assert.equal(table.name, "Partita con Marco");
-  assert.equal(table.created, Math.floor((Date.UTC(2026, 0, 1) + 100) / 1000));
-  assert.equal(tableName("x".repeat(40)).length, 32);
-  assert.equal(tableName("\u0000\u0001"), "");
-  // Seated, the guest ignores a topic whose name was not cleaned up.
-  guest.table.commands.enter(host.view.room);
-  world.run(500);
-  const rev = guest.state.rev;
-  host.sendRaw(`TOPIC ${host.view.room} :${JSON.stringify({ ...host.state, name: "bad\u0007name", rev: rev + 1 })}`);
+  host.table.commands.create("duel");
   world.run(100);
-  assert.equal(guest.state.rev, rev);
-  assert.equal(guest.state.name, "Partita con Marco");
+  const { room } = host.view;
+  // The host's phone is in another app, sending the link: its page loses the connection.
+  host.table.dispose();
+  world.run(100);
+  guest.table.commands.enter(room);
+  world.run(500);
+  assert.equal(guest.notice, "tableExpired");
+  assert.ok(world.log.includes(`visitor > MODE ${room} -t`), "the host will not be the channel's operator");
+  host = world.player("hostess", { saved: host.saved });
+  world.run(1000);
+  assert.deepEqual(host.state.players, ["hostess", "visitor"]);
+  sameState(guest.state, host.state);
+  assert.equal(guest.notice, "");
 });
 
-test("tables without a name still work, as older pages create them", () => {
+test("a guest who leaves the waiting room while the host is away frees the seat", () => {
   const world = createWorld();
-  const host = world.player("hostess");
+  let host = world.player("hostess");
   const guest = world.player("visitor");
   seat(world, [host, guest]);
-  assert.equal(host.state.name, undefined);
-  assert.ok(Number.isSafeInteger(host.state.created));
+  host.table.dispose();
+  world.run(100);
+  guest.table.commands.leave();
+  world.run(100);
+  host = world.player("hostess", { saved: host.saved });
+  world.run(1000);
+  assert.deepEqual(host.state.players, ["hostess", null]);
+});
+
+test("a host whose name is still held by a lost connection gets it back", () => {
+  const world = createWorld();
+  let host = world.player("hostess");
+  const guest = world.player("visitor");
+  world.run(100);
+  host.table.commands.create("duel");
+  world.run(100);
+  const ghost = host;
+  host = world.player("hostess", { saved: host.saved });
+  world.run(20_000);
+  assert.equal(host.notice, "reconnecting");
+  assert.equal(host.view.nicknameRejected, false);
+  ghost.table.dispose();
+  world.run(10_000);
+  assert.equal(host.connection.state, "online");
+  guest.table.commands.enter(host.view.room);
+  world.run(500);
+  assert.deepEqual(host.state.players, ["hostess", "visitor"]);
+});
+
+test("coming back to the page reconnects at once", () => {
+  const world = createWorld();
+  const host = world.player("hostess");
+  world.run(100);
+  host.drop();
+  world.run(1);
+  assert.equal(host.connection.label, "disconnected");
+  host.table.wake();
+  world.run(1);
+  assert.equal(host.connection.label, "connected");
 });
 
 test("The first game's opener is drawn, so the host does not always begin", () => {

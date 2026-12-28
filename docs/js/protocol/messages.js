@@ -5,7 +5,6 @@
 import { actionFrom } from "../transport/wire.js";
 
 export const PROTOCOL = "ig1";
-export const LOBBY = "#ircgames-lobby";
 export const TABLE_PREFIX = "#ircgames-";
 export const nicknamePattern = "[a-z][a-z0-9-]{2,15}";
 
@@ -16,10 +15,6 @@ export const validRoom = channel => typeof channel === "string" && /^#ircgames-[
 const id = /^[a-f0-9]{16}$/;
 
 export const format = {
-  // Lobby channel: a browser looks for open tables of one game.
-  find: (request, game) => `${PROTOCOL} find ${request} ${game}`,
-  // Direct message from a host: one open table, in reply to find.
-  table: (request, room, state) => `${PROTOCOL} table ${request} ${room} ${JSON.stringify(state)}`,
   // Table channel, guest to host.
   seat: team => team === undefined ? `${PROTOCOL} seat` : `${PROTOCOL} seat ${team}`,
   move: (rev, action) => `${PROTOCOL} move ${rev} ${JSON.stringify(action)}`,
@@ -37,14 +32,6 @@ export const format = {
 };
 
 const parsers = {
-  find(text) {
-    const [, , request, game] = text.split(" ");
-    return id.test(request ?? "") ? { request, game } : null;
-  },
-  table(text) {
-    const match = /^ig1 table ([a-f0-9]{16}) (\S+) (.+)$/.exec(text);
-    return match && { request: match[1], room: match[2], state: match[3] };
-  },
   seat(text) {
     return { team: text.split(" ")[2] };
   },

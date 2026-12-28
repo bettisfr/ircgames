@@ -1,9 +1,9 @@
-// The table workflow without a page: lobby search, seats, the host's authority over
+// The table workflow without a page: seats, the host's authority over
 // moves, rematches, reconnection and snapshot recovery. Everything outside, such as
 // the IRC socket, storage, timers, the clock and the screen, comes in as a port, so
 // the same code runs in the browser (app.js) and in Node tests.
 import { actionFrom } from "../transport/wire.js";
-import { format, LOBBY, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js";
+import { format, parse, TABLE_PREFIX, validNick, validRoom } from "../protocol/messages.js";
 import { privateSync } from "./sync/private.js";
 import { publicSync } from "./sync/public.js";
 import { botDecision, randomPolicy, validBotLevel } from "./bots.js";
@@ -14,16 +14,6 @@ const browserTimers = {
   setInterval: (callback, ms) => setInterval(callback, ms),
   clearInterval: id => clearInterval(id),
 };
-
-// A table's optional name: printable text, at most 32 characters and 48 bytes, so the
-// topic stays well within IRC's limits.
-const nameBytes = new TextEncoder();
-export function tableName(value) {
-  const name = String(value ?? "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
-  const short = [...name].slice(0, 32).join("");
-  return nameBytes.encode(short).length <= 48 ? short : [...short].slice(0, 16).join("");
-}
-const validName = name => name === undefined || (typeof name === "string" && name !== "" && tableName(name) === name);
 
 // A seat drawn at random, out of count.
 export const randomSeat = count => crypto.getRandomValues(new Uint32Array(1))[0] % count;
@@ -40,11 +30,10 @@ export const randomHex = () => [...crypto.getRandomValues(new Uint8Array(8))]
 //       notice and connection get language-neutral codes, such as "hostDisconnected"
 //       or "connected"; an empty notice clears it. The page translates them.
 //   saved: what storage last saved, or null
-//   clock: wall-clock milliseconds, for when a table was opened (now() is monotonic)
 export function createTable({
   games, nick, endpoint, requestedGame = "", saved = null, connect, storage, ui,
   timers = browserTimers, now = () => performance.now(), random = randomHex, drawSeat = randomSeat,
-  reducedMotion = () => false, seatArrivalMs = 1800, clock = () => Date.now(),
+  reducedMotion = () => false, seatArrivalMs = 1800,
   botPick = randomSeat, botDelayMs = 900, botPolicy = randomPolicy(botPick),
 }) {
   const defaultGame = "tris";
@@ -55,10 +44,10 @@ export function createTable({
   let page = room ? "room" : "home";
   let irc, ready = false, joined = false, hostOnline = false, attempts = 0;
   let occupants = new Set();
-  // listed: a search for this game's tables has ended, so an empty list means none.
-  let listing = false, listed = false, rooms = new Map(), pending = false;
-  let query;
-  let reconnect, listTimer;
+  let pending = false;
+  // Waiting to connect again, and whether the server has let this name in before.
+  let reconnect, waiting = false, admitted = false, reclaiming = false;
+  let seatAsked = false;
   let nicknameRejected = false;
   let throttledUntil = 0;
   let snapshotRequest;
@@ -80,8 +69,7 @@ export function createTable({
           && item.players.length === mode.seats && (item.teamMove ? item.players.includes(item.host) : item.players[0] === item.host)
           && item.players.every(player => player === null || validNick(player))
           && Number.isSafeInteger(item.rev) && item.rev >= 0
-          && validName(item.name) && game.validOptions(item.options)
-          && (item.created === undefined || (Number.isSafeInteger(item.created) && item.created > 0))
+          && game.validOptions(item.options)
           && (item.round === undefined || (Number.isSafeInteger(item.round) && item.round >= 0))
           && (item.starter === undefined || (Number.isInteger(item.starter) && item.starter >= 0 && item.starter < mode.seats))
           && (item.rematch === undefined || (Number.isInteger(item.rematch) && item.rematch >= 0 && item.rematch < (1 << mode.seats) - 1))
@@ -167,9 +155,6 @@ export function createTable({
 
   const commands = {
     create: createRoom,
-    // The open tables are listed on the game's own page: "list" is kept as a name for
-    // looking again.
-    list() { refresh(true); },
     enter(channel, team) { openRoom(channel, null, team); },
     joinTeam(team) {
       if (!ready || !joined || !state?.teamChoice || state.board !== null) return;
@@ -179,8 +164,6 @@ export function createTable({
       else message(room, format.seat(team));
       changed();
     },
-    refresh,
-    back() { page = "home"; refresh(); changed(); },
     start() {
       const game = games[gameId];
       // Who begins is drawn, so the host has no edge; rematches and deals then rotate.
@@ -223,7 +206,7 @@ export function createTable({
     });
   }
 
-  function createRoom(mode, name, options) {
+  function createRoom(mode, options) {
     const game = games[gameId];
     const config = game.modes[mode];
     if (!config) return;
@@ -232,8 +215,7 @@ export function createTable({
     // Four seats play in two teams, unless the mode says each plays for themselves.
     const teamChoice = config.seats === 4 && config.teams !== false ? true : undefined;
     openRoom(TABLE_PREFIX + random(), {
-      v: 1, game: gameId, mode, host: nick, name: tableName(name) || undefined, options: game.chooseOptions(options),
-      created: Math.floor(clock() / 1000), players, rev: 0, board: null, teamChoice, teamMove: teamChoice,
+      v: 1, game: gameId, mode, host: nick, options: game.chooseOptions(options), players, rev: 0, board: null, teamChoice, teamMove: teamChoice,
     });
   }
 
@@ -264,6 +246,7 @@ export function createTable({
     pending = false;
     resetSync();
     requestedTeam = team;
+    seatAsked = false;
     ui.chatCleared();
     say("");
     remember();
@@ -284,7 +267,6 @@ export function createTable({
     page = "home";
     ui.chatCleared();
     say("");
-    refresh();
     changed();
   }
 
@@ -293,34 +275,6 @@ export function createTable({
     if (room) leaveRoom();
     gameId = next;
     page = "home";
-    listing = false;
-    listed = false;
-    query = null;
-    rooms.clear();
-    refresh();
-    changed();
-  }
-
-  // Asks the lobby for the open tables of this game. The list on screen stays while the
-  // answers come in (a new table shows at once); those that did not answer then go.
-  let found = null;
-  // force: a new search even while one runs (whoever asks wants what is open now).
-  function refresh(force = false) {
-    if (!ready || (listing && !force)) return;
-    listing = true;
-    found = new Map();
-    const request = random();
-    query = request;
-    message(LOBBY, format.find(request, gameId));
-    timers.setTimeout(() => {
-      if (query !== request) return;
-      listing = false;
-      query = null;
-      rooms = found;
-      found = null;
-      listed = true;
-      if (page === "home") changed();
-    }, 2000);
     changed();
   }
 
@@ -525,31 +479,34 @@ export function createTable({
     changed();
   }
 
+  // A guest asks the host for a seat, once each time the host can hear it.
+  function claimSeat() {
+    if (seatAsked || !joined || !hostOnline || state.board !== null || state.players.includes(nick)) return;
+    seatAsked = true;
+    if (!state.teamChoice) message(room, format.seat());
+    else if (requestedTeam !== undefined) commands.joinTeam(requestedTeam);
+  }
+
   function receive(command, sender, params) {
     if (command === "ERROR" && /connect too many times/i.test(params[0] ?? "")) {
       throttledUntil = now() + 120_000;
       say("throttled");
     } else if (command === "433" || command === "432" || command === "437") {
-      nicknameRejected = true;
-      say(command === "433" ? "nicknameInUse" : "nicknameUnavailable");
+      // After a drop the server may still hold this name for the connection that was
+      // lost, for a few minutes: whoever was playing under it keeps asking.
+      reclaiming = command === "433" && (admitted || room !== null) && attempts < 25;
+      nicknameRejected = !reclaiming;
+      say(reclaiming ? "reconnecting" : command === "433" ? "nicknameInUse" : "nicknameUnavailable");
       irc.close();
     } else if (command === "001") {
-      irc.send(`JOIN ${LOBBY}`);
-    } else if (command === "366" && params[1] === LOBBY) {
-      ready = true;
+      ready = admitted = true;
+      reclaiming = false;
       attempts = 0;
       throttledUntil = 0;
       say("");
       ui.connection("connected", "online");
       if (room) irc.send(`JOIN ${room}`);
-      if (page === "home") refresh();
       changed();
-    } else if (command === "PRIVMSG" && params[0] === LOBBY) {
-      const find = parse(params[1]);
-      if (find?.type === "find" && validNick(sender) && joined && state?.host === nick
-          && state.game === find.game && state.board === null && state.players.includes(null)) {
-        message(sender, format.table(find.request, room, state));
-      }
     } else if (command === "PRIVMSG" && params[0] === nick) {
       receiveDirect(sender, parse(params[1]));
     } else if (!room) {
@@ -562,26 +519,38 @@ export function createTable({
       }
     } else if (command === "366" && params[1] === room) {
       joined = true;
+      seatAsked = false;
       if (state?.host === nick) {
         hostOnline = true;
+        // Whoever left the waiting room while the host was away frees the seat.
+        if (state.board === null) state = { ...state, players: state.players.map(player =>
+          player && !isBot(state, player) && player !== nick && !occupants.has(player) ? null : player) };
         irc.send(`MODE ${room} -t`);
         publish(state.players.length === 4 && games[state.game]?.modes[state.mode]?.teams !== false ? { teamChoice: true, teamMove: true } : {});
       } else if (state) {
         hostOnline = occupants.has(state.host);
         if (!hostOnline) say("hostDisconnected");
-        if (state.board === null && !state.players.includes(nick)) {
-          if (state.teamChoice && requestedTeam !== undefined) commands.joinTeam(requestedTeam);
-          else if (!state.teamChoice) message(room, format.seat());
-        }
+        if (state.board === null && !state.players.includes(nick)) claimSeat();
         else requestSnapshot();
       } else {
+        // Nobody holds the table now: the guest waits there, and leaves its topic open
+        // to a host who comes back.
+        irc.send(`MODE ${room} -t`);
         say("tableExpired");
       }
       changed();
     } else if (command === "TOPIC" && params[0] === room) {
       snapshot(params[1], sender);
+      if (sender === state?.host && sender !== nick) {
+        if (!hostOnline) {
+          hostOnline = true;
+          say("");
+        }
+        claimSeat();
+      }
     } else if (command === "JOIN" && params[0] === room && sender === state?.host) {
       hostOnline = true;
+      seatAsked = false;
       say("");
       requestSnapshot();
       changed();
@@ -599,7 +568,7 @@ export function createTable({
     }
   }
 
-  // Direct messages: chat, private views and snapshots, and replies to a table search.
+  // Direct messages: chat, private views and snapshots.
   function receiveDirect(sender, received) {
     if (received?.type === "chat") {
       if (received.room === room && chatPeers().includes(sender)) ui.chat(sender, received.text);
@@ -617,13 +586,6 @@ export function createTable({
           && sender !== nick && state.players.includes(sender) && !isBot(state, sender)) syncFor(gameId).answer(io, sender, received.request);
     } else if (received?.type === "part") {
       receivePart(sender, received);
-    } else if (received?.type === "table" && listing) {
-      if (received.request !== query || !validRoom(received.room)) return;
-      const candidate = readState(received.state);
-      if (candidate?.host !== sender || candidate.game !== gameId) return;
-      rooms.set(received.room, candidate);
-      found?.set(received.room, candidate);
-      if (page === "home") changed();
     }
   }
 
@@ -642,19 +604,20 @@ export function createTable({
   }
 
   function connectIrc() {
+    waiting = false;
     ui.connection("connecting", "pending");
     try {
       irc = connect(endpoint, nick, receive, () => {
-        ready = joined = hostOnline = listing = false;
-        query = null;
+        ready = joined = hostOnline = false;
         resetSync();
         occupants = new Set();
         const delay = Math.max(0, throttledUntil - now());
         ui.connection(delay ? "waiting" : "disconnected", delay ? "pending" : "offline");
         changed();
         timers.clearTimeout(reconnect);
-        if (!nicknameRejected) reconnect = timers.setTimeout(connectIrc,
-          Math.max(delay, Math.min(8000, 1000 * (2 ** attempts++))));
+        waiting = !nicknameRejected;
+        if (waiting) reconnect = timers.setTimeout(connectIrc,
+          Math.max(delay, Math.min(8000, 1000 * (2 ** attempts++)), reclaiming ? 8000 : 0));
       });
     } catch {
       ui.connection("invalid", "offline");
@@ -671,17 +634,20 @@ export function createTable({
     // What the screen shows; renderTable adds the commands.
     view() {
       return {
-        game: games[gameId], gameId, page, room, ready, listing, listed, rooms, state, nick, joined,
+        game: games[gameId], gameId, page, room, ready, state, nick, joined,
         hostOnline, pending, nicknameRejected, transition, seatArrivals, requestedTeam,
       };
     },
     start() {
-      // The game's page keeps its list of open tables fresh.
-      listTimer = timers.setInterval(() => { if (page === "home") refresh(); }, 6000);
+      connectIrc();
+    },
+    // The player is back on the page, or the network is back: no need to wait further.
+    wake() {
+      if (!waiting || reclaiming || now() < throttledUntil) return;
+      timers.clearTimeout(reconnect);
       connectIrc();
     },
     dispose() {
-      timers.clearInterval(listTimer);
       timers.clearTimeout(botTimer);
       timers.clearTimeout(reconnect);
       irc?.dispose();
