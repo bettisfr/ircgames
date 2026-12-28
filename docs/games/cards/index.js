@@ -42,8 +42,8 @@ const levels = {
     expert: searchExpert("scopa", 1000) },
   scopone: { easy: scopaBots.easyPolicy, medium: scopaBots.mediumPolicy, strong: scopaBots.strongPolicy,
     expert: pairsPolicy("scopone") },
-  // Rubamazzo and asso pigliatutto have no expert until a network is trained
-  // for them: strong with more time won no more games (docs/bots.html).
+  // Rubamazzo and asso pigliatutto have no expert: neither strong with more time nor
+  // networks trained for them (rl/fishing.py) won clearly more games (docs/bots.html).
   rubamazzo: { easy: rubamazzoBots.easyPolicy, medium: rubamazzoBots.mediumPolicy, strong: rubamazzoBots.strongPolicy },
   "asso-pigliatutto": { easy: scopaBots.assoBots.easyPolicy, medium: scopaBots.assoBots.mediumPolicy,
     strong: scopaBots.assoBots.strongPolicy },
