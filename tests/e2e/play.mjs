@@ -227,6 +227,7 @@ const plan = [
   ["briscola", "1vs1", 2], ["briscola", "2vs2", 4], ["tressette", "1vs1", 2], ["tressette", "2vs2", 4],
   ["scopa", null, 2], ["scopone", null, 4], ["traversone", null, 4],
   ["rubamazzo", "1vs1", 2], ["rubamazzo", "2vs2", 4], ["asso-pigliatutto", "1vs1", 2], ["asso-pigliatutto", "2vs2", 4],
+  ["scopa-dassi", "1vs1", 2], ["scopa-dassi", "2vs2", 4],
   ...frenchGames.flatMap(game => [[game, "1vs1", 2], [game, game === "burraco" ? "2vs2" : "4 players", 4]]),
 ].filter(([game]) => !only.length || only.includes(game));
 
@@ -257,7 +258,7 @@ if (!only.length) {
   await page.waitForTimeout(1000);
   const previews = await page.locator(".game-art").count();
   const playable = await page.locator("a.game-card").count();
-  results.push(`catalog: ${previews} previews, ${playable} playable${previews !== 19 || playable !== 19 ? " FAILED" : ""}`);
+  results.push(`catalog: ${previews} previews, ${playable} playable${previews !== 20 || playable !== 20 ? " FAILED" : ""}`);
   await page.close();
 }
 

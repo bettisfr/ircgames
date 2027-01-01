@@ -25,7 +25,7 @@ const declaration = item => Array.isArray(item) && (item[0] === 0
     : item.length === 4 && item[2] === 3 && isSuit(item[3])));
 const declared = (value, count) => Array.isArray(value) && value.length === count
   && value.every(list => list === null || (Array.isArray(list) && list.length <= 19 && list.every(declaration)));
-const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola" || kind === "rubamazzo"
+const validRules = (kind, value) => value !== null && typeof value === "object" && (kind === "briscola" || kind === "rubamazzo" || kind === "scopa-dassi"
   ? Object.keys(value).length === 1 && [1, 3, 5].includes(value.bestOf)
   // Traversone: only the points to reach (traversone.js).
   : kind === "traversone" ? Object.keys(value).length === 1 && traversoneTargets.includes(value.target)
@@ -51,7 +51,7 @@ const withTally = (value, keys, sides = 2) => Object.keys(value).every(key => [.
   && (value.captured === undefined || (scores(value.captured, sides) && value.captured.reduce((a, b) => a + b, 0) <= 40));
 // The rules in a view: briscola's { bestOf }, tressette's { target, accusi, declared },
 // scopa's and scopone's { target, reBello, tally once a deal is over }.
-const validExtra = (kind, value, count, sides = 2) => value !== null && typeof value === "object" && (kind === "briscola"
+const validExtra = (kind, value, count, sides = 2) => value !== null && typeof value === "object" && (kind === "briscola" || kind === "scopa-dassi"
   ? validRules(kind, { bestOf: value.bestOf }) && withTally(value, ["bestOf"], sides)
   : kind === "traversone" ? validRules(kind, { target: value.target }) && withTally(value, ["target"], sides)
   // Rubamazzo: also the top card of each side's pile (null if empty) and how many
@@ -129,7 +129,7 @@ export function privateView(kind, board, seat) {
 
 function viewRules(kind, board) {
   const tally = { captured: board.won.map(cards => cards.length), ...(board.tally ? { tally: board.tally, won: board.won, ...(board.sweepCards ? { sweepCards: board.sweepCards } : {}) } : {}) };
-  if (kind === "briscola") return board.rules ? { bestOf: board.rules.bestOf, ...tally } : undefined;
+  if (kind === "briscola" || kind === "scopa-dassi") return board.rules ? { bestOf: board.rules.bestOf, ...tally } : undefined;
   if (kind === "traversone") return board.rules ? { target: board.rules.target, ...tally } : undefined;
   if (kind === "rubamazzo") return board.rules ? { bestOf: board.rules.bestOf, ...rubamazzoView(board), ...tally } : undefined;
   if (kind === "scopa" || kind === "scopone" || kind === "asso-pigliatutto") return board.rules

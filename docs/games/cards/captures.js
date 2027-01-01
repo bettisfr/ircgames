@@ -8,5 +8,7 @@ import { rubamazzoOptions } from "./rubamazzo.js";
 export function captureChoices(kind, table, card, tops, side, sumCaptures) {
   if (kind === "rubamazzo") return rubamazzoOptions(table, tops, side, card);
   if (kind === "asso-pigliatutto") return assoCaptures(table, card, sumCaptures);
+  // Scopa d'assi: equal value only (no sums), an ace takes the whole table.
+  if (kind === "scopa-dassi") return assoCaptures(table, card, false);
   return captureOptions(table, card);
 }

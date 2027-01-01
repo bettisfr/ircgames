@@ -7,6 +7,7 @@ import { botLevels } from "../docs/js/table/bots.js";
 
 const rubamazzo = games.rubamazzo;
 const asso = games["asso-pigliatutto"];
+const scopaDassi = games["scopa-dassi"];
 const card = (rank, suit) => suit * 10 + rank - 1;
 const all = Array.from({ length: 40 }, (_, c) => c);
 // A board with these hands, table and piles; the other cards in the stock.
@@ -181,6 +182,85 @@ test("Asso pigliatutto deals no ace to the table, scores as scopa and plays to i
 });
 
 for (const [id, game] of [["rubamazzo", rubamazzo], ["asso-pigliatutto", asso]]) {
+  test(`${id} offers random, easy, medium and strong bots that play whole deals legally`, async () => {
+    assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong"]);
+    const pick = n => Math.floor(Math.random() * n);
+    const variants = id === "asso-pigliatutto" ? [false, true] : [undefined];
+    for (const sumCaptures of variants) for (const seats of [2, 4]) {
+      for (const level of ["easy", "medium", "strong"]) {
+        let board = game.initial({ seats, starter: 0, options: { sumCaptures } });
+        const policy = game.botLevels[level];
+        while (!board.breakdown) {
+          const seat = board.turn;
+          const view = game.view(board, seat);
+          const moves = game.botMoves(view, seat).filter(move => game.action(board, move, { seat, hostSeat: 0 }));
+          assert.ok(moves.length);
+          const move = await (seat % 2 ? game.botLevels.medium : policy)({ game, view, seat, starter: 0, moves, pick, memory: game.botMemory(board, seat) });
+          const next = game.action(board, move, { seat, hostSeat: 0 });
+          assert.ok(next, `${level} at ${seats}: ${JSON.stringify(move)} is legal`);
+          board = next;
+        }
+      }
+    }
+  });
+}
+
+test("Scopa d'assi: a card takes one of equal value (no sums), an ace takes the whole table", () => {
+  // No ace: equal value only, never a sum.
+  assert.deepEqual(assoCaptures([card(1, 0), card(2, 1), card(3, 2)], card(3, 3), false), [[card(3, 2)]]);
+  // An ace takes the whole table; with an ace on the table, it takes only an ace.
+  assert.deepEqual(assoCaptures([card(5, 0), card(7, 1)], card(1, 2), false), [[card(5, 0), card(7, 1)]]);
+  assert.deepEqual(assoCaptures([card(1, 0), card(1, 3), card(7, 1)], card(1, 2), false), [[card(1, 0)], [card(1, 3)]]);
+  assert.deepEqual(assoCaptures([], card(1, 2), false), []);
+
+  const board = arrange(scopaDassi, { hands: [[card(1, 2), card(9, 2)], [card(4, 3), card(1, 3)]], table: [card(5, 0), card(7, 0)] });
+  assert.equal(play(scopaDassi, board, [card(1, 2), []]), null);
+  assert.equal(play(scopaDassi, board, [card(1, 2), [card(5, 0)]]), null);
+  const sweep = play(scopaDassi, board, [card(1, 2), [card(5, 0), card(7, 0)]]);
+  assert.deepEqual(sweep.table, []);
+  assert.deepEqual(sweep.sweeps, [0, 0], "no scope in scopa d'assi");
+  assert.deepEqual(sweep.won[0], [card(1, 2), card(5, 0), card(7, 0)]);
+  // A card of equal value can take, but cannot lay down when it can take (compulsory).
+  assert.equal(play(scopaDassi, board, [card(9, 2), [card(7, 0)]]), null, "no sums");
+  // An ace on an empty table stays there; the next ace takes it.
+  const laid = play(scopaDassi, sweep, [card(1, 3), []]);
+  assert.deepEqual(laid.table, [card(1, 3)]);
+});
+
+test("Scopa d'assi deals no ace to the table, more cards win the deal, best of three", () => {
+  for (let index = 0; index < 200; index++) {
+    const board = scopaDassi.initial({ seats: index % 2 ? 4 : 2, starter: 0 });
+    assert.ok(board.table.every(c => c % 10 !== 0));
+    assert.equal(board.table.length, 4);
+  }
+  assert.deepEqual(scopaDassi.chooseOptions({}), { bestOf: 3 });
+  const rest = all.filter(c => ![card(3, 0), card(3, 1), card(8, 2), card(9, 3)].includes(c));
+  const board = arrange(scopaDassi, { hands: [[card(3, 0)], [card(9, 3)]], table: [card(3, 1), card(8, 2)],
+    won: [rest.slice(0, 17), rest.slice(17)], stock: [] });
+  let next = play(scopaDassi, board, [card(3, 0), [card(3, 1)]]);
+  next = play(scopaDassi, next, [card(9, 3), []]);
+  assert.equal(next.turn, null);
+  assert.deepEqual(next.table, []);
+  assert.equal(next.won[0].length, 21);
+  assert.deepEqual(next.breakdown, [[1], [0]]);
+  assert.deepEqual(next.scores, [1, 0]);
+  assert.deepEqual(next.tally, [[21, 0, 0], [19, 0, 0]]);
+  assert.ok(scopaDassi.validState(next, 2));
+  assert.ok(scopaDassi.validView(scopaDassi.privateView(next, 0), 0, 2));
+  assert.deepEqual(next.rules, { bestOf: 3 });
+  assert.ok(!scopaDassi.finished(next));
+  const second = scopaDassi.action(next, "deal", { seat: 0, hostSeat: 0 });
+  assert.equal(second.number, 2);
+  assert.equal(second.opening, 1);
+  assert.deepEqual(second.scores, [1, 0]);
+  assert.equal(scopaDassi.action(next, "deal", { seat: 1, hostSeat: 0 }), null);
+  assert.ok(scopaDassi.finished({ ...next, scores: [2, 0] }));
+  assert.ok(!scopaDassi.finished({ ...next, scores: [1, 1], breakdown: [[0], [0]] }));
+  const single = scopaDassi.initial({ seats: 2, starter: 0, options: { bestOf: 1 } });
+  assert.ok(scopaDassi.finished({ ...single, scores: [0, 0], breakdown: [[0], [0]], turn: null }));
+});
+
+for (const [id, game] of [["rubamazzo", rubamazzo], ["asso-pigliatutto", asso], ["scopa-dassi", scopaDassi]]) {
   test(`${id} offers random, easy, medium and strong bots that play whole deals legally`, async () => {
     assert.deepEqual(botLevels(game), ["random", "easy", "medium", "strong"]);
     const pick = n => Math.floor(Math.random() * n);

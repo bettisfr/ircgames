@@ -2,7 +2,7 @@
 
 Build a browser-based platform for multiplayer turn-based games, including tic-tac-toe, chess, checkers, Othello, Connect Four, Briscola, Tressette, Scopa, Rubamazzo and Asso pigliatutto. Games can offer 1v1 and 2v2 modes. The static frontend is designed for GitHub Pages at `https://<user>.github.io/ircgames/` and manages IRC connections in the background.
 
-The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship in 1v1. Briscola, Tressette, Rubamazzo and Asso pigliatutto support 1v1 and 2v2, Scopa supports 1v1, Scopone scientifico supports 2v2, and Traversone supports four players playing individually.
+The catalog offers tic-tac-toe, chess, Italian checkers, Othello, 19×19 Go, Connect Four, Domino, Nine Men's Morris and Battleship in 1v1. Briscola, Tressette, Rubamazzo, Asso pigliatutto and Scopa d'assi support 1v1 and 2v2, Scopa supports 1v1, Scopone scientifico supports 2v2, and Traversone supports four players playing individually.
 
 ## Player experience
 
@@ -44,7 +44,8 @@ Agreed on 2026-12-20. Implement the games in the order listed within each group;
 
 1. [x] Rubamazzo
 2. [x] Asso pigliatutto
-3. [x] Traversone
+3. [x] Scopa d'assi
+4. [x] Traversone
 
 ### French-deck card games
 

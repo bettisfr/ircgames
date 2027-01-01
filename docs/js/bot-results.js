@@ -1,5 +1,5 @@
 // Written by rl/bench_report.mjs: each level's score, in %, against the level below.
-export const updated = "27/12/2026, 10:27";
+export const updated = "01/01/2027, 11:04";
 export const results = [
   {"game":"briscola","seats":2,"a":"easy","b":"random","score":78.3,"games":2000,"earlier":true,"margin":1.8},
   {"game":"briscola","seats":2,"a":"medium","b":"easy","score":69.6,"games":2000,"earlier":true,"margin":2},
@@ -87,6 +87,12 @@ export const results = [
   {"game":"chess","seats":2,"a":"medium","b":"easy","score":98.1,"games":616,"margin":1,"cut":1,"ms":309,"max":811},
   {"game":"go","seats":2,"a":"medium","b":"easy","score":99.5,"games":616,"margin":0.5,"ms":481,"max":589},
   {"game":"traversone","seats":4,"a":"expert","b":"strong","score":53.2,"games":2400,"margin":1.6,"ms":0,"max":89},
+  {"game":"scopa-dassi","seats":2,"a":"easy","b":"random","score":58.2,"games":800,"margin":2.4,"ms":0,"max":1},
+  {"game":"scopa-dassi","seats":2,"a":"medium","b":"easy","score":53.7,"games":800,"margin":2.2,"ms":0,"max":1},
+  {"game":"scopa-dassi","seats":4,"a":"easy","b":"random","score":58.4,"games":800,"margin":2.8,"ms":0,"max":0},
+  {"game":"scopa-dassi","seats":4,"a":"medium","b":"easy","score":54.1,"games":800,"margin":2.6,"ms":0,"max":0},
+  {"game":"scopa-dassi","seats":4,"a":"strong","b":"medium","score":68.7,"games":800,"margin":2.5,"ms":5,"max":56},
+  {"game":"scopa-dassi","seats":2,"a":"strong","b":"medium","score":65.4,"games":800,"margin":2.5,"ms":5,"max":57},
   {"game":"tressette","seats":4,"a":"expert","b":"strong","score":56.4,"games":2000,"margin":1.6,"ms":1,"max":114},
   {"game":"scopone","seats":4,"a":"expert","b":"strong","score":58.2,"games":2016,"margin":1.7,"ms":0,"max":68},
 ];
@@ -105,6 +111,8 @@ export const oracles = [
   {"game":"scala-40","seats":2,"a":"oracle","b":"strong","score":72,"games":800,"margin":3,"ms":2267},
   {"game":"scala-40","seats":4,"a":"oracle","b":"strong","score":59,"games":800,"margin":2.8,"ms":5284},
   {"game":"scopa","seats":2,"a":"oracle","b":"strong","score":69.7,"games":800,"margin":2.4,"ms":129},
+  {"game":"scopa-dassi","seats":2,"a":"oracle","b":"strong","score":62.9,"games":800,"margin":2.1,"ms":70},
+  {"game":"scopa-dassi","seats":4,"a":"oracle","b":"strong","score":71.4,"games":800,"margin":2.4,"ms":64},
   {"game":"scopone","seats":4,"a":"oracle","b":"strong","score":82.3,"games":800,"margin":2.2,"ms":617},
   {"game":"traversone","seats":4,"a":"oracle","b":"strong","score":65.8,"games":400,"margin":3.9,"ms":1129},
   {"game":"tressette","seats":2,"a":"oracle","b":"strong","score":85.6,"games":800,"margin":2.2,"ms":1134},

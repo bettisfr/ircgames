@@ -126,7 +126,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
   const sweepTotal = value => (value?.extra?.sweeps ?? [0, 0]).reduce((sum, count) => sum + count, 0);
   const takesAll = kind === "asso-pigliatutto" && taking && earlier && sweepTotal(readView(view)) === sweepTotal(earlier)
     && last[1] % 10 === 0 && !table.length;
-  const sweep = taking && isFishing && !table.length && !breakdown && !takesAll && kind !== "rubamazzo";
+  const sweep = taking && isFishing && !table.length && !breakdown && !takesAll && kind !== "rubamazzo" && kind !== "scopa-dassi";
   // Rubamazzo: the last move stole the other side's pile.
   const stealing = taking && kind === "rubamazzo" && extra?.stolen > 0;
   const takeKey = sweep ? `cards.${taker === seat ? "you" : "they"}Sweep`
@@ -463,7 +463,7 @@ export function renderTable(kind, view, { seat, starter = 0, canPlay, players, h
 
   body.append(surface);
   if (callNotes) body.append(callNotes);
-  if (isFishing && !showingResults && kind !== "rubamazzo") {
+  if (isFishing && !showingResults && kind !== "rubamazzo" && kind !== "scopa-dassi") {
     const sweeps = extra?.sweeps ?? [0, 0];
     const count = sweeps[0] + sweeps[1];
     const counter = element("details", "", "card-accusi-list card-accusi-row card-sweeps-counter");

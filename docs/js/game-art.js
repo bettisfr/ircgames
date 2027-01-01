@@ -72,4 +72,5 @@ const cardPreviews = {
   scopone: [[1, "clubs"], [7, "coins"], [5, "swords"]],
   rubamazzo: [[7, "coins"], [1, "cups"], [3, "swords"]],
   "asso-pigliatutto": [[4, "clubs"], [1, "coins"]],
+  "scopa-dassi": [[1, "coins"], [7, "clubs"]],
 };

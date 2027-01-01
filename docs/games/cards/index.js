@@ -16,8 +16,10 @@ import { botCall } from "./parlate.js";
 import { captureChoices } from "./captures.js";
 import { applyAsso, startAsso } from "./asso.js";
 import { applyRubamazzo, startRubamazzo } from "./rubamazzo.js";
+import { applyScopaDassi, startScopaDassi } from "./scopa-dassi.js";
 import { pairsPolicy } from "./pairs-net.js";
 import * as rubamazzoBots from "./rubamazzo-bot.js";
+import * as scopaDassiBots from "./scopa-dassi-bot.js";
 
 const duel = { label: "1vs1", seats: 2 };
 const teams = { label: "2vs2", seats: 4 };
@@ -47,6 +49,8 @@ const levels = {
   rubamazzo: { easy: rubamazzoBots.easyPolicy, medium: rubamazzoBots.mediumPolicy, strong: rubamazzoBots.strongPolicy },
   "asso-pigliatutto": { easy: scopaBots.assoBots.easyPolicy, medium: scopaBots.assoBots.mediumPolicy,
     strong: scopaBots.assoBots.strongPolicy },
+  "scopa-dassi": { easy: scopaDassiBots.easyPolicy, medium: scopaDassiBots.mediumPolicy,
+    strong: scopaDassiBots.strongPolicy },
   traversone: { easy: traversoneBots.easyPolicy, medium: traversoneBots.mediumPolicy, strong: traversoneBots.strongPolicy,
     // A network too (traversone-net.js), which answers at once.
     expert: traversoneExpert },
@@ -56,6 +60,7 @@ const levels = {
 const ownRules = {
   rubamazzo: { start: startRubamazzo, apply: applyRubamazzo },
   "asso-pigliatutto": { start: startAsso, apply: applyAsso },
+  "scopa-dassi": { start: startScopaDassi, apply: applyScopaDassi },
 };
 const begin = (kind, seats, starter, chosen) => ownRules[kind]
   ? ownRules[kind].start(seats, starter, [0, 0], 1, cardRules(kind, chosen))
@@ -141,6 +146,10 @@ export const rubamazzo = cardGame("rubamazzo", "Rubamazzo", { duel, teams }, [
 ]);
 export const assoPigliatutto = cardGame("asso-pigliatutto", "Asso pigliatutto", { duel, teams }, [...scopaOptions,
   { id: "sumCaptures", choices: [false, true], default: false },
+]);
+// Scopa d'assi: equal value only, an ace takes the whole table, more cards win the deal.
+export const scopaDassi = cardGame("scopa-dassi", "Scopa d'assi", { duel, teams }, [
+  { id: "bestOf", choices: briscolaMatches, default: 3 },
 ]);
 // Traversone: four players each for themselves (traversone.js); only the points to reach.
 export const traversone = cardGame("traversone", "Traversone", { solo: { label: "4 players", seats: 4, teams: false } }, [

@@ -69,6 +69,8 @@ const report = [
     easy: thumbs(slipping), medium: thumbs("Regole pratiche su prese e mazzi da rubare."), strong: imagined() }],
   ["asso-pigliatutto", "Asso pigliatutto", [2, 4], {
     easy: thumbs(slipping), medium: thumbs("Le regole pratiche della Scopa, con l’asso che prende tutto."), strong: imagined() }],
+  ["scopa-dassi", "Scopa d'assi", [2, 4], {
+    easy: thumbs(slipping), medium: thumbs("Prende la carta di pari valore e l'asso tutto il tavolo; evita di lasciare un tavolo che un asso può spazzare."), strong: imagined("Immagina le carte coperte, gioca ogni smazzata fino in fondo e sceglie la mossa che prende più carte. Circa 0,25 s.") }],
   ["traversone", "Traversone", [4], {
     easy: thumbs(slipping), medium: thumbs("Regole pratiche per evitare le prese che costano."), strong: imagined(),
     expert: [NET, "Rete addestrata giocando contro sé stessa. Risposta immediata."] }],

@@ -1,6 +1,6 @@
 // A deal over: its points item by item, in a table where the cards lay, one column
 // per side, each point beside the count it comes from.
-import { fishing } from "./rules.js";
+import { bestOfMatch, fishing } from "./rules.js";
 import { t } from "../../js/i18n.js";
 import { cardFace, cardLabel } from "./faces.js";
 import { accusoText } from "./declarations.js";
@@ -132,8 +132,9 @@ export function dealTable(kind, { breakdown, tally, won, sweepCards, declared, l
     return row;
   };
   grid.append(head, ...rows.map(({ item, cells }) => line(t(`cards.item.${item}`), cells, "", item)));
-  // Briscola's points are already the total, and rubamazzo's deal won.
-  if (kind !== "briscola" && kind !== "rubamazzo") grid.append(line(t("cards.item.total"), breakdown.map(points =>
+  // Briscola's points are already the total, and rubamazzo's and scopa d'assi's the
+  // deal won: no total row for a best-of match.
+  if (!bestOfMatch(kind)) grid.append(line(t("cards.item.total"), breakdown.map(points =>
     ["", points.reduce((sum, value) => sum + value, 0)]), "card-deal-total", "total"));
   return grid;
 }

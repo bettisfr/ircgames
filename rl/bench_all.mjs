@@ -30,7 +30,7 @@ const strength = ["random", "easy", "medium", "strong", "expert", "perfect"];
 // Random moves at the start, the same for both games of a pair: some bots always answer alike.
 const openings = { "connect-four": 2, othello: 4, checkers: 4, chess: 4, go: 2, mill: 4 };
 const seatCounts = { briscola: [2, 4], tressette: [2, 4], scopone: [4], traversone: [4], rubamazzo: [2, 4],
-  "asso-pigliatutto": [2, 4], "scala-40": [2, 4], ramino: [2, 4], burraco: [2, 4] };
+  "asso-pigliatutto": [2, 4], "scopa-dassi": [2, 4], "scala-40": [2, 4], ramino: [2, 4], burraco: [2, 4] };
 const plyLimit = { chess: 300, go: 200, mill: 400, checkers: 300 };
 
 function matches(only) {

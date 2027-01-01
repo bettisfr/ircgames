@@ -7,8 +7,8 @@ import { connectFour } from "./connect-four/index.js";
 import { domino } from "./domino/index.js";
 import { mill } from "./mill/index.js";
 import { battleship } from "./battleship/index.js";
-import { briscola, tressette, scopa, scopone, rubamazzo, assoPigliatutto, traversone } from "./cards/index.js";
+import { briscola, tressette, scopa, scopone, rubamazzo, assoPigliatutto, scopaDassi, traversone } from "./cards/index.js";
 
 import { scala40, ramino, burraco } from "./rummy/index.js";
 
-export const games = { tris, "connect-four": connectFour, othello, checkers, chess, go, domino, mill, battleship, briscola, tressette, scopa, scopone, rubamazzo, "asso-pigliatutto": assoPigliatutto, traversone, "scala-40": scala40, ramino, burraco };
+export const games = { tris, "connect-four": connectFour, othello, checkers, chess, go, domino, mill, battleship, briscola, tressette, scopa, scopone, rubamazzo, "asso-pigliatutto": assoPigliatutto, "scopa-dassi": scopaDassi, traversone, "scala-40": scala40, ramino, burraco };

@@ -263,6 +263,7 @@ a.game-card:focus-visible .game-art { outline: 3px solid var(--focus); outline-o
 .preview-scopone { background: radial-gradient(circle at 42% 28%, #4f7896, #2b4860); gap: 0; }
 .preview-rubamazzo { background: radial-gradient(circle at 40% 25%, #a4584c, #66322d); gap: 0; }
 .preview-asso-pigliatutto { background: radial-gradient(circle at 45% 25%, #a1803f, #654b24); gap: 0; }
+.preview-scopa-dassi { background: radial-gradient(circle at 42% 28%, #8a5a3a, #54331f); gap: 0; }
 .preview-chess { background: radial-gradient(circle at 50% 30%, #6f879c, #36485e); }
 .preview-checkers { background: radial-gradient(circle at 50% 32%, #7f786b, #46413a); }
 .preview-go { background: radial-gradient(circle at 42% 28%, #8c7a58, #544630); }

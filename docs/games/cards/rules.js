@@ -15,11 +15,11 @@ const briscolaPoints = [0, 11, 0, 10, 0, 0, 0, 0, 2, 3, 4];
 const tressetteThirds = [0, 3, 1, 1, 0, 0, 0, 0, 1, 1, 1];
 const primieraPoints = [0, 16, 12, 13, 14, 15, 18, 21, 10, 10, 10];
 export const targets = { briscola: 61, tressette: 21, scopa: 11, scopone: 11, "asso-pigliatutto": 11, traversone: 21 };
-// The fishing games (cards taken from the table): rubamazzo and asso pigliatutto have
-// their own rules modules (rubamazzo.js, asso.js).
-export const fishing = kind => ["scopa", "scopone", "rubamazzo", "asso-pigliatutto"].includes(kind);
+// The fishing games (cards taken from the table): rubamazzo, asso pigliatutto and
+// scopa d'assi have their own rules modules (rubamazzo.js, asso.js, scopa-dassi.js).
+export const fishing = kind => ["scopa", "scopone", "rubamazzo", "asso-pigliatutto", "scopa-dassi"].includes(kind);
 // Games that count deals won, over a match of 1, 3 or 5 deals.
-export const bestOfMatch = kind => kind === "briscola" || kind === "rubamazzo";
+export const bestOfMatch = kind => kind === "briscola" || kind === "rubamazzo" || kind === "scopa-dassi";
 
 const tressetteLike = kind => kind === "tressette" || kind === "traversone";
 export const shuffle = (items = deck) => shuffleCards(items);
